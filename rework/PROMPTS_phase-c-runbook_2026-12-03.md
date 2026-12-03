@@ -221,6 +221,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-50` | AndroidApp: a Compose BOM bump row in `ADM1-B30` (lint reads Kotlin 2.2 metadata), no suppression | `ADM1-B30` |
 | `Q-C2-51` | `ADM1-B30`'s re-selection holds `EMULATOR` + `STACK` and creates the headless AVD first | `ADM1-B30` |
 | `Q-C2-59` | `SC-V1-DOC-01` is done on `CLAUDE.md` alone; the frozen `AGENTS.md` is not edited | `SC1-B03` |
+| `Q-C2-62` | Server stack modules carry one stack-free guard test so a closeout chunk never collects empty | `SV1-B07` |
+| `Q-C2-63` | No `tests/stack/__init__.py` (the harness map refuses it); namespace import | `SV1-B07` |
+| `Q-C2-65` | `PY-DM-CTL-06`/`FIX-15` re-run in `PYDM1-B58`; the phase-nine delete test gets a row in `PYDM1-B53` | `PYDM1-B46` |
+| `Q-C2-69` | If lint fails only on `:core:sync` permissions, `AUTH-03`'s fix moves into `ADM1-B30` (conditional) | `PLAN-AN-2` |
+| `Q-C2-71` | `WD-DM1-TOK-14` runs the test file Kit `v1.13.1`'s release entry names | `PLAN-WD-1` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
