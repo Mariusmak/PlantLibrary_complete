@@ -199,6 +199,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-08` | The red design-conformance CI is fixed in the Kit (RC-C2-01 CI scope, RC-K4-05 frozen-runtime parity; your session `O-7`), consumed by a re-pin row per client that `S2-1` plans; AndroidApp also re-syncs its `impeccable` mirrors and gains `audit_exclude.txt` | analysis 5aecfa74 |
 | `Q-C2-09` | No Server default-tag catalogue in V1: PyApp uploads its seeded tags like user tags and adopts a pulled tag with the same label | `SV1-B00` |
 | `Q-C2-10` | **A widened validation cell:** `SV-SYNC-REFDATA-01` also runs `alembic upgrade head` on the live stack; three rows' file(s) cells name the migration and export (package amendment, Server `STATE.md`) | `SV1-B00` |
+| `Q-C2-11` | A re-verification batch runs only each row's open legs (build/lint as closeout, register legs with their skill, V1 attended legs read from V1 evidence) | `S2-1b` |
+| `Q-C2-12` | AndroidApp's new chevron and plants icons live in `:app`; Sync's conflict rows take the chevron | `S2-1b` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
@@ -248,7 +250,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | done 2026-12-03 — Dashboard `8eec743`, PyApp `9f00ff4`, AndroidApp `29fc67e`, Server `4db88cd`, SharedContracts `4be9659` | Dashboard `867fd88`: the proposal's "Amended 2026-10-14" paragraph (D-V1-13, D-V1-14; `Q-B6a-20`, `Q-B6a-118` (a)) and its INDEX line; each suite guide's live-package lines (`Design_Migration_V1` ×3, `Garden_Planner_V1` ×4) |
 | `S1-4` | `R-5`: master rework closed; `CLAUDE.md` names this runbook; pushes | done 2026-12-03 — superproject (this commit) | master runbook §0 Closed, §1 final, §L `R-5`; `HANDOVER_master-rework-close_2026-12-03.md`; `CLAUDE.md` rule 2 → `Q-C2-04`; pushes are the orchestrator's |
 | `S2-1a` | Dashboard re-verification plan | todo | waits `Q-C2-01` |
-| `S2-1b` | AndroidApp re-verification plan | todo | waits `Q-C2-01` |
+| `S2-1b` | AndroidApp re-verification plan | done 2026-12-03 — AndroidApp `ab27f5b` (ids `b9dd90d`) | `AMEND-PC1`: run order `ADM1-B28` (re-pin 1.9.0), `B30`…`B37` (51 rows by area), `B23` last; `ADM1-B29` (Kit re-pin) waits `O-7`'s tag; 27 register rows planned, `DV-B6b-05`/`-06`/`-15` left |
 | `S2-1c` | PyApp re-verification plan | todo | waits `Q-C2-01` |
 | `S2`…`S6` | Batch stages | — | truth in each package's `TASK_CHECKLIST.md`; §1 is re-measured by the static census (`python -B scripts/harness/check_batch_packages.py`) whenever it is three days old |
 
