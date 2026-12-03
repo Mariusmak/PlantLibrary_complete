@@ -197,6 +197,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-06` | The next Configuration step brings the Gallery's `.switcher` and `.panel--modal` to C-11's edge | `S1-2` |
 | `Q-C2-07` | Children run on the VS Code-bundled `claude.exe` (2.1.335); the npm CLI (2.1.201) cannot run Opus 5.5 | orchestrator |
 | `Q-C2-08` | The red design-conformance CI is fixed in the Kit (RC-C2-01 CI scope, RC-K4-05 frozen-runtime parity; your session `O-7`), consumed by a re-pin row per client that `S2-1` plans; AndroidApp also re-syncs its `impeccable` mirrors and gains `audit_exclude.txt` | analysis 5aecfa74 |
+| `Q-C2-09` | No Server default-tag catalogue in V1: PyApp uploads its seeded tags like user tags and adopts a pulled tag with the same label | `SV1-B00` |
+| `Q-C2-10` | **A widened validation cell:** `SV-SYNC-REFDATA-01` also runs `alembic upgrade head` on the live stack; three rows' file(s) cells name the migration and export (package amendment, Server `STATE.md`) | `SV1-B00` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
