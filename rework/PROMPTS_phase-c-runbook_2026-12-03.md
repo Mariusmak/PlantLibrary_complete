@@ -298,6 +298,19 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-209` | One contract wave 3 batch `SC1-B05` (1.5.0 / design 1.11.0) after `SV1-B14` | `PLAN-SC-3` |
 | `Q-C2-213` | Generated TypeScript TS2590 red: SharedContracts fixes by regeneration | `WDM1-B37` |
 | `Q-C2-214` | Dashboard DM `SCOPE.md` pointer text for `WD-DM1-TOK-15` | `WDM1-B37` |
+| `Q-C2-210` | **Reads a validation cell:** Android radio group's per-option TalkBack stops meet C-08 (platform pattern); `THEME-03` re-heard later | `ADM1-B31` |
+| `Q-C2-211` | `DV-B6b-09` back-stack leg owned by `AN-V1-SHELL-01` | `ADM1-B31` |
+| `Q-C2-212` | **Reads a validation cell:** `NAV-02` grep hits are not routes | `ADM1-B31` |
+| `Q-C2-216` | No contract version step for the TypeScript generator fix (`SC1-B06`) | `SC-TSFIX` |
+| `Q-C2-217` | TS2590 fixed by a pinned template override | `SC-TSFIX` |
+| `Q-C2-219` | `SV1-B14` Requires line folded for the bind check | `SV1-B14` |
+| `Q-C2-222` | PyApp token revocation on a daemon thread | `PLAN-PY-5` |
+| `Q-C2-223` | PyApp `B48` requirements read as writer order | `PLAN-PY-5` |
+| `Q-C2-224` | **Reads a validation cell:** only the named pytest legs of `COPY-05`/`-06` re-run in `B58` | `PLAN-PY-5` |
+| `Q-C2-225` | Dashboard re-pin to design 1.11.0 after `SC1-B05` | `PLAN-WD-4` |
+| `Q-C2-226` | Dashboard sign-out falls back to `/login` on a 503 end-session | `PLAN-WD-4` |
+| `Q-C2-227` | Locations blocked-delete sentence key from SharedContracts later | `PLAN-WD-4` |
+| `Q-C2-228` | **Reads a validation cell:** `SCGP1-B01` takes the next contract minor; `SC1-B05` follows it | the orchestrator |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
