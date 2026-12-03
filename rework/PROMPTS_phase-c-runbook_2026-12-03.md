@@ -216,6 +216,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-39` | A batch rewrites `design/**` files that differ only in line endings to their index LF bytes before an audit leg (no tracked change) | `PYDM1-B45`, `WDM1-B26` |
 | `Q-C2-40` | The Android `watered` fix and its on-device push re-check are AndroidApp rows (`AN-V1-SYNC-04`) | `SY1-B01` |
 | `Q-C2-43` | Server D3a/D2 land on new Android rows: `AN-V1-SYNC-04` (`AN1-B17`), `AN-V1-ADD-05` (`AN1-B03`, blocked) | `PLAN-AN-1` |
+| `Q-C2-47` | Server seeding uses the doc's `docker cp` route, seed before the auth leg | `SV1-B09` |
+| `Q-C2-48` | A new Server row: the seeder's photo upload reaches the object store from inside the container | `SV1-B09` |
+| `Q-C2-50` | AndroidApp: a Compose BOM bump row in `ADM1-B30` (lint reads Kotlin 2.2 metadata), no suppression | `ADM1-B30` |
+| `Q-C2-51` | `ADM1-B30`'s re-selection holds `EMULATOR` + `STACK` and creates the headless AVD first | `ADM1-B30` |
+| `Q-C2-59` | `SC-V1-DOC-01` is done on `CLAUDE.md` alone; the frozen `AGENTS.md` is not edited | `SC1-B03` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
