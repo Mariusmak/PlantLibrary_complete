@@ -248,6 +248,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-104` | PyApp `TOK-06` re-emits the generated token files for the 1.9.0 version stamp (values unchanged) | `PYDM1-B49` |
 | `Q-C2-105` | `BORDER-02`/`ADMIN-03` ran on `TOK-06`'s bracketed condition (pinned 1.9.0) | `PYDM1-B49` |
 | `Q-C2-106` | PyApp ships a measured duration history so the 191 s GUI-shell test file gets its own closeout chunk | `PYDM1-B49` |
+| `Q-C2-108` | Server plants-list tag facet matches a plant's own or its profile's tag | `SV1-B04` |
+| `Q-C2-109` | Tags over REST: list/create and link assign/unassign; rename/delete stay on sync | `SV1-B04` |
+| `Q-C2-111` | A Dashboard row held by another row's red is re-run and closed by the owner's batch | `WDM1-B31` |
+| `Q-C2-114` | AndroidApp `BUILD-02` keeps `compileSdk 36`; `platforms;android-36` gets installed | `PLAN-AN-4` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
