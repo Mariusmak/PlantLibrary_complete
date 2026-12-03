@@ -142,7 +142,7 @@ PlantLibrary_<Suite> — Phase C batch <KEY> (Phase C runbook S2-2, C:\Programmi
 
 ### 3.5 Stage `S4` — wave C, then wave D (from week 8)
 
-Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B03` → `SC1-B02` → `SY1-B02` (master runbook §H.2 item 4; never `SV1-B02` and `-B04` in parallel). After `SC1-B02`: a plan touch per client details the skeletons that waited on it — `WDM1-B18` (needs `SV-V1-JOBS-01`, `SV-V1-REVIEW-01`), `WDM1-B20` (needs `WD-V1-QUERY-02`) — and wave D runs: Dashboard `WD1-B01` → `WD1-B02`; PyApp `PY1-B02` → `PY1-B03`; AndroidApp `AN1-B01` → `AN1-B07` (`AN1-B01`, `-B02`, `-B04`…`-B06` may start beside wave C). `O-6`/`Q-C2-03` is reviewed at this stage's start. **Reviewed 2026-12-03 by the operator: `S4` runs out of band, beside `S3` as the resources allow.**
+Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B11` → `SV1-B03` → `SC1-B02` → `SY1-B02`; `SV1-B12` (GBIF adapter) after `SV1-B03` and before `SV1-B06` (Server plan touch `5c99110`, 2026-12-03) (master runbook §H.2 item 4; never `SV1-B02` and `-B04` in parallel). After `SC1-B02`: a plan touch per client details the skeletons that waited on it — `WDM1-B18` (needs `SV-V1-JOBS-01`, `SV-V1-REVIEW-01`), `WDM1-B20` (needs `WD-V1-QUERY-02`) — and wave D runs: Dashboard `WD1-B01` → `WD1-B02`; PyApp `PY1-B02` → `PY1-B03`; AndroidApp `AN1-B01` → `AN1-B07` (`AN1-B01`, `-B02`, `-B04`…`-B06` may start beside wave C). `O-6`/`Q-C2-03` is reviewed at this stage's start. **Reviewed 2026-12-03 by the operator: `S4` runs out of band, beside `S3` as the resources allow.**
 
 ### 3.6 Stage `S5` — the garden planner (after `SC1-B02`)
 
@@ -236,6 +236,13 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-88` | `/search/external`: 200 partial, 502 all failed, 503 none configured, 422 bad input | `SV1-B02` |
 | `Q-C2-89` | AndroidApp `CONFIGURATION.md` Kit lines move to 1.13.1 in a small ADM1 row | `ADM1-B29` |
 | `Q-C2-92` | **Reads a validation cell:** a leg naming a path removed by a later row's done-when runs over the existing paths | `WDM1-B29` |
+| `Q-C2-95` | Server create-from-candidate: re-resolved by the adapter, reuse by exact scientific name, manual profiles never matched unless readable | `PLAN-SV-2` |
+| `Q-C2-96` | Plant creation (REST and sync) uses the catalog's visibility predicate; an unreadable profile is "not found" | `PLAN-SV-2` |
+| `Q-C2-97` | First real search adapter: GBIF, opt-in via `SEARCH_PROVIDERS` | `PLAN-SV-2` |
+| `Q-C2-98` | **Reads a validation cell:** Android logout's integration test is against Keycloak (refresh token refused) | `PLAN-AN-3` |
+| `Q-C2-101` | Dashboard router tests stub `Request` per test file under Node 24 | `WDM1-B30` |
+| `Q-C2-102` | The connection-lost banner clears on the browser's online report (fixed with `WRITE-05`) | `WDM1-B30` |
+| `Q-C2-103` | **Reads a validation cell:** `PAT-02`'s leg excludes the busy control's reasonless `aria-disabled`; `grep` for `rg` | `WDM1-B30` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
