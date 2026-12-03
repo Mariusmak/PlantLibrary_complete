@@ -240,7 +240,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | todo | before `S1-4` |
 | `S1-1` | PYDM1 plan touch 7 | done 2026-12-03 — PyApp `3c86371` | PyApp; `PYDM1-B45`…`B47` (after `R-5`), `B48` gated on the `S2-1c` re-pin; Q-B6c-174…176 listed for veto |
 | `S1-2` | Configuration step (lane B5) | done 2026-12-03 — SharedContracts `ab75033` | SharedContracts `design/` 1.9.0 (DR-1.9-01…11); left items in its decision record § L; Q-C2-05, -06 listed for veto |
-| `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | todo | after `S1-1`, `S1-2` |
+| `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | done 2026-12-03 — Dashboard `8eec743`, PyApp `9f00ff4`, AndroidApp `29fc67e`, Server `4db88cd`, SharedContracts `4be9659` | Dashboard `867fd88`: the proposal's "Amended 2026-10-14" paragraph (D-V1-13, D-V1-14; `Q-B6a-20`, `Q-B6a-118` (a)) and its INDEX line; each suite guide's live-package lines (`Design_Migration_V1` ×3, `Garden_Planner_V1` ×4) |
 | `S1-4` | `R-5`: master rework closed; `CLAUDE.md` names this runbook; pushes | todo | after `S1-1`…`S1-3`, `O-2` |
 | `S2-1a` | Dashboard re-verification plan | todo | waits `Q-C2-01` |
 | `S2-1b` | AndroidApp re-verification plan | todo | waits `Q-C2-01` |
