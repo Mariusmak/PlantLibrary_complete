@@ -252,6 +252,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-109` | Tags over REST: list/create and link assign/unassign; rename/delete stay on sync | `SV1-B04` |
 | `Q-C2-111` | A Dashboard row held by another row's red is re-run and closed by the owner's batch | `WDM1-B31` |
 | `Q-C2-114` | AndroidApp `BUILD-02` keeps `compileSdk 36`; `platforms;android-36` gets installed | `PLAN-AN-4` |
+| `Q-C2-117` | **Widens a validation cell:** `SV-V1-VIS-01`'s pytest leg gains `tests/test_tags.py` (share step, no assertion change) | `SV1-B11` |
+| `Q-C2-118` | **Reads a validation cell:** "`git diff -- app` empty" read as "the row adds no `app/` path" in a batch with `VIS-01` | `SV1-B11` |
+| `Q-C2-124` | **Reads a validation cell:** AndroidApp's clean-tree leg is read by content while `design/**` shows stat-only changes | `ADM1-B38` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
