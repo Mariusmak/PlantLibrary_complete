@@ -209,6 +209,13 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-17` | **Yours:** place a copy of a populated personal library at `PlantLibrary_PyApp/.tmp/pydm1/rtl-09/library.db` for `PY-DM-RTL-09`; that row stays open until then — **confirmed by the operator:** "I'll place the copy" | `S2-1c` |
 | `Q-C2-25` | AndroidApp's toolchain (Kotlin 1.9.24, Hilt 2.51.1) is bumped by a plan amendment in `ADM1-B30` to read the Kotlin 2.2 generated client | `ADM1-B28` |
 | `Q-C2-30` | **Stack image:** `minio/minio` is gone; the Server compose files (dev and prod) take the maintained fork `pgsty/silo`, pinned by digest (image line only), in a new batch `SV1-B09` ahead of `SV1-B07` | analysis 3c5e6281 |
+| `Q-C2-31` | Server: `keep_mine` on a conflicting delete replays the soft delete (nullable `sync_conflict.action`, migration `0006`); `SV-SYNC-CONFLICT-02` in `SV1-B10` | `PLAN-SV1-B09` |
+| `Q-C2-32` | The harness history-merge refusal is a Conductor finding (`RC-C2-02`), fixed upstream; 5a(i) creates `.tmp/chunks` first meanwhile | `PLAN-SV1-B09` |
+| `Q-C2-37` | `PY-DM-GRID-05`/`-06` stay `needs-reverify` and re-run their pytest leg in `PYDM1-B58` | `PYDM1-B45` |
+| `Q-C2-38` | PyApp DM classifies against System_V1's ledger; `SCOPE.md:101` corrected | `PYDM1-B45` |
+| `Q-C2-39` | A batch rewrites `design/**` files that differ only in line endings to their index LF bytes before an audit leg (no tracked change) | `PYDM1-B45`, `WDM1-B26` |
+| `Q-C2-40` | The Android `watered` fix and its on-device push re-check are AndroidApp rows (`AN-V1-SYNC-04`) | `SY1-B01` |
+| `Q-C2-43` | Server D3a/D2 land on new Android rows: `AN-V1-SYNC-04` (`AN1-B17`), `AN-V1-ADD-05` (`AN1-B03`, blocked) | `PLAN-AN-1` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
@@ -253,7 +260,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | done 2026-12-03 — superproject (this commit) | §O; no veto, Q-C2-01…03 (a); session 3ac83bdc |
 | `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | done 2026-12-03 — operator (GitHub) | the operator's word in the orchestrator chat (session 7aea785c), ~14:25 UTC: "O-2 finished."; recorded at `S1-4` on `Q-B6a-44` |
 | `O-7` | Your Kit session: RC-C2-01 + RC-K4-05 (`Q-C2-08`) | done 2026-12-03 — Kit `ddee8b5`, tag `v1.19.0` (master `fe212c2`, pushed) | run by the orchestrator on the operator's word "run O-7 yourself" (child session 2f53a381); `run-all --changed-paths-from`, `design/conformance/frozen_runtimes.txt`; each client's Kit re-pin row also adds `frozen_runtimes.txt` naming `.codex` | the three clients' re-pin rows (planned by `S2-1a/b/c`) wait on its tag |
-| `O-7b` | Kit `v1.13.1`: RC-C2-01 + RC-K4-05 backported to 1.13.0 (`Q-C2-15`) | running | the operator's answer 2026-12-03 ~17:40 UTC+1, orchestrator chat (session 7aea785c): "Kit v1.13.1 backport" (v1.19.0's `C-31` is not in the Configuration 1.9.0 Gallery); run by the orchestrator (child session 4fd8c019); the clients' Kit re-pin rows take `v1.13.1` |
+| `O-7b` | Kit `v1.13.1`: RC-C2-01 + RC-K4-05 backported to 1.13.0 (`Q-C2-15`) | done 2026-12-03 — Kit `bd2e373`, tag `v1.13.1` (branch `kit/v1.13.1`; master note `5dacd2e`; pushed) | the operator's answer 2026-12-03 ~17:40 UTC+1, orchestrator chat (session 7aea785c): "Kit v1.13.1 backport" (v1.19.0's `C-31` is not in the Configuration 1.9.0 Gallery); run by the orchestrator (child session 4fd8c019); the clients' Kit re-pin rows take `v1.13.1` |
 | `S1-1` | PYDM1 plan touch 7 | done 2026-12-03 — PyApp `3c86371` | PyApp; `PYDM1-B45`…`B47` (after `R-5`), `B48` gated on the `S2-1c` re-pin; Q-B6c-174…176 listed for veto |
 | `S1-2` | Configuration step (lane B5) | done 2026-12-03 — SharedContracts `ab75033` | SharedContracts `design/` 1.9.0 (DR-1.9-01…11); left items in its decision record § L; Q-C2-05, -06 listed for veto |
 | `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | done 2026-12-03 — Dashboard `8eec743`, PyApp `9f00ff4`, AndroidApp `29fc67e`, Server `4db88cd`, SharedContracts `4be9659` | Dashboard `867fd88`: the proposal's "Amended 2026-10-14" paragraph (D-V1-13, D-V1-14; `Q-B6a-20`, `Q-B6a-118` (a)) and its INDEX line; each suite guide's live-package lines (`Design_Migration_V1` ×3, `Garden_Planner_V1` ×4) |
