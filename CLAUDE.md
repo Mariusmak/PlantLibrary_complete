@@ -94,7 +94,7 @@ is a decision entry in `hygiene/HYGIENE_DECISIONS.md`.
 - **Programs** that span repositories run from a `PROMPTS_*.md` runbook in a declared root, one
   fresh session per step; the runbook's ledger is the only status, and its question register
   holds what waits on the operator. The open program is
-  `rework/PROMPTS_master-rework-runbook_2026-10-13.md`.
+  `rework/PROMPTS_phase-c-runbook_2026-12-03.md`.
 - **Checks before a commit:** the repository's hygiene checker
   (`python scripts/hygiene/repo_hygiene_check.py check`, zero violations) before every commit
   that touches markdown, `CLAUDE.md` or `AGENTS.md`, and the harness check that
@@ -139,10 +139,10 @@ and the package `SCOPE.md` instead: it never commits or pushes.
    rewritten in passing, its Codex half inert while Codex is frozen. `haiku` is a worker tier
    only, never a session or subagent model; a re-tier is a `plan-batch` amendment of that row
    when the row is next touched.
-2. **One test slot.** One closeout at a time on the machine, and no test load beside it. A
-   validation a session starts on its own uses its own slug under the suite's `.tmp/` (the
-   suite's `## Scratch policy`), never a path another run holds. A program may take the slot
-   away entirely: the master rework program runs no test.
+2. **Test resources.** For the open program, register row `Q-C2-04` replaces the one test slot
+   with resource locks: `STACK`, `EMULATOR`, `DESKTOP` and `SCREEN`, one holder each; a child
+   without a lock may run pytest, builds and static checks beside the others. A validation a
+   session starts on its own still uses its own slug under the suite's `.tmp/`.
 3. **Headless.** A headless session cannot ask: it stops with the question in its report (inside
    a program, as a proposed row for that program's question register). It never ends its turn
    while background work runs: long commands run in the foreground with a tool timeout up to

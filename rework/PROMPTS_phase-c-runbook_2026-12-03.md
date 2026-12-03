@@ -22,7 +22,7 @@ register; it carries no proof: every batch's proof is its rows' `validation` cel
 
 | Fact | Measured |
 |---|---|
-| Superproject | `master` at `b817447`, tree clean, **one commit ahead of `origin/master`** (the 2026-12-01 ledger refresh, unpushed) |
+| Superproject | re-measured at `S1-4` (2026-12-03): `master` at `ccab9e6` before the `S1-4` commit (`R-5`), tree clean, 3 commits ahead of `origin/master` (`S1-1`…`S1-3`), the `S1-4` commit the fourth, until the orchestrator's push; the master runbook §1 holds the final measurement at the close |
 | Submodules | all six on `main`, clean, HEAD = gitlink = `origin/main`: Workspace `07f0075`, Server `5e23b9a`, SharedContracts `936abf3`, PyApp `18cd5d1`, AndroidApp `3c01f03`, Dashboard `e53143e` |
 | Master rework | every step `done` except `R-5` (close); Phase A/B lanes B1–B5, B7–B9, C1 finished 2026-10-13/14; owed before `R-5`: §3 `S1-1`…`S1-3` and `O-2` |
 | GUI lane (all three clients) | Phase B implemented and **held**: Dashboard WDM1 (45 rows `needs-reverify`, 5 done, 4 blocked: `WDM1-B18`/`-B20` skeletons wait Server rows), PyApp PYDM1 through `PYDM1-B44` (123 `needs-reverify`, 4 done, 16 deferred), AndroidApp ADM1 through `ADM1-B27` (51 `needs-reverify`, 2 done, 17 deferred). Nothing of it has been built, launched or tested (Phase B: linters, formatters, type checks and Kit static checks only) |
@@ -237,11 +237,11 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | Step | Title | Status | Note |
 |---|---|---|---|
 | `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | done 2026-12-03 — superproject (this commit) | §O; no veto, Q-C2-01…03 (a); session 3ac83bdc |
-| `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | todo | before `S1-4` |
+| `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | done 2026-12-03 — operator (GitHub) | the operator's word in the orchestrator chat (session 7aea785c), ~14:25 UTC: "O-2 finished."; recorded at `S1-4` on `Q-B6a-44` |
 | `S1-1` | PYDM1 plan touch 7 | done 2026-12-03 — PyApp `3c86371` | PyApp; `PYDM1-B45`…`B47` (after `R-5`), `B48` gated on the `S2-1c` re-pin; Q-B6c-174…176 listed for veto |
 | `S1-2` | Configuration step (lane B5) | done 2026-12-03 — SharedContracts `ab75033` | SharedContracts `design/` 1.9.0 (DR-1.9-01…11); left items in its decision record § L; Q-C2-05, -06 listed for veto |
 | `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | done 2026-12-03 — Dashboard `8eec743`, PyApp `9f00ff4`, AndroidApp `29fc67e`, Server `4db88cd`, SharedContracts `4be9659` | Dashboard `867fd88`: the proposal's "Amended 2026-10-14" paragraph (D-V1-13, D-V1-14; `Q-B6a-20`, `Q-B6a-118` (a)) and its INDEX line; each suite guide's live-package lines (`Design_Migration_V1` ×3, `Garden_Planner_V1` ×4) |
-| `S1-4` | `R-5`: master rework closed; `CLAUDE.md` names this runbook; pushes | todo | after `S1-1`…`S1-3`, `O-2` |
+| `S1-4` | `R-5`: master rework closed; `CLAUDE.md` names this runbook; pushes | done 2026-12-03 — superproject (this commit) | master runbook §0 Closed, §1 final, §L `R-5`; `HANDOVER_master-rework-close_2026-12-03.md`; `CLAUDE.md` rule 2 → `Q-C2-04`; pushes are the orchestrator's |
 | `S2-1a` | Dashboard re-verification plan | todo | waits `Q-C2-01` |
 | `S2-1b` | AndroidApp re-verification plan | todo | waits `Q-C2-01` |
 | `S2-1c` | PyApp re-verification plan | todo | waits `Q-C2-01` |
