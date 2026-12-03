@@ -226,6 +226,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-65` | `PY-DM-CTL-06`/`FIX-15` re-run in `PYDM1-B58`; the phase-nine delete test gets a row in `PYDM1-B53` | `PYDM1-B46` |
 | `Q-C2-69` | If lint fails only on `:core:sync` permissions, `AUTH-03`'s fix moves into `ADM1-B30` (conditional) | `PLAN-AN-2` |
 | `Q-C2-71` | `WD-DM1-TOK-14` runs the test file Kit `v1.13.1`'s release entry names | `PLAN-WD-1` |
+| `Q-C2-74` | Server: `SV1-B10`'s migration becomes `0007` (plan touch before `SV1-B10`) | `SV1-B01` |
+| `Q-C2-75` | Plant profiles are readable only through a live garden the user belongs to (under analysis) | `SV1-B01` |
+| `Q-C2-76` | Pre-change session tokens without a `jti` are refused (one more sign-in) (under analysis) | `SV1-B01` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
