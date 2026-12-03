@@ -205,6 +205,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-13` | Dashboard re-verification runs current-tree legs at HEAD and cites past-act legs from Phase B evidence | `S2-1a` |
 | `Q-C2-14` | A Dashboard V1 plan touch places the live deferred captures into `WD1-B10` before the DM gate batch | `S2-1a` |
 | `Q-C2-15` | The Dashboard's Kit re-pin waits for a Kit tag without the `C-31` Gallery gap | `S2-1a` |
+| `Q-C2-16` | PyApp runs plan touch 7's `B45`…`B47` before the 1.9.0 re-pin and the re-verify batches | `S2-1c` |
+| `Q-C2-17` | **Yours:** place a copy of a populated personal library at `PlantLibrary_PyApp/.tmp/pydm1/rtl-09/library.db` for `PY-DM-RTL-09`; that row stays open until then | `S2-1c` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
@@ -255,7 +257,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | `S1-4` | `R-5`: master rework closed; `CLAUDE.md` names this runbook; pushes | done 2026-12-03 — superproject (this commit) | master runbook §0 Closed, §1 final, §L `R-5`; `HANDOVER_master-rework-close_2026-12-03.md`; `CLAUDE.md` rule 2 → `Q-C2-04`; pushes are the orchestrator's |
 | `S2-1a` | Dashboard re-verification plan | done 2026-12-03 — Dashboard `ee3bcc2` (ids `cb1276d`) | DM-DEC-51: run order `WDM1-B26` (re-pin 1.9.0), `B27`, `B28` (Kit re-pin, blocked: Q-C2-15), `B29`…`B35` (45 rows by area), `B36` (gates, attended) last |
 | `S2-1b` | AndroidApp re-verification plan | done 2026-12-03 — AndroidApp `ab27f5b` (ids `b9dd90d`) | `AMEND-PC1`: run order `ADM1-B28` (re-pin 1.9.0), `B30`…`B37` (51 rows by area), `B23` last; `ADM1-B29` (Kit re-pin) waits `O-7`'s tag; 27 register rows planned, `DV-B6b-05`/`-06`/`-15` left |
-| `S2-1c` | PyApp re-verification plan | todo | waits `Q-C2-01` |
+| `S2-1c` | PyApp re-verification plan | done 2026-12-03 — PyApp `8e610ec` | run order `PYDM1-B45`, `B46`, `B47`, `B49`, `B50` (re-pin 1.9.0), `B48`, `B51`…`B59` (123 rows by area), `B60` (Kit re-pin), `B29` (gates, attended) last |
 | `S2`…`S6` | Batch stages | — | truth in each package's `TASK_CHECKLIST.md`; §1 is re-measured by the static census (`python -B scripts/harness/check_batch_packages.py`) whenever it is three days old |
 
 ## T. Trying the apps yourself
