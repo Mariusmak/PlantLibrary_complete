@@ -255,6 +255,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-117` | **Widens a validation cell:** `SV-V1-VIS-01`'s pytest leg gains `tests/test_tags.py` (share step, no assertion change) | `SV1-B11` |
 | `Q-C2-118` | **Reads a validation cell:** "`git diff -- app` empty" read as "the row adds no `app/` path" in a batch with `VIS-01` | `SV1-B11` |
 | `Q-C2-124` | **Reads a validation cell:** AndroidApp's clean-tree leg is read by content while `design/**` shows stat-only changes | `ADM1-B38` |
+| `Q-C2-126` | PyApp DM D-12/D-04 screen contracts: one narrow row in `PYDM1-B57` at the next plan touch | `PLAN-PY-3` |
+| `Q-C2-130` | **Reads a validation cell:** `SC-V1-DS-02` greps for 1.9.1 alongside the literal 1.0.1 leg (row blocked on `Q-C2-131`) | `SC1-B04` |
+| `Q-C2-135` | **Reads a validation cell:** `WD-DM1-TOK-09`'s scrim count read as moved by `WRITE-01` (`Q-C2-13` (a) rule) | `WDM1-B33` |
+| `Q-C2-136` | `WD-DM1-TOK-12`: the toast key named in `TasksSection`'s doc comment (comment only) | `WDM1-B33` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
