@@ -277,6 +277,13 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-168` | Design 1.10.0 for `SC1-B02`; `disabled` on `states.neutral_status.*` | `PLAN-SC-2` |
 | `Q-C2-169` | Server `failed_jobs` scoped by profile sharing (latest failed job per type) | `PLAN-SV-3` |
 | `Q-C2-170` | Server from-candidate import stamps `last_enriched_at` on create | `PLAN-SV-3` |
+| `Q-C2-172` | Design 1.10.0 copy keys and the disabled placeholder provider kept | `SC1-B02` |
+| `Q-C2-178` | **Widens a validation cell** later: `AN-V1-ADD-05` gains a `:core:sync` test at its release plan touch | `PLAN-AN-5` |
+| `Q-C2-179` | Android sync-engine defects in a new batch `AN1-B18` | `PLAN-AN-5` |
+| `Q-C2-181` | PyApp uploads follow `accepted_entity_types` (type and action) | `PLAN-PY-4` |
+| `Q-C2-182` | **Reads a validation cell:** `PY-V1-REFDATA-01`'s prose cell run through its anchor's commands | `PLAN-PY-4` |
+| `Q-C2-184` | Dashboard sign-out ends the Keycloak session (Server end-session route) — under analysis AN-AUTH-01 | `PLAN-WD-2` |
+| `Q-C2-185` | Dashboard re-pin to design 1.10.0 in `Design_Migration_V1` | `PLAN-WD-2` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
