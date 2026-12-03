@@ -1,0 +1,236 @@
+# PlantLibrary — Phase C runbook: close the master rework, then validate and build V1 (stages `S0`…`S6`)
+
+*Written 2026-12-03 (Opus 5.5 · high, an operator-requested session) from measured sources: the master runbook
+(`PROMPTS_master-rework-runbook_2026-10-13.md` §1, §3b, §L, §H), the GUI runbook (`PROMPTS_gui-rework-runbook_2026-10-13.md`
+§L), the question register, the deferred-validation register, every live package's `BATCH_PLAN.md`/`TASK_CHECKLIST.md`,
+and the static package census at superproject `b817447`. It is the operator's entry point for the next weeks: what
+stands, what runs next in which order, and what waits on you. It decides nothing: every choice is a `Q-…` row in the
+register; it carries no proof: every batch's proof is its rows' `validation` cells under `run-batch`.*
+
+## 0. What this is, and what it is not
+
+| | |
+|---|---|
+| Scope | (1) The four acts owed before the master rework closes (`R-5`), scheduled as `S1-1`…`S1-4`; (2) Phase C: the re-verification of the GUI rework's ~220 `needs-reverify` rows, the deferred validations, and the V1 batch waves A–F of the master runbook §H.1/§H.2, plus the garden planner packages, in one schedule for the machine's single test slot; (3) everything that waits on the operator |
+| Not here | Batch-package content and row status (the packages are truth: each `TASK_CHECKLIST.md` `status` cell); the per-batch dependency table (master runbook §H.1–§H.5 and Workspace `implementation/System_V1_Implementation/SUITE_HANDOFFS.md`, kept by the SY1 checkpoint rows); decision texts (`STATE.md`, `hygiene/HYGIENE_DECISIONS.md`); test commands (the suite guides and the packages' `validation` cells) |
+| Relation to the master runbook | The master runbook stays the record of the rework program until `S1-4` closes it at `R-5`; its §L `R-5` row points here. From `R-5` on, this file is the open program's runbook (`S1-4` updates the superproject `CLAUDE.md` line that names it) |
+| Ledger of record | §L here for the non-batch steps (`O-…`, `S1-…`, `S2-1…`); the packages' checklists for every batch |
+| Questions | `REGISTER_operator-questions_2026-10-13.md` stays the register of record; this program's rows are `Q-C2-<nn>`; §Q here mirrors the rows that wait on the operator |
+| Home | superproject `master`, `C:\Programmierung\SW_Development\rework\PROMPTS_phase-c-runbook_2026-12-03.md`; every suite session reads it by this absolute path |
+
+## 1. Where things stand — measured at `b817447` on 2026-12-03
+
+| Fact | Measured |
+|---|---|
+| Superproject | `master` at `b817447`, tree clean, **one commit ahead of `origin/master`** (the 2026-12-01 ledger refresh, unpushed) |
+| Submodules | all six on `main`, clean, HEAD = gitlink = `origin/main`: Workspace `07f0075`, Server `5e23b9a`, SharedContracts `936abf3`, PyApp `18cd5d1`, AndroidApp `3c01f03`, Dashboard `e53143e` |
+| Master rework | every step `done` except `R-5` (close); Phase A/B lanes B1–B5, B7–B9, C1 finished 2026-10-13/14; owed before `R-5`: §3 `S1-1`…`S1-3` and `O-2` |
+| GUI lane (all three clients) | Phase B implemented and **held**: Dashboard WDM1 (45 rows `needs-reverify`, 5 done, 4 blocked: `WDM1-B18`/`-B20` skeletons wait Server rows), PyApp PYDM1 through `PYDM1-B44` (123 `needs-reverify`, 4 done, 16 deferred), AndroidApp ADM1 through `ADM1-B27` (51 `needs-reverify`, 2 done, 17 deferred). Nothing of it has been built, launched or tested (Phase B: linters, formatters, type checks and Kit static checks only) |
+| Phase C already run (early, `Q-C1-31` (a)) | `SV1-B08` done (incl. the Server harness port, `SV-V1-HARNESS-01/-02`); `PY1-B09` rows DV-01/-02 done, DV-03 blocked; `AN1-B15` DV-01 done, DV-02/-03 gated |
+| Live packages (census) | `batch-packages: pass — 0 errors in 14 counted packages (185 batches, 562 rows parsed clean)`; parser Conductor `d572f0d` |
+| V1 packages, open | Server 7 batches (`SV1-B00` 3 rows open, then B01–B04, B06, B07); SharedContracts 4 (`SC1-B00`, `-B02`, `-B03`, `-B04`); Workspace 7 (`SY1-B01`…`B05`, `-B07`, `-B08`); PyApp 8 (`PY1-B00`, `-B01`, `-B02`, `-B05`, `-B08`, `-B09`, `-B10`, `-B11`); AndroidApp 13; Dashboard 9 (wave E's `WD1-B04`, `-B06` superseded, not run) |
+| Garden planner (approved at G-gp-1, 2026-10-14) | packages planned, nothing run: SharedContracts `SCGP1-B01/B02`, Server `SVGP1-B01…B04`, Dashboard `WGP1-B01…B05`, PyApp `PYGP1-B01…B06`, Workspace `SY1-B08`; first batch requires `R-5` and `SC1-B02` |
+| Deferred validations | 205 register rows: 43 planned into package rows, 3 done, 140 `deferred` (mostly the GUI lane's `DV-B6a/b/c-*`, pointing at the DM rows themselves), 14 `proposed` (planner), the rest gated/blocked |
+| Questions | 0 open; **19 answered by the orchestrator and listed for your veto** (§Q.1); 3 new rows proposed here (§Q.2) |
+| Design | Configuration 1.8.0 (SharedContracts `design/`); three clients pin Kit 1.13.0 (`v1.13.0`, `6b822b3`); ~45 answered rows route items to "the next Configuration step" (`S1-2`) |
+| Machine | Docker Desktop not running; no Android AVD exists; the only APK (`app/build/outputs/apk/debug/app-debug.apk`) dates from 2026-07-15; Dashboard `node_modules` present, Node 24; PyApp `.venv` present; C: 130 GB free of 299 GB (43 %) |
+
+## 2. Rules
+
+1. **Binding rules live elsewhere.** The superproject `CLAUDE.md` session rules (models, one test slot, headless, commits, bytes, decision ids, subagents, read-only sources) and each suite guide bind every step. A prompt never overrides a skill: `plan-batch`, `run-batch` and `real-stack-testing` say how and what counts as proof.
+2. **Before `R-5` nothing builds, launches or tests** (master rework kickoff rule 1, `Q-C1-61` (b)): stage `S1` is documents and packages only. From `R-5` the packages' `validation` cells govern, one closeout at a time on the machine.
+3. **Flip protocol (minimal operator steps, `Q-G-03` standing word).** Each step session ends in this order: its suite commit as `run-batch`/`plan-batch` proposes it, on `main`; then, only if `git -C C:\Programmierung\SW_Development status --porcelain` prints nothing, one superproject commit carrying the gitlink bump, the §L flip of this file (non-batch steps only; a batch flips nothing here) and any register rows it proposes, after the superproject hygiene checker reads zero violations. If the superproject is dirty, it stops and reports the commit it would have written. Commit lines: `phase-c: <step or batch key> - <what> (<Suite> <sha>)`.
+4. **Pushes** happen at each stage boundary (the last step of `S1`, then at least weekly): every moved suite's `main` first, the superproject last after `git -C <suite> branch -r --contains <sha>` shows each gitlink on its remote; plain `git push`, never forced.
+5. **Questions never block.** A session that meets an unsettled choice proposes a `Q-C2-<nn>` row with (a) its recommendation, takes (a), records it in its report as "answered by the orchestrator under the operator's standing instruction (Q-G-03), listed for veto", and continues. The operator session (§O) confirms or vetoes.
+6. **Routes.** Every step here is `session (paste)`: start a fresh Claude Code session in the step's working folder, set the model and effort from the step's line, paste the fenced block unchanged. The *Note* beside a block is for you and is never pasted.
+7. **Models.** Opus 5.5 · high for every step; Opus 5.5 · xhigh for the design step `S1-2`. A batch's `**Model:**` pair and a row's `model` cell are `run-batch`'s recommendation for its rows, not the session model.
+
+## 3. The plan
+
+### 3.0 The next weeks at a glance
+
+Targets, not commitments: one test slot on the machine and the usage cap pace everything; a stage may start while the previous one is still draining.
+
+| Week | Dates | Focus | Steps (in the test slot unless marked) | You |
+|---|---|---|---|---|
+| 1 | Dec 3–6 | Close the master rework — no test | `S1-1` ‖ `S1-2` (different repositories, both no-slot), then `S1-3`, then `S1-4` (`R-5`, pushes) | `O-1` (≈ 15 min), `O-2` (≈ 5 min) |
+| 2 | Dec 7–13 | Phase C opens: re-verification plans, first builds, contract path | `S2-1a/b/c` (plans, no slot, in parallel); then in the slot: `SV1-B00`, AndroidApp's first re-verify batch (first compile since anchoring), Dashboard's, PyApp's | veto anything `S2-1` lists |
+| 3 | Dec 14–20 | Re-verify and contract wave 1 | re-verify batches round-robin; `SC1-B00` → `SY1-B01`; re-select `WD1-B09`, `AN1-B15`, `PY1-B09` | — |
+| 4–5 | Dec 21 – Jan 3 | Holidays: attended work when you are at the screen; otherwise unattended re-verify | attended: `SC1-B04`, `WD1-B10`, `PY1-B10`, `AN1-B16` | `O-3` (at the screen) |
+| 6–7 | Jan 4–17 | Visual gates; wave B foundations | attended: `PYDM1-B29`, `ADM1-B23`, the Dashboard's gate batch, `WD1-B00`, `PY1-B00`; unattended: `SV1-B07`, `SC1-B03`, `WD1-B08`, `AN1-B13`, `PY1-B08`, `PY1-B11`, then `PY1-B01` | `O-3` |
+| 8+ | from Jan 18 | Wave C (Server V1 endpoints, contract wave 2), then waves D, the garden planner, F | `S4`, `S5`, `S6` below | `Q-C2-03` review; `O-4` when asked |
+
+### 3.1 Stage `S0` — you (operator)
+
+| Id | Act | When | Why it matters |
+|---|---|---|---|
+| `O-1` | Run the operator session (§O): confirm or veto the 19 listed answers (§Q.1) and answer `Q-C2-01`…`03` (§Q.2) | this week, before `S2-1` | `Q-C2-01` shapes how ~220 rows get re-verified; `Q-C2-02` decides whether `S1-1`'s new batches run before or after `R-5` |
+| `O-2` | GitHub, in each of `PlantLibrary_Dashboard`, `PlantLibrary_PyApp`, `PlantLibrary_AndroidApp`: Settings → Secrets and variables → Actions → Variables: `DESIGN_KIT_REF` = `v1.13.0` (the pinned Kit tag in `design/conformance/CONSUMED_DESIGN.md`); Actions → `design-conformance` → enable it if it is disabled | before `S1-4` (`R-5`) | your 2026-11-29 answer: the workflow is on at `R-5` at the latest (`Q-B6a-44`); `DESIGN_KIT_TOKEN` is already set. No session can do it (no `gh` on this machine). The tag must follow every Kit upgrade until the Kit finding RC-B6-17 (read the tag from `CONSUMED_DESIGN.md`) lands |
+| `O-3` | Be at the screen for the attended batches: `SC1-B04` (Gallery baselines), `WD1-B10`, `PY1-B10`, `AN1-B16`, the three visual-gate batches, `WD1-B00`, `PY1-B00`, later `PYGP1-B06`, `AN1-B10`, `SY1-B04` | as scheduled in §3.0 | they need your eyes on real screens; each takes one session |
+| `O-4` | Release-path sign-off: the named sign-offs on `SV-V1-SEC-01`'s accepted or deferred `/security-review` findings (`Q-C1-24` (a)) | when that triage file exists (wave F) | gates `SY1-B07` → release. (`AN-V1-SEC-01` needs no sign-off: `Q-C1-23` (a) implements Keystore storage) |
+| `O-5` | Backlog decisions with no deadline (`REGISTER_unplanned-backlog_2026-10-13.md`): `UB-04` enrichment in the creation flow (decide on `PROPOSAL_enrichment-v2`), `UB-05` the business/GTM proposal, `UB-07` name the build files excluded from git, `UB-08` the value audit, `UB-09` whether the two security rows suffice, `UB-10` the one interactive backup-script run | any time | nothing waits on them; each becomes work only through `plan-batch` |
+| `O-6` | The next Conductor bind (`Q-C2-03`) | at the start of `S4` | decides whether Phase C's many batches keep running as pasted sessions |
+
+### 3.2 Stage `S1` — close the master rework (week 1; no build, launch or test)
+
+**`S1-1` — PYDM1 plan touch 7** · Opus 5.5 · high · cwd `C:\Programmierung\SW_Development\PlantLibrary_PyApp` (`main`) · writes the PyApp `implementation/Design_Migration_V1` package · precondition — · beside `S1-2`
+
+```text
+PlantLibrary_PyApp — PYDM1 plan touch 7 (Phase C runbook S1-1, C:\Programmierung\SW_Development\rework\PROMPTS_phase-c-runbook_2026-12-03.md)
+/plan-batch implementation/Design_Migration_V1 plan touch 7: place the answered register rows Q-B6c-164 … Q-B6c-173 of C:\Programmierung\SW_Development\rework\REGISTER_operator-questions_2026-10-13.md as each (a) reads — new rows, or dated cell amendments where the (a) says so (Q-B6c-169); for Q-B6c-166 and Q-B6c-171 only the client half (their Configuration half is step S1-2 in SharedContracts); and the layout-literal row Q-B6c-167 makes due. New batches go after PYDM1-B44 and before PYDM1-B29 in plan order; their rows wait on nothing from S1-2 except where a row adopts a Configuration change, which waits on the re-pin row S2-1 plans. Never widen, narrow or delete a validation cell. No build, app launch or test (the master rework is still in Phase B). End as the runbook's §2 rule 3 says; report the new batch keys and any proposed Q-B6c rows.
+```
+
+*Note:* `Q-C2-02` decides whether the batches this plans are implemented before `R-5` (Phase B style) or after it with their validation; the plan itself is the same either way.
+
+**`S1-2` — the lane-B5 Configuration step** · Opus 5.5 · xhigh · cwd `C:\Programmierung\SW_Development\PlantLibrary_SharedContracts` (`main`) · writes SharedContracts `design/` · precondition — · beside `S1-1`
+
+```text
+PlantLibrary_SharedContracts — the Configuration step owed before R-5 (Phase C runbook S1-2, C:\Programmierung\SW_Development\rework\PROMPTS_phase-c-runbook_2026-12-03.md)
+Scope: the canonical Design Configuration under design/, at 1.8.0 (B5-11, 936abf3). Collect every answered row of C:\Programmierung\SW_Development\rework\REGISTER_operator-questions_2026-10-13.md whose (a) routes an item to "the next Configuration step", "a Configuration note", "lane B5" or stacks/*/mapping.md, and keep those no Configuration change since 1.8.0 carries (read design/DESIGN_VERSION.md and design/decisions/ to tell). The minimum set (the master runbook's R-5 row): Q-B6a-117, Q-B6a-125, Q-B6a-128 with the WDM1-B24 finding (Pattern_screen_anatomy.md § Accessibility calls every toast polite, against Pattern_write_surface.md and PageContract_Create_garden.md), Q-B6c-166, Q-B6c-171, and Q-B6b-97's copy key; then the rest of the collected list (copy keys, contract amendments, stack-mapping notes such as Q-B6c-161).
+Constraints: follow design/CONFIGURATION.md and the Kit skills it names; one version step for the whole set as the Configuration's versioning rule says; never edit a client repository (each client's re-pin is a row S2-1 plans); never patch the Kit (a Kit defect is a finding); no build, app launch or test.
+Done when: the version, its changelog/decision entry and every collected item are written or recorded as left with its reason; the Configuration passes the Kit's own static checks that CONFIGURATION.md names. Report the new version, the carried list (register id → file) and the left list. End as the runbook's §2 rule 3 says.
+```
+
+*Note:* the ≈ 45 routed rows include October ones that `B5-9`…`B5-11` may already have carried; the session tells them apart, so the list in the block is a floor, not a ceiling.
+
+**`S1-3` — the owed small texts** · Opus 5.5 · high · cwd `C:\Programmierung\SW_Development` (`master`) · writes the Dashboard V1 proposal and the suite guides · precondition `S1-1` and `S1-2` done (they write PyApp and SharedContracts)
+
+```text
+PlantLibrary superproject — the owed small texts before R-5 (Phase C runbook S1-3, C:\Programmierung\SW_Development\rework\PROMPTS_phase-c-runbook_2026-12-03.md)
+1. Dashboard: write the dated "Amended" paragraph that Q-B6a-20 (a) owes and Q-B6a-118 (a) schedules into PlantLibrary_Dashboard\implementation\System_V1_Implementation\proposal\PROPOSAL_dashboard-v1_2026-07-10.md (integrating D-V1-13/-14 as Workspace f41d929 did); one commit in the Dashboard.
+2. Suite guides: the "Live package" line of each suite CLAUDE.md names only System_V1_Implementation; add implementation/Design_Migration_V1 (Dashboard, PyApp, AndroidApp) and implementation/Garden_Planner_V1 (Dashboard, PyApp, Server, SharedContracts), one line each, nothing else; one commit per suite. AGENTS.md is frozen outside its installer blocks: do not touch it.
+Constraints: one writer per repository (check each suite is clean and on main first); the hygiene checker of each touched repository at zero violations and the harness check scripts/harness/README.md names for a CLAUDE.md edit, before each commit; no build, launch or test. Then one superproject commit bumping the moved gitlinks with this runbook's §L flip.
+Commit lines: "phase-c: S1-3 - Dashboard V1 proposal amended (Q-B6a-118)" in the Dashboard; "phase-c: S1-3 - live package line" in each suite; "phase-c: S1-3 - owed small texts (<Suite> <sha>, …)" in the superproject.
+```
+
+**`S1-4` — `R-5`: close the master rework** · Opus 5.5 · high · cwd `C:\Programmierung\SW_Development` (`master`) · writes the master runbook (§0, §1, §L), `rework/INDEX.md`, `handovers/`, the superproject `CLAUDE.md` · precondition `S1-1`, `S1-2`, `S1-3` done and `O-2` done (or its absence recorded as owed)
+
+```text
+PlantLibrary superproject — R-5, close the master rework (Phase C runbook S1-4, C:\Programmierung\SW_Development\rework\PROMPTS_phase-c-runbook_2026-12-03.md)
+Do the master runbook's R-5 block (rework\PROMPTS_master-rework-runbook_2026-10-13.md §3.9 "R-5 — close" and §2 rule 9): §0 gains "Closed <date>", §1 is rewritten final (measured at the closing sha), §L's R-5 row flips done with this commit, the rework/INDEX.md lines of the master and GUI runbooks are marked history, and handovers\HANDOVER_master-rework-close_<date>.md is written in the kit's continuation shape with its handovers\INDEX.md line; its continuation section names this Phase C runbook §3.3 as what runs next. Confirm from the register and the GitHub word of O-2 (ask the operator in text if present; otherwise record it as owed) that the design-conformance workflow is on with DESIGN_KIT_REF v1.13.0.
+Then the superproject CLAUDE.md: the Workflow bullet "Programs" names the open program — change it to rework/PROMPTS_phase-c-runbook_2026-12-03.md; keep the register path in the Authority section. Flip this runbook's §L rows S1-4 (and §1's first row). Hygiene checker at zero violations and the harness check README.md names for a CLAUDE.md edit; one superproject commit "phase-c: S1-4 - R-5, master rework closed"; then push every moved suite's main and the superproject (runbook §2 rule 4).
+```
+
+### 3.3 Stage `S2` — Phase C opens: plan the re-verification, then build and re-verify (weeks 2–7)
+
+**`S2-1a` / `S2-1b` / `S2-1c` — the re-verification plans** · Opus 5.5 · high · cwd `PlantLibrary_Dashboard` / `PlantLibrary_AndroidApp` / `PlantLibrary_PyApp` (`main`) · writes each client's `implementation/Design_Migration_V1` package · precondition `S1-4`; waits `Q-C2-01` (runs on (a) unless vetoed) · the three run in parallel (different repositories, no test slot)
+
+```text
+PlantLibrary_<Dashboard|AndroidApp|PyApp> — Phase C re-verification plan (Phase C runbook S2-1<a|b|c>, C:\Programmierung\SW_Development\rework\PROMPTS_phase-c-runbook_2026-12-03.md)
+/plan-batch implementation/Design_Migration_V1 Phase C re-verification as Q-C2-01 is answered in C:\Programmierung\SW_Development\rework\REGISTER_operator-questions_2026-10-13.md: (1) first, a re-pin batch to the Configuration version S1-2 produced (SharedContracts design/DESIGN_VERSION.md), with the rows that adopt its items for this client; (2) the Phase C re-verification batches that take over this package's needs-reverify rows in plan order, grouped by area, the rows keeping their ids, cells and validation unchanged; (3) this client's deferred-validation register rows (C:\Programmierung\SW_Development\rework\REGISTER_deferred-validations_2026-10-13.md, State "deferred", Repository this client) placed on the rows or batches that own them, or recorded as left with the reason; (4) the visual-gate and final-acceptance batch kept last (PyApp PYDM1-B29, AndroidApp ADM1-B23; the Dashboard has none yet — plan one if the gap map's gates need it). Check whether the V1 package's deferred-validation rows still gated or blocked on design-migration work (AN-V1-DV-02/-03, PY-V1-DV-03, WD-V1-DV-*) now meet their condition, and say so in the report; their flip belongs to the V1 package's next run-batch, not to this plan. Never widen, narrow or delete a validation cell. End as the runbook's §2 rule 3 says; report the new batch keys in run order.
+```
+
+**`S2-2` — the Phase C batch runs, in the test slot.** One fresh session per batch, from the suite folder, with the block below; order from §3.0, refined by `S2-1`'s reports:
+
+1. `SV1-B00` (Server; the contract critical path starts; the harness port it waited on landed in `SV1-B08`).
+2. The re-pin and first re-verify batch per client — AndroidApp first (never compiled since anchoring), then Dashboard, then PyApp; then the PyApp batches `S1-1` planned (if `Q-C2-02` (a)).
+3. `SC1-B00` → `SY1-B01` (wave A, strictly in order, after `SV-OPENAPI-01` is `done`; `SV1-B00` may hand off early — master runbook §H.2 item 3).
+4. The remaining re-verify batches, round-robin across the three clients; the unattended V1 deferred-validation batches re-selected by key: `WD1-B09`, `AN1-B15`, `PY1-B09`.
+5. Attended (you at the screen, `O-3`): `SC1-B04`, `WD1-B10`, `PY1-B10`, `AN1-B16`; then the visual-gate batches.
+
+```text
+PlantLibrary_<Suite> — Phase C batch <KEY> (Phase C runbook S2-2, C:\Programmierung\SW_Development\rework\PROMPTS_phase-c-runbook_2026-12-03.md)
+/run-batch implementation/<package> <KEY>
+```
+
+*Note (every run-batch launch):* before launch `git -C C:\Programmierung\SW_Development\PlantLibrary_<Suite> status --porcelain` prints nothing and `branch --show-current` prints `main`; nothing else holds the test slot. `<package>` is `System_V1_Implementation`, `Design_Migration_V1` or `Garden_Planner_V1`; always pass it (the Workspace holds several packages). Docker Desktop must be running for stack-backed batches (`verify-stack`); the emulator is `android-validation`'s; the desktop GUI is driven only under `gui-validation`. After the suite commit, the session writes the superproject gitlink commit (§2 rule 3); no §L flip for a batch.
+
+### 3.4 Stage `S3` — wave B foundations (beside `S2`, in the same slot)
+
+`SV1-B07`, `SC1-B03`, `WD1-B08`, `AN1-B13` (creates the Android test sources; GC-2006), `PY1-B08`, `PY1-B11` (added 2026-10-14), then `PY1-B01` after `PY1-B00`; attended `WD1-B00`, `PY1-B00`. Same block as `S2-2`. Dependencies: master runbook §H.1 wave B.
+
+### 3.5 Stage `S4` — wave C, then wave D (from week 8)
+
+Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B03` → `SC1-B02` → `SY1-B02` (master runbook §H.2 item 4; never `SV1-B02` and `-B04` in parallel). After `SC1-B02`: a plan touch per client details the skeletons that waited on it — `WDM1-B18` (needs `SV-V1-JOBS-01`, `SV-V1-REVIEW-01`), `WDM1-B20` (needs `WD-V1-QUERY-02`) — and wave D runs: Dashboard `WD1-B01` → `WD1-B02`; PyApp `PY1-B02` → `PY1-B03`; AndroidApp `AN1-B01` → `AN1-B07` (`AN1-B01`, `-B02`, `-B04`…`-B06` may start beside wave C). `O-6`/`Q-C2-03` is reviewed at this stage's start.
+
+### 3.6 Stage `S5` — the garden planner (after `SC1-B02`)
+
+`SCGP1-B01` → `SVGP1-B01` → `SVGP1-B02` → `SVGP1-B03` → `SVGP1-B04` → `SCGP1-B02`; then the clients in parallel lanes of the slot: Dashboard `WGP1-B01` … `B05` (its `B02` also needs `WD-V1-TEST-02` and `SV-GP1-PERF-01`), PyApp `PYGP1-B01` … `B06` (`B06` attended); then Workspace `SY1-B08` (the cross-client walkthrough). Each batch's **Requires** line is authoritative; the planner's `proposed` deferred-validation rows are planned when their batch is next touched.
+
+### 3.7 Stage `S6` — harden and release
+
+`SV1-B06` (`SV-V1-SEC-01` last; your `O-4` sign-offs follow its triage), `WD1-B05`, `PY1-B05`, `AN1-B09` (Keystore storage, `Q-C1-23` (a); the Gradle 9 and cleartext backlog items `UB-01`, `UB-03` nearest here) → `AN1-B10` jointly with `SY1-B04` (attended) → `SY1-B07` → `SY1-B05` (release readiness). Master runbook §H.2 item 8.
+
+## Q. Operator questions — what waits on you
+
+The register of record is `REGISTER_operator-questions_2026-10-13.md`; this mirror lists only what is not yet confirmed. Run §O to answer.
+
+### Q.1 Answered (a) by the orchestrator, listed for your veto (19 rows, 2026-11-30)
+
+Each is already built or planned as shown; a veto takes the row's option (b) and a session re-plans it.
+
+| ID | What (a) does |
+|---|---|
+| `Q-B6a-117` | Web Calendar: the arrow and page keys move the selected day (page contract Assertion 3), narrowing rule C-25 (focus and selection apart); a deviation with a Configuration note (`S1-2`) |
+| `Q-B6a-118` | The owed "Amended" paragraph in the Dashboard V1 proposal is written by a small step (`S1-3`) |
+| `Q-B6a-119` | Locations tree built to C-24 now, one level shown, nesting proven at the component, no move or drag until the Server exposes the parent field (`WD-V1-QUERY-02`) |
+| `Q-B6a-120` | A later row deletes the orphaned `src/pages/PageStub.tsx` and its README line |
+| `Q-B6a-121` | The create-garden form is stretched across its panel (later row or the `DV-B6a-11` fix-up), no literal |
+| `Q-B6a-122` | Error toasts get an assertive screen-reader announcement on every page (later row in `Toast.tsx`) |
+| `Q-B6a-123` | Previous/Today/Next month moves the selection to the same day of the shown month, clamped |
+| `Q-B6a-124` | The V1 row `WD-V1-DV-04` updates the stale e2e selector before the next evidence run |
+| `Q-B6a-125` | Configuration note: the Locations top-level counts sum placed plants only; the fact line counts every plant (`S1-2`) |
+| `Q-B6a-126` | `src/README.md`'s `pages/` row is rewritten as "One folder per route.", not deleted |
+| `Q-B6a-127` | A retried Undo moves focus like a first Undo, inside `WD-DM1-WRITE-10` (built) |
+| `Q-B6a-128` | The shell's "one assertive region" means one for region errors; the toast stack's assertive region may sit beside it; Configuration note (`S1-2`) |
+| `Q-B6a-129` | One in-flight guard per Complete hook instance, as built |
+| `Q-B6b-99` | Android `AN-DM1-WRITE-01` lives in the new batch `ADM1-B26` (after `B25`, before `B23`) |
+| `Q-B6b-100` | The photo Retry buttons stay with `AN-V1-MEDIA-01` |
+| `Q-B6b-101` | An amendment row adds the Offline state to the Sync and More pages from the same connection source and corrects two KDocs |
+| `Q-B6b-102` | Offline with nothing waiting: the online line stays, only the badge says Offline |
+| `Q-B6b-103` | More's Sync row: "Offline — {n} changes waiting on this phone" replaces "Synced {relative}" |
+| `Q-B6b-104` | The Sync page offline keeps the last-sync line beside the badge, as built |
+
+### Q.2 New questions of this runbook (`Q-C2-…`, open)
+
+| ID | Question | (a) recommended | Other options | Waits |
+|---|---|---|---|---|
+| `Q-C2-01` | How are the GUI lane's ~220 `needs-reverify` rows re-verified in Phase C? | One `plan-batch` amendment per client (`S2-1`) adds a re-pin batch and a few Phase C re-verification batches that take over the rows by area in plan order, each row's validation cell unchanged and one scoped closeout per batch; the visual-gate batch stays last. About 15–20 sessions instead of ~75 | (b) re-select every Phase B batch by key, one session each (~75 sessions, no plan change); (c) your own reading | `S2-1a/b/c` |
+| `Q-C2-02` | When are the batches `S1-1` plans (PYDM1 plan touch 7: Q-B6c-164…173) implemented? | After `R-5`, as ordinary Phase C batches with their own validation — they add no new `needs-reverify` debt | (b) before `R-5`, Phase B style (mechanical checks only), like `PYDM1-B41`…`B44` — delays `R-5` by a few sessions and adds rows to re-verify | `S1-4` (only under (b)) |
+| `Q-C2-03` | Phase C has about 80–90 batches. Keep running them as pasted sessions, or bind the suites on a Conductor instance? | Stay out of band through `S2`/`S3` (one pasted session per batch from this runbook); decide the bind at the start of `S4` with the measured pace | (b) bind now (owed items 11, 15, 19 of the master runbook §3b come first); (c) never bind for V1 | `S4` review |
+
+### Q.3 Later, not now
+
+`Q-C1-24`'s sign-offs (`O-4`) when the security triage exists; the backlog decisions (`O-5`); the gates the planner and GUI packages put when their batches reach them (each lands in the register and in §Q here).
+
+## O. The operator session
+
+Start a fresh session — **Opus 5.5 · high**, cwd `C:\Programmierung\SW_Development` — and paste:
+
+```text
+You are the operator session of the PlantLibrary Phase C runbook (cwd C:\Programmierung\SW_Development, branch master). Read rework\PROMPTS_phase-c-runbook_2026-12-03.md §Q and the register rework\REGISTER_operator-questions_2026-10-13.md: every row whose State is open, and every row whose Answer says "answered by the orchestrator" with no "confirmed by the operator" line. If none, say so in one screen and stop. Otherwise walk them: first the 19 listed rows of §Q.1 as one set (one line each: what was built or planned, what a veto would change), then each Q-C2 row (the fact check, (a) and why, the other options, which steps wait). Record the operator's words verbatim with the UTC time, "asked in <this session's name>" and the option it resolves to; for a confirmation add "confirmed by the operator <date>: <words>, no veto" to the row's Answer cell; mirror Q-B6* states in rework\PROMPTS_master-rework-runbook_2026-10-13.md §Q and Q-C2 states in the Phase C runbook §Q; flip the Phase C runbook §L row O-1. Never answer a question yourself; edit only the register, the two §Q sections and that §L row; no test of any kind; check git status --porcelain rework/ is empty before you write. Hygiene checker (python scripts/hygiene/repo_hygiene_check.py check) at zero violations, then commit by pathspec and push (git push).
+Commit line: phase-c: operator - questions answered <date> (<ids>)
+```
+
+## L. Ledger — flip as you go
+
+Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `held (<why>)` · `retired (<Q-id>)`. Batches are not listed: their checklists are the ledger.
+
+| Step | Title | Status | Note |
+|---|---|---|---|
+| `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | todo | §O |
+| `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | todo | before `S1-4` |
+| `S1-1` | PYDM1 plan touch 7 | todo | PyApp |
+| `S1-2` | Configuration step (lane B5) | todo | SharedContracts `design/` |
+| `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | todo | after `S1-1`, `S1-2` |
+| `S1-4` | `R-5`: master rework closed; `CLAUDE.md` names this runbook; pushes | todo | after `S1-1`…`S1-3`, `O-2` |
+| `S2-1a` | Dashboard re-verification plan | todo | waits `Q-C2-01` |
+| `S2-1b` | AndroidApp re-verification plan | todo | waits `Q-C2-01` |
+| `S2-1c` | PyApp re-verification plan | todo | waits `Q-C2-01` |
+| `S2`…`S6` | Batch stages | — | truth in each package's `TASK_CHECKLIST.md`; §1 is re-measured by the static census (`python -B scripts/harness/check_batch_packages.py`) whenever it is three days old |
+
+## T. Trying the apps yourself
+
+None of the clients has been built or launched since the GUI rework began (2026-10-13); expect rough edges until `S2` re-verifies them. The start commands are in each suite guide's command block (`PlantLibrary_<Suite>/CLAUDE.md`).
+
+| Part | Ready today? |
+|---|---|
+| PyApp offline (desktop, no server) | yes — `.venv` present; the suite guide's offline launch line, with the `.venv` interpreter |
+| Server stack (API, Keycloak, Postgres, MinIO, Redis) | after you start Docker Desktop; the `verify-stack` skill brings it up, migrates and seeds |
+| Dashboard (web) | `node_modules` present, Node 24; the dev server needs the stack and Keycloak for sign-in |
+| PyApp online | after the stack is up |
+| AndroidApp | not yet: no AVD exists and the APK predates the rework; its first build is the first AndroidApp batch of `S2-2` |
+
+## H. History
+
+- 2026-12-03 — written at superproject `b817447` (Opus 5.5 · high) on the operator's request "update or create a new master runbook with the current state and the plan for the next weeks including all the open questions and tasks for me"; `Q-C2-01`…`03` added to the register in the same commit; the master runbook's §0, §Q and its §L `R-5` row point here.
