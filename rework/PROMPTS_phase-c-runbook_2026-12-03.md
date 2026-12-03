@@ -289,6 +289,15 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-196` | AndroidApp `AN-V1-ADD-01` moves from `gated` to `todo` at the AndroidApp's next plan touch | `SY1-B02` |
 | `Q-C2-202` | Analysis `AN-AUTH-01`: sign-out ends the Keycloak session (`GET /auth/end-session`, `prompt=login`); rows in five suites | analysis |
 | `Q-C2-203` | Analysis `AN-AUTH-01` findings: id-token `typ` check and logout CSRF to `SV-V1-SEC-01`; realm seed hygiene to `SV-OPS-INSTALL-01` | analysis |
+| `Q-C2-193` | PyApp `B50`'s four rows: named pytest legs re-run after their owners (`B58`) | `PYDM1-B50` |
+| `Q-C2-194` | PyApp ownerless stale tab-list assertion gets an owner row (`PY-DM-FIX-21`) | `PYDM1-B50` |
+| `Q-C2-195` | PyApp Plant detail's two "Using {source} for {field}" sites join `PY-DM-DETAIL-06` | `PYDM1-B50` |
+| `Q-C2-204` | Server prod compose requires `OIDC_POST_LOGOUT_REDIRECT_URI` | `PLAN-SV-4` |
+| `Q-C2-207` | Web Admin review region R9 "Failed jobs" (design 1.11.0, `WD-DM1-PAGE-16`) | `PLAN-SC-3` |
+| `Q-C2-208` | Server's `/auth/logout` docstring corrected in `SV-V1-AUTH-02`; SharedContracts imports it | `PLAN-SC-3` |
+| `Q-C2-209` | One contract wave 3 batch `SC1-B05` (1.5.0 / design 1.11.0) after `SV1-B14` | `PLAN-SC-3` |
+| `Q-C2-213` | Generated TypeScript TS2590 red: SharedContracts fixes by regeneration | `WDM1-B37` |
+| `Q-C2-214` | Dashboard DM `SCOPE.md` pointer text for `WD-DM1-TOK-15` | `WDM1-B37` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
