@@ -142,7 +142,7 @@ PlantLibrary_<Suite> — Phase C batch <KEY> (Phase C runbook S2-2, C:\Programmi
 
 ### 3.5 Stage `S4` — wave C, then wave D (from week 8)
 
-Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B11` → `SV1-B03` → `SC1-B02` → `SY1-B02`; `SV1-B12` (GBIF adapter) after `SV1-B03` and before `SV1-B06` (Server plan touch `5c99110`, 2026-12-03) (master runbook §H.2 item 4; never `SV1-B02` and `-B04` in parallel). After `SC1-B02`: a plan touch per client details the skeletons that waited on it — `WDM1-B18` (needs `SV-V1-JOBS-01`, `SV-V1-REVIEW-01`), `WDM1-B20` (needs `WD-V1-QUERY-02`) — and wave D runs: Dashboard `WD1-B01` → `WD1-B02`; PyApp `PY1-B02` → `PY1-B03`; AndroidApp `AN1-B01` → `AN1-B07` (`AN1-B01`, `-B02`, `-B04`…`-B06` may start beside wave C). `O-6`/`Q-C2-03` is reviewed at this stage's start. **Reviewed 2026-12-03 by the operator: `S4` runs out of band, beside `S3` as the resources allow.**
+Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B11` → `SV1-B03` → `SC1-B02` → `SY1-B02`; `SV1-B12` (GBIF adapter) after `SV1-B03` and before `SV1-B06` (Server plan touch `5c99110`, 2026-12-03); `SV1-B13` (GBIF Plantae and ACCEPTED, from-candidate stamp, `failed_jobs`; Server plan touch `6d50f30`, `Q-C2-154`, `-159`, `-169`, `-170`) after `SV1-B12` and before `SV1-B06` (master runbook §H.2 item 4; never `SV1-B02` and `-B04` in parallel). After `SC1-B02`: a plan touch per client details the skeletons that waited on it — `WDM1-B18` (needs `SV-V1-JOBS-01`, `SV-V1-REVIEW-01`), `WDM1-B20` (needs `WD-V1-QUERY-02`) — and wave D runs: Dashboard `WD1-B01` → `WD1-B02`; PyApp `PY1-B02` → `PY1-B03`; AndroidApp `AN1-B01` → `AN1-B07` (`AN1-B01`, `-B02`, `-B04`…`-B06` may start beside wave C). `O-6`/`Q-C2-03` is reviewed at this stage's start. **Reviewed 2026-12-03 by the operator: `S4` runs out of band, beside `S3` as the resources allow.**
 
 ### 3.6 Stage `S5` — the garden planner (after `SC1-B02`)
 
@@ -268,6 +268,15 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-155` | GBIF adapter maps every transport error to `connection_failed` | `SV1-B12` |
 | `Q-C2-158` | Analysis `AN-SV1-B03`: `Q-C2-132`…`134` kept; contract and client rows in five suites | analysis |
 | `Q-C2-159` | Analysis `AN-SV1-B03` findings routed: Android pull tombstones, stuck `in_flight`, `gardenId` flip; Server P5 wording, `from-candidate` stamp, `failed_jobs` scoping | analysis |
+| `Q-C2-151` | **Reads a validation cell:** Android dialog clause of `DV-B6b-18`/`-19` has no reachable dialog; `TOK-03`/`-04` done | `ADM1-B30` |
+| `Q-C2-152` | `AN-DM1-LIT-01`'s four unreachable screens read from `ADM1-B34`…`B36` device evidence | `ADM1-B30` |
+| `Q-C2-160` | **Reads a validation cell:** PyApp `run-all.mjs --paths a b` run as `a,b`; cells corrected by plan touch | `PYDM1-B49` |
+| `Q-C2-161` | PyApp: the closeout's merged duration history is committed with every batch (skill wins) | `PYDM1-B49` |
+| `Q-C2-166` | SharedContracts `SC-V1-PAGES-02` and `SC-V1-VER-02` new rows for the page-contract amendment | `PLAN-SC-2` |
+| `Q-C2-167` | SharedContracts pull schema aligned to the Server's shape in `SC-V1-SYNC-02` | `PLAN-SC-2` |
+| `Q-C2-168` | Design 1.10.0 for `SC1-B02`; `disabled` on `states.neutral_status.*` | `PLAN-SC-2` |
+| `Q-C2-169` | Server `failed_jobs` scoped by profile sharing (latest failed job per type) | `PLAN-SV-3` |
+| `Q-C2-170` | Server from-candidate import stamps `last_enriched_at` on create | `PLAN-SV-3` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
