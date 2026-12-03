@@ -237,6 +237,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-89` | AndroidApp `CONFIGURATION.md` Kit lines move to 1.13.1 in a small ADM1 row | `ADM1-B29` |
 | `Q-C2-92` | **Reads a validation cell:** a leg naming a path removed by a later row's done-when runs over the existing paths | `WDM1-B29` |
 
+**Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
+
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
 **Answered by the operator 2026-12-03 13:19 UTC, session 3ac83bdc: "Q.2: All recommended options." — `Q-C2-01`, `-02`, `-03` each resolve to (a).**
