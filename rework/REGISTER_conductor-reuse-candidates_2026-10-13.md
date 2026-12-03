@@ -368,6 +368,7 @@ the log of those 51 checks is the closing section, and a transfer step that acts
 | RC-B5-09 | Design_Template_Kit asset manifest schema @ 1.13.0 | no mirroring field for an auto-mirrored icon (RTL); stated in the label and family description instead | record (next Kit session: a `mirrored` flag) | — | next Kit session | Q-B6b-52 | B5-11 |
 
 | RC-K4-05 | Design_Template_Kit `check-parity.mjs` @ 1.13.0 | compares every runtime mirror to `.claude`, so a frozen runtime (`.codex`, Q-G-09) reads red after each installer run | record (next Kit session: honour a frozen-runtime marker or an exclude list) | — | next Kit session | Q-B6b-65 | B6b-8 ADM1-B24 |
+| RC-C2-01 | Design_Template_Kit `anchoring-kit/ci/design-conformance.yml` with `anchoring-kit/checks/check-literals.mjs` @ 1.13.0 (same bytes through 1.18.0) | the CI job passes every changed path to `run-all --paths`, and a file named in `--paths` is scanned whatever its extension, directory or `audit_exclude.txt` entry, so a push touching planning markdown, tests, docs or a vendored skill tree fails the literal census | record (next Kit session: the CI scope is the changed paths intersected with the final-acceptance scope, `run-all.mjs` `defaultTouchedPaths` with `audit_exclude.txt`; a file a row audit names explicitly stays always scanned) | — | next Kit session | Q-C2-08 | Phase C (orchestrator 7aea785c) |
 
 ## Claims verified at `R-1` (orchestrator, 2026-10-13)
 

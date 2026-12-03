@@ -70,6 +70,7 @@ Targets, not commitments: one test slot on the machine and the usage cap pace ev
 | `O-4` | Release-path sign-off: the named sign-offs on `SV-V1-SEC-01`'s accepted or deferred `/security-review` findings (`Q-C1-24` (a)) | when that triage file exists (wave F) | gates `SY1-B07` → release. (`AN-V1-SEC-01` needs no sign-off: `Q-C1-23` (a) implements Keystore storage) |
 | `O-5` | Backlog decisions with no deadline (`REGISTER_unplanned-backlog_2026-10-13.md`): `UB-04` enrichment in the creation flow (decide on `PROPOSAL_enrichment-v2`), `UB-05` the business/GTM proposal, `UB-07` name the build files excluded from git, `UB-08` the value audit, `UB-09` whether the two security rows suffice, `UB-10` the one interactive backup-script run | any time | nothing waits on them; each becomes work only through `plan-batch` |
 | `O-6` | The next Conductor bind (`Q-C2-03`) | at the start of `S4` | decides whether Phase C's many batches keep running as pasted sessions |
+| `O-7` | Your Kit session: RC-C2-01 and RC-K4-05 in one Kit release (`Q-C2-08` (a)); then tell the orchestrator the tag | before `S2-2` step 2 | without it the design-conformance workflow stays red on every push in the three clients (the CI scans planning markdown; the parity step reads the frozen `.codex` copies) |
 
 ### 3.2 Stage `S1` — close the master rework (week 1; no build, launch or test)
 
@@ -195,6 +196,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-05` | A later Configuration step adds a notice-level icon for every C-12 level (First sync's warning mark) | `S1-2` |
 | `Q-C2-06` | The next Configuration step brings the Gallery's `.switcher` and `.panel--modal` to C-11's edge | `S1-2` |
 | `Q-C2-07` | Children run on the VS Code-bundled `claude.exe` (2.1.335); the npm CLI (2.1.201) cannot run Opus 5.5 | orchestrator |
+| `Q-C2-08` | The red design-conformance CI is fixed in the Kit (RC-C2-01 CI scope, RC-K4-05 frozen-runtime parity; your session `O-7`), consumed by a re-pin row per client that `S2-1` plans; AndroidApp also re-syncs its `impeccable` mirrors and gains `audit_exclude.txt` | analysis 5aecfa74 |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
@@ -238,6 +240,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 |---|---|---|---|
 | `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | done 2026-12-03 — superproject (this commit) | §O; no veto, Q-C2-01…03 (a); session 3ac83bdc |
 | `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | done 2026-12-03 — operator (GitHub) | the operator's word in the orchestrator chat (session 7aea785c), ~14:25 UTC: "O-2 finished."; recorded at `S1-4` on `Q-B6a-44` |
+| `O-7` | Your Kit session: RC-C2-01 + RC-K4-05 (`Q-C2-08`) | todo | the three clients' re-pin rows (planned by `S2-1a/b/c`) wait on its tag |
 | `S1-1` | PYDM1 plan touch 7 | done 2026-12-03 — PyApp `3c86371` | PyApp; `PYDM1-B45`…`B47` (after `R-5`), `B48` gated on the `S2-1c` re-pin; Q-B6c-174…176 listed for veto |
 | `S1-2` | Configuration step (lane B5) | done 2026-12-03 — SharedContracts `ab75033` | SharedContracts `design/` 1.9.0 (DR-1.9-01…11); left items in its decision record § L; Q-C2-05, -06 listed for veto |
 | `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | done 2026-12-03 — Dashboard `8eec743`, PyApp `9f00ff4`, AndroidApp `29fc67e`, Server `4db88cd`, SharedContracts `4be9659` | Dashboard `867fd88`: the proposal's "Amended 2026-10-14" paragraph (D-V1-13, D-V1-14; `Q-B6a-20`, `Q-B6a-118` (a)) and its INDEX line; each suite guide's live-package lines (`Design_Migration_V1` ×3, `Garden_Planner_V1` ×4) |
