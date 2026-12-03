@@ -259,6 +259,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-130` | **Reads a validation cell:** `SC-V1-DS-02` greps for 1.9.1 alongside the literal 1.0.1 leg (row blocked on `Q-C2-131`) | `SC1-B04` |
 | `Q-C2-135` | **Reads a validation cell:** `WD-DM1-TOK-09`'s scrim count read as moved by `WRITE-01` (`Q-C2-13` (a) rule) | `WDM1-B33` |
 | `Q-C2-136` | `WD-DM1-TOK-12`: the toast key named in `TasksSection`'s doc comment (comment only) | `WDM1-B33` |
+| `Q-C2-132` | Enrichment-job API shape (`completed`, REST only, editor/owner trigger) — under analysis `AN-SV1-B03` | `SV1-B03` |
+| `Q-C2-133` | Provider status `ready`/`needs_key`/`disabled`, any signed-in user — under analysis `AN-SV1-B03` | `SV1-B03` |
+| `Q-C2-134` | Admin-review `stale` (30 days) and `broken_images` rules — under analysis `AN-SV1-B03` | `SV1-B03` |
+| `Q-C2-157` | **Reads a standing invariant:** no live compose check for the opt-in GBIF adapter (`SV1-B12`) | the orchestrator |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
