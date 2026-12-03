@@ -192,6 +192,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-B6c-174` | `PYDM1-B47` maps a layout literal to the nearest `size.shell.layout_*` step (tie: the larger; > 20 % off stays allow-listed) | `S1-1` |
 | `Q-B6c-175` | A later row removes the unused `DataSource` import in `confidence_service.py` | `S1-1` |
 | `Q-B6c-176` | The next PYDM1 plan touch maps or re-reasons the 78 other Q-B6c-61 allow-list records before 2027-04-30 | `S1-1` |
+| `Q-C2-05` | A later Configuration step adds a notice-level icon for every C-12 level (First sync's warning mark) | `S1-2` |
+| `Q-C2-06` | The next Configuration step brings the Gallery's `.switcher` and `.panel--modal` to C-11's edge | `S1-2` |
+| `Q-C2-07` | Children run on the VS Code-bundled `claude.exe` (2.1.335); the npm CLI (2.1.201) cannot run Opus 5.5 | orchestrator |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
@@ -236,7 +239,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | done 2026-12-03 — superproject (this commit) | §O; no veto, Q-C2-01…03 (a); session 3ac83bdc |
 | `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | todo | before `S1-4` |
 | `S1-1` | PYDM1 plan touch 7 | done 2026-12-03 — PyApp `3c86371` | PyApp; `PYDM1-B45`…`B47` (after `R-5`), `B48` gated on the `S2-1c` re-pin; Q-B6c-174…176 listed for veto |
-| `S1-2` | Configuration step (lane B5) | todo | SharedContracts `design/` |
+| `S1-2` | Configuration step (lane B5) | done 2026-12-03 — SharedContracts `ab75033` | SharedContracts `design/` 1.9.0 (DR-1.9-01…11); left items in its decision record § L; Q-C2-05, -06 listed for veto |
 | `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | todo | after `S1-1`, `S1-2` |
 | `S1-4` | `R-5`: master rework closed; `CLAUDE.md` names this runbook; pushes | todo | after `S1-1`…`S1-3`, `O-2` |
 | `S2-1a` | Dashboard re-verification plan | todo | waits `Q-C2-01` |
