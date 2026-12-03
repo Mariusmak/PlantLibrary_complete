@@ -201,6 +201,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-10` | **A widened validation cell:** `SV-SYNC-REFDATA-01` also runs `alembic upgrade head` on the live stack; three rows' file(s) cells name the migration and export (package amendment, Server `STATE.md`) | `SV1-B00` |
 | `Q-C2-11` | A re-verification batch runs only each row's open legs (build/lint as closeout, register legs with their skill, V1 attended legs read from V1 evidence) | `S2-1b` |
 | `Q-C2-12` | AndroidApp's new chevron and plants icons live in `:app`; Sync's conflict rows take the chevron | `S2-1b` |
+| `Q-C2-20` | Contract wave 1 is version 1.3.0 (1.2.0 was the design-token release) | `SC1-B00` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
