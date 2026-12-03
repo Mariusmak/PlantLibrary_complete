@@ -193,6 +193,17 @@ Each is already built or planned as shown; a veto takes the row's option (b) and
 | `Q-C2-02` | When are the batches `S1-1` plans (PYDM1 plan touch 7: Q-B6c-164…173) implemented? | After `R-5`, as ordinary Phase C batches with their own validation — they add no new `needs-reverify` debt | (b) before `R-5`, Phase B style (mechanical checks only), like `PYDM1-B41`…`B44` — delays `R-5` by a few sessions and adds rows to re-verify | `S1-4` (only under (b)) |
 | `Q-C2-03` | Phase C has about 80–90 batches. Keep running them as pasted sessions, or bind the suites on a Conductor instance? | Stay out of band through `S2`/`S3` (one pasted session per batch from this runbook); decide the bind at the start of `S4` with the measured pace | (b) bind now (owed items 11, 15, 19 of the master runbook §3b come first); (c) never bind for V1 | `S4` review |
 
+**`Q-C2-04` — the operator's directives for the orchestrated program (answered by the operator 2026-12-03, the orchestrator prompt prepared in session 3ac83bdc; register row `Q-C2-04`).** Verbatim:
+
+1. Execution machine. Tests run on this machine; Conductor development runs on another machine. No other user or program runs tests here. For this program, CLAUDE.md rule 2 ("one test slot") is replaced by the resource locks of §3: independent validations may run at the same time.
+2. Autonomy. You launch the child sessions yourself; nothing waits for me to paste a block. Queue and parallelize the complete remaining work of the superproject and all suites.
+3. Tests. From R-5 on, a batch runs whatever its validation cells require (pytest, builds, the stack, the emulator, the GUI harness). Before R-5 nothing builds, launches or tests (runbook §2 rule 2 stands).
+4. Decisions. A small deviation: take the recommended option yourself and list it for my veto. If you cannot answer it directly, launch an analysis session (§5). If that still leaves it open, ask me, and keep everything else running.
+5. Pushes. You push at every stage boundary and at least once a day (CLAUDE.md rule 5: each moved suite's main first, the superproject last after the gitlinks are verified on the remotes; never forced).
+6. Watchdog. A check every 30 minutes that everything still works and nothing hangs (§6).
+
+Reading: for this program the superproject `CLAUDE.md` rule 2 (one test slot) is replaced by the resource locks `STACK`, `EMULATOR`, `DESKTOP`, `SCREEN` (one holder each); §2 rule 6 (paste routes) is carried out by the orchestrator, which launches each step's block itself.
+
 ### Q.3 Later, not now
 
 `Q-C1-24`'s sign-offs (`O-4`) when the security triage exists; the backlog decisions (`O-5`); the gates the planner and GUI packages put when their batches reach them (each lands in the register and in §Q here).
