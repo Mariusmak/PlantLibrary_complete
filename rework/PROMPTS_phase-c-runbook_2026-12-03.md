@@ -157,6 +157,8 @@ The register of record is `REGISTER_operator-questions_2026-10-13.md`; this mirr
 
 ### Q.1 Answered (a) by the orchestrator, listed for your veto (19 rows, 2026-11-30)
 
+**Confirmed by the operator 2026-12-03 13:19 UTC, session 3ac83bdc: "Q.1: All approved." — no veto; every row stays at (a).**
+
 Each is already built or planned as shown; a veto takes the row's option (b) and a session re-plans it.
 
 | ID | What (a) does |
@@ -181,7 +183,9 @@ Each is already built or planned as shown; a veto takes the row's option (b) and
 | `Q-B6b-103` | More's Sync row: "Offline — {n} changes waiting on this phone" replaces "Synced {relative}" |
 | `Q-B6b-104` | The Sync page offline keeps the last-sync line beside the badge, as built |
 
-### Q.2 New questions of this runbook (`Q-C2-…`, open)
+### Q.2 New questions of this runbook (`Q-C2-…`, answered)
+
+**Answered by the operator 2026-12-03 13:19 UTC, session 3ac83bdc: "Q.2: All recommended options." — `Q-C2-01`, `-02`, `-03` each resolve to (a).**
 
 | ID | Question | (a) recommended | Other options | Waits |
 |---|---|---|---|---|
@@ -208,7 +212,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 
 | Step | Title | Status | Note |
 |---|---|---|---|
-| `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | todo | §O |
+| `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | done 2026-12-03 — superproject (this commit) | §O; no veto, Q-C2-01…03 (a); session 3ac83bdc |
 | `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | todo | before `S1-4` |
 | `S1-1` | PYDM1 plan touch 7 | todo | PyApp |
 | `S1-2` | Configuration step (lane B5) | todo | SharedContracts `design/` |
