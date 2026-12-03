@@ -208,6 +208,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-16` | PyApp runs plan touch 7's `B45`…`B47` before the 1.9.0 re-pin and the re-verify batches | `S2-1c` |
 | `Q-C2-17` | **Yours:** place a copy of a populated personal library at `PlantLibrary_PyApp/.tmp/pydm1/rtl-09/library.db` for `PY-DM-RTL-09`; that row stays open until then | `S2-1c` |
 | `Q-C2-25` | AndroidApp's toolchain (Kotlin 1.9.24, Hilt 2.51.1) is bumped by a plan amendment in `ADM1-B30` to read the Kotlin 2.2 generated client | `ADM1-B28` |
+| `Q-C2-30` | **Stack image:** `minio/minio` is gone; the Server compose files (dev and prod) take the maintained fork `pgsty/silo`, pinned by digest (image line only), in a new batch `SV1-B09` ahead of `SV1-B07` | analysis 3c5e6281 |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
