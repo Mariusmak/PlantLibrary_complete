@@ -186,6 +186,8 @@ Each is already built or planned as shown; a veto takes the row's option (b) and
 
 ### Q.1b Answered (a) by the orchestrator in Phase C, listed for your veto
 
+**Confirmed by the operator 2026-12-03 ~21:00 UTC+1 (orchestrator chat): "no veto" — all 56 rows below stand; rows added after this line are listed for veto anew.**
+
 Each row is in the register at its id with its full options; a veto takes the row's option (b) and a session re-plans it.
 
 | ID | What (a) does | Raised by |
