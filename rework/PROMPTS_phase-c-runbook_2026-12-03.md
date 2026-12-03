@@ -263,6 +263,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-133` | Provider status `ready`/`needs_key`/`disabled`, any signed-in user — under analysis `AN-SV1-B03` | `SV1-B03` |
 | `Q-C2-134` | Admin-review `stale` (30 days) and `broken_images` rules — under analysis `AN-SV1-B03` | `SV1-B03` |
 | `Q-C2-157` | **Reads a standing invariant:** no live compose check for the opt-in GBIF adapter (`SV1-B12`) | the orchestrator |
+| `Q-C2-147` | SharedContracts `meta.design_version` 1.9.1 kept; clients move the `semantic-roles.json` digest pin at their next re-pin | `SC1-B04b` |
+| `Q-C2-154` | GBIF suggest: Plantae only and ACCEPTED usages first, in a follow-up Server row | `SV1-B12` |
+| `Q-C2-155` | GBIF adapter maps every transport error to `connection_failed` | `SV1-B12` |
+| `Q-C2-158` | Analysis `AN-SV1-B03`: `Q-C2-132`…`134` kept; contract and client rows in five suites | analysis |
+| `Q-C2-159` | Analysis `AN-SV1-B03` findings routed: Android pull tombstones, stuck `in_flight`, `gardenId` flip; Server P5 wording, `from-candidate` stamp, `failed_jobs` scoping | analysis |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
