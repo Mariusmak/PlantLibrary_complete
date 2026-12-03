@@ -142,7 +142,7 @@ PlantLibrary_<Suite> — Phase C batch <KEY> (Phase C runbook S2-2, C:\Programmi
 
 ### 3.5 Stage `S4` — wave C, then wave D (from week 8)
 
-Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B03` → `SC1-B02` → `SY1-B02` (master runbook §H.2 item 4; never `SV1-B02` and `-B04` in parallel). After `SC1-B02`: a plan touch per client details the skeletons that waited on it — `WDM1-B18` (needs `SV-V1-JOBS-01`, `SV-V1-REVIEW-01`), `WDM1-B20` (needs `WD-V1-QUERY-02`) — and wave D runs: Dashboard `WD1-B01` → `WD1-B02`; PyApp `PY1-B02` → `PY1-B03`; AndroidApp `AN1-B01` → `AN1-B07` (`AN1-B01`, `-B02`, `-B04`…`-B06` may start beside wave C). `O-6`/`Q-C2-03` is reviewed at this stage's start.
+Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B03` → `SC1-B02` → `SY1-B02` (master runbook §H.2 item 4; never `SV1-B02` and `-B04` in parallel). After `SC1-B02`: a plan touch per client details the skeletons that waited on it — `WDM1-B18` (needs `SV-V1-JOBS-01`, `SV-V1-REVIEW-01`), `WDM1-B20` (needs `WD-V1-QUERY-02`) — and wave D runs: Dashboard `WD1-B01` → `WD1-B02`; PyApp `PY1-B02` → `PY1-B03`; AndroidApp `AN1-B01` → `AN1-B07` (`AN1-B01`, `-B02`, `-B04`…`-B06` may start beside wave C). `O-6`/`Q-C2-03` is reviewed at this stage's start. **Reviewed 2026-12-03 by the operator: `S4` runs out of band, beside `S3` as the resources allow.**
 
 ### 3.6 Stage `S5` — the garden planner (after `SC1-B02`)
 
@@ -204,9 +204,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-20` | Contract wave 1 is version 1.3.0 (1.2.0 was the design-token release) | `SC1-B00` |
 | `Q-C2-13` | Dashboard re-verification runs current-tree legs at HEAD and cites past-act legs from Phase B evidence | `S2-1a` |
 | `Q-C2-14` | A Dashboard V1 plan touch places the live deferred captures into `WD1-B10` before the DM gate batch | `S2-1a` |
-| `Q-C2-15` | The Dashboard's Kit re-pin waits for a Kit tag without the `C-31` Gallery gap | `S2-1a` |
+| `Q-C2-15` | The Dashboard's Kit re-pin waits for a Kit tag without the `C-31` Gallery gap — **closed by the operator:** Kit `v1.13.1` backport (`O-7b`) | `S2-1a` |
 | `Q-C2-16` | PyApp runs plan touch 7's `B45`…`B47` before the 1.9.0 re-pin and the re-verify batches | `S2-1c` |
-| `Q-C2-17` | **Yours:** place a copy of a populated personal library at `PlantLibrary_PyApp/.tmp/pydm1/rtl-09/library.db` for `PY-DM-RTL-09`; that row stays open until then | `S2-1c` |
+| `Q-C2-17` | **Yours:** place a copy of a populated personal library at `PlantLibrary_PyApp/.tmp/pydm1/rtl-09/library.db` for `PY-DM-RTL-09`; that row stays open until then — **confirmed by the operator:** "I'll place the copy" | `S2-1c` |
 | `Q-C2-25` | AndroidApp's toolchain (Kotlin 1.9.24, Hilt 2.51.1) is bumped by a plan amendment in `ADM1-B30` to read the Kotlin 2.2 generated client | `ADM1-B28` |
 | `Q-C2-30` | **Stack image:** `minio/minio` is gone; the Server compose files (dev and prod) take the maintained fork `pgsty/silo`, pinned by digest (image line only), in a new batch `SV1-B09` ahead of `SV1-B07` | analysis 3c5e6281 |
 
@@ -253,6 +253,7 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | `O-1` | Operator session: 19 vetoes, Q-C2-01…03 | done 2026-12-03 — superproject (this commit) | §O; no veto, Q-C2-01…03 (a); session 3ac83bdc |
 | `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | done 2026-12-03 — operator (GitHub) | the operator's word in the orchestrator chat (session 7aea785c), ~14:25 UTC: "O-2 finished."; recorded at `S1-4` on `Q-B6a-44` |
 | `O-7` | Your Kit session: RC-C2-01 + RC-K4-05 (`Q-C2-08`) | done 2026-12-03 — Kit `ddee8b5`, tag `v1.19.0` (master `fe212c2`, pushed) | run by the orchestrator on the operator's word "run O-7 yourself" (child session 2f53a381); `run-all --changed-paths-from`, `design/conformance/frozen_runtimes.txt`; each client's Kit re-pin row also adds `frozen_runtimes.txt` naming `.codex` | the three clients' re-pin rows (planned by `S2-1a/b/c`) wait on its tag |
+| `O-7b` | Kit `v1.13.1`: RC-C2-01 + RC-K4-05 backported to 1.13.0 (`Q-C2-15`) | running | the operator's answer 2026-12-03 ~17:40 UTC+1, orchestrator chat (session 7aea785c): "Kit v1.13.1 backport" (v1.19.0's `C-31` is not in the Configuration 1.9.0 Gallery); run by the orchestrator (child session 4fd8c019); the clients' Kit re-pin rows take `v1.13.1` |
 | `S1-1` | PYDM1 plan touch 7 | done 2026-12-03 — PyApp `3c86371` | PyApp; `PYDM1-B45`…`B47` (after `R-5`), `B48` gated on the `S2-1c` re-pin; Q-B6c-174…176 listed for veto |
 | `S1-2` | Configuration step (lane B5) | done 2026-12-03 — SharedContracts `ab75033` | SharedContracts `design/` 1.9.0 (DR-1.9-01…11); left items in its decision record § L; Q-C2-05, -06 listed for veto |
 | `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | done 2026-12-03 — Dashboard `8eec743`, PyApp `9f00ff4`, AndroidApp `29fc67e`, Server `4db88cd`, SharedContracts `4be9659` | Dashboard `867fd88`: the proposal's "Amended 2026-10-14" paragraph (D-V1-13, D-V1-14; `Q-B6a-20`, `Q-B6a-118` (a)) and its INDEX line; each suite guide's live-package lines (`Design_Migration_V1` ×3, `Garden_Planner_V1` ×4) |
