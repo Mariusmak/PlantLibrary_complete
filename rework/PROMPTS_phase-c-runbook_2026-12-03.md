@@ -227,8 +227,15 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-69` | If lint fails only on `:core:sync` permissions, `AUTH-03`'s fix moves into `ADM1-B30` (conditional) | `PLAN-AN-2` |
 | `Q-C2-71` | `WD-DM1-TOK-14` runs the test file Kit `v1.13.1`'s release entry names | `PLAN-WD-1` |
 | `Q-C2-74` | Server: `SV1-B10`'s migration becomes `0007` (plan touch before `SV1-B10`) | `SV1-B01` |
-| `Q-C2-75` | Plant profiles are readable only through a live garden the user belongs to (under analysis) | `SV1-B01` |
-| `Q-C2-76` | Pre-change session tokens without a `jti` are refused (one more sign-in) (under analysis) | `SV1-B01` |
+| `Q-C2-75` | Plant profiles are readable only through a live garden the user belongs to (analysis 976c98dc: keep, high) | `SV1-B01` |
+| `Q-C2-76` | Pre-change session tokens without a `jti` are refused (one more sign-in) (analysis 976c98dc: keep, high) | `SV1-B01` |
+| `Q-C2-83` | PyApp: `LIT-09`…`-11` re-run in `PYDM1-B58`; four ownerless red tests get rows in `B53`/`B54` | `PYDM1-B47` |
+| `Q-C2-84` | `PYDM1-B49` runs now; two requirements cells reworded to "implemented" | `PYDM1-B47` |
+| `Q-C2-86` | Manual plant profiles: `POST` takes `garden_id`, editor/owner only; shared through that garden | `SV1-B02` |
+| `Q-C2-87` | `origin=manual` is the `manual` data source + user-confirmed sources (no column) | `SV1-B02` |
+| `Q-C2-88` | `/search/external`: 200 partial, 502 all failed, 503 none configured, 422 bad input | `SV1-B02` |
+| `Q-C2-89` | AndroidApp `CONFIGURATION.md` Kit lines move to 1.13.1 in a small ADM1 row | `ADM1-B29` |
+| `Q-C2-92` | **Reads a validation cell:** a leg naming a path removed by a later row's done-when runs over the existing paths | `WDM1-B29` |
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
