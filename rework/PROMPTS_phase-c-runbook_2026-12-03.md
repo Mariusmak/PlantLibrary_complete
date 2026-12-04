@@ -459,6 +459,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-443` | PyApp held-delete rule also covers a push-rejection conflict on the plan; no schema change | `PYGP1-B08` |
 | `Q-C2-456` | AndroidApp 'No note yet' fallback wherever an inbox item is named by its note | `PLAN-SC-7` |
 | `Q-C2-457` | **Reads a contract versioning rule:** the geometry-case change rides the next contract step | `PLAN-SC-7` |
+| `Q-C2-458` | PyApp `PY1-B10` and `PYDM1-B29` stay attended until you extend `Q-C2-454` to them | `PLAN-PY-10` |
+| `Q-C2-459` | **Reads a validation cell:** PyApp planner names proved by Accessibility Insights / UI Automation; the Narrator listen stays open | `PLAN-PY-10` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
