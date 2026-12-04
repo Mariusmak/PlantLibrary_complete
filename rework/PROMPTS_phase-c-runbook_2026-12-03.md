@@ -355,6 +355,14 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-308` | **Reads a validation cell:** Android heading announcement read from `heading()` semantics until an attended run | `ADM1-B33` |
 | `Q-C2-309` | AndroidApp scientific name re-sourced from the taxon under `AN-DM1-ROW-01` (plan touch) | `ADM1-B33` |
 | `Q-C2-310` | Dashboard additive `sources` field on the external search answer for `WD-V1-QUERY-08` | `WD1-B12` |
+| `Q-C2-301` | PyApp price typed in the user's locale in one test (owner row for `FIX-21`) | `PYDM1-B53` |
+| `Q-C2-302` | PyApp owner row for the stale banner-wording test | `PYDM1-B53` |
+| `Q-C2-303` | **Amends a validation cell (next touch):** PyApp `DLG-02` grep reads 0 after `DETAIL-01` | `PYDM1-B53` |
+| `Q-C2-313` | SharedContracts `soil_ph`, `display_name`, `health_status` go to a new `SCGP1-B03` | `SCGP1-B02` |
+| `Q-C2-314` | Server documents the plans 409 and the batch 422 in the export (new row) | `SCGP1-B02` |
+| `Q-C2-315` | **Reads a done-when:** Kotlin signature changes from additive OpenAPI keep the step minor | `SCGP1-B02` |
+| `Q-C2-316` | **Reads a validation cell:** Android diff legs except `ROW-01`'s four view models | `PLAN-AN-8` |
+| `Q-C2-317` | AndroidApp Today header clip fixed under `HOME-01` in `ADM1-B34` (package deviation) | `PLAN-AN-8` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
