@@ -374,6 +374,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-325` | AndroidApp Today header fixed on the Home TopAppBar (widened deviation) | `ADM1-B34` |
 | `Q-C2-326` | AndroidApp empty-state clause left open; no AVD wipe | `ADM1-B34` |
 | `Q-C2-327` | AndroidApp large-text fit failures routed to three component rows | `ADM1-B34` |
+| `Q-C2-337` | PyApp `plan_repo.py` queries under `SVC-01`; second live plan gets its own row | `PYGP1-B02` |
+| `Q-C2-338` | PyApp keep-server reference defect fixed in `SYNC-02` with an extra leg | `PYGP1-B02` |
+| `Q-C2-339` | PyApp test that opens the personal app-data database gets a first-priority owner row | `PYGP1-B02` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
