@@ -474,6 +474,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-471` | PyApp planner walkthrough after PERF-01 is done, on an idle desktop | `PYGP1-B06` |
 | `Q-C2-472` | PyApp frame-rate evidence records overlapping windows by process, never their titles | `PYGP1-B06` |
 | `Q-C2-473` | **Reads a package scope:** PyApp paint and drag caching accepted as fixes inside `app/gui/garden_plan/**` | `PYGP1-B06` |
+| `Q-C2-474` | **Amends a package scope:** Dashboard smoke test's nav list gains "Garden plan" under `WD-DM1-SHELL-10` | `WDM1-B40` |
+| `Q-C2-475` | Dashboard design audit excludes the git-ignored `e2e-report/` by its own row next plan touch | `WDM1-B40` |
+| `Q-C2-476` | Dashboard re-pin to the current Configuration (1.15.1) planned as `WD-DM1-TOK-18` | `WDM1-B40` |
+| `Q-C2-477` | **Reads a done-when:** PyApp `PY-V1-DV-13` stays needs-reverify until an audio listen; `PYDM1-B29` waits with it | `PLAN-PY-11` |
+| `Q-C2-478` | PyApp Shift+F10 proven offscreen in PLC-03, confirmed at the screen in WALK-01 | `PLAN-PY-11` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
