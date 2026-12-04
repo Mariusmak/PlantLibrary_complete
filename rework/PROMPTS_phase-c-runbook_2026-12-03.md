@@ -327,6 +327,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-250` | PyApp superseded legs rewritten by amendment before `B51`'s re-selection | `PYDM1-B51` |
 | `Q-C2-251` | PyApp closeout: 101 untested paths direct-validation-only | `PYDM1-B51` |
 | `Q-C2-252` | PyApp `TOK-05` pytest leg re-runs at `B51`'s re-selection | `PYDM1-B51` |
+| `Q-C2-253` | Garden location `soil_ph` stays the category string; contract corrected in `SCGP1-B02` | `SVGP1-B02` |
+| `Q-C2-254` | **Narrows a done-when:** `server_version`/`If-Match` on locations and plants now, others later | `SVGP1-B02` |
+| `Q-C2-255` | Profile spread proven through pull and the detail read | `SVGP1-B02` |
+| `Q-C2-265` | `plant_instance` `health_status` added, `health` deprecated, in `SCGP1-B02`'s minor | `PLAN-SC-4` |
+| `Q-C2-266` | Per-field confidence closed in the page contract (design 1.12.0) | `PLAN-SC-4` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
