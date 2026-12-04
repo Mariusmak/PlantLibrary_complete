@@ -464,6 +464,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-446` | Dashboard marker drag keeps its look; the C-28 act state gets a Design_Migration row | `WGP1-B06` |
 | `Q-C2-447` | Dashboard garden-list reveal after release accepted; a list scroll container goes to Design_Migration | `WGP1-B06` |
 | `Q-C2-448` | **A bound missed again:** Dashboard production build zoom 13 fps / drag 23 fps; a paint-layer row before the `<canvas>` fallback | `WGP1-B06` |
+| `Q-C2-460` | **Reads a done-when:** AndroidApp CARE-03 built now, closed only after CARE-02 is done | `AN1-B04` |
+| `Q-C2-461` | AndroidApp care copy without contract keys ships as written (as `Q-C2-402`) | `AN1-B04` |
+| `Q-C2-462` | **Amends a package scope:** AndroidApp Harvest preset without quantity/unit/product (D-V1-10); no snackbar on snooze | `AN1-B04` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
