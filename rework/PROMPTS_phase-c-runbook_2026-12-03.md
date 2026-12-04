@@ -497,6 +497,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-498` | **Reads a done-when:** AndroidApp select's label read from Compose's label child on the platform tree; `SelectField` unchanged | `AN1-B19` |
 | `Q-C2-499` | **Reads a validation cell:** AndroidApp PLANTS-02's no-change leg read over `feature/plants` only | `AN1-B19` |
 | `Q-C2-505` | PyApp quiet-desktop check ignores idle Gradle daemons and the Xbox app helper (both recorded) | `PYGP1-B06` |
+| `Q-C2-509` | **Reads a validation cell:** Dashboard PERF-02 measured with Playwright's trace off (zoom 26 fps traced, 56 untraced; drag 53); plan amendment, then re-run | `WGP1-B06` |
+| `Q-C2-510` | Dashboard build red on contract 1.8.0 until `WGP1-B07` adopts the field; PERF-02's build leg re-runs then | `WGP1-B06` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
