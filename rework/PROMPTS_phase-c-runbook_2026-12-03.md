@@ -421,6 +421,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-408` | **Reads a component contract:** Dashboard plan canvas ARIA kept as built (group + buttons); Configuration finding | `PLAN-WD-6` |
 | `Q-C2-409` | Dashboard planner pans with Ctrl+arrow keys | `PLAN-WD-6` |
 | `Q-C2-410` | Dashboard toasts move beside an open side panel (`WD-DM1-WRITE-14`) | `PLAN-WD-6` |
+| `Q-C2-402` | AndroidApp plant data reads as out of date after one hour without sync | `AN1-B02` |
+| `Q-C2-403` | AndroidApp Snooze writes status and `snoozed_until`, keeps `due_date`; wording to SharedContracts | `AN1-B02` |
+| `Q-C2-404` | AndroidApp Plants badges under the list row until `ROW-01` adds the slot | `AN1-B02` |
+| `Q-C2-411` | PyApp second-live-plan edge case with a held delete conflict routed to a new row | `PYGP1-B07` |
+| `Q-C2-412` | PyApp outline clash on the pulled plan routed to a new row | `PYGP1-B07` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
