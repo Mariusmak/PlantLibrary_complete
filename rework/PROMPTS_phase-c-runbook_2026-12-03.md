@@ -426,6 +426,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-404` | AndroidApp Plants badges under the list row until `ROW-01` adds the slot | `AN1-B02` |
 | `Q-C2-411` | PyApp second-live-plan edge case with a held delete conflict routed to a new row | `PYGP1-B07` |
 | `Q-C2-412` | PyApp outline clash on the pulled plan routed to a new row | `PYGP1-B07` |
+| `Q-C2-423` | Tasks Snooze and reschedule write status and `snoozed_until`, keep `due_date` (as `Q-C2-403`) | `PLAN-SC-6` |
+| `Q-C2-424` | **Amends a page contract** (new row): Locations tree counts living amounts, fact line counts records | `PLAN-SC-6` |
+| `Q-C2-425` | Plan aggregate gains the location description (additive minor; Server, SharedContracts, Dashboard rows) | `PLAN-SC-6` |
+| `Q-C2-426` | Configuration: the web shell reflows down to 640 CSS px; the 1024 token stays the desktop floor | `PLAN-SC-6` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
