@@ -186,7 +186,9 @@ Each is already built or planned as shown; a veto takes the row's option (b) and
 
 ### Q.1b Answered (a) by the orchestrator in Phase C, listed for your veto
 
-**Confirmed by the operator 2026-12-03 ~21:00 UTC+1 (orchestrator chat): "no veto" — all 56 rows below stand; rows added after this line are listed for veto anew.**
+**Confirmed by the operator 2026-12-03 ~21:00 UTC+1 (orchestrator chat): "no veto" — the first 56 rows below stand.**
+
+**Confirmed by the operator 2026-12-04 15:34–15:43 UTC, operator guide session 8d2df0cc: every row below through `Q-C2-449`, and `Q-B9-36`…`Q-B9-40` (listed at the end of the table), stands — no veto (206 rows; the register carries each answer). Rows added after `Q-B9-40` are listed for veto anew.**
 
 Each row is in the register at its id with its full options; a veto takes the row's option (b) and a session re-plans it.
 
@@ -449,10 +451,17 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-440` | Dashboard `PERF-01` unchanged; production-build measure in `PERF-02`; a dev-only miss comes back to you | `PLAN-WD-7` |
 | `Q-C2-441` | **Amends a package scope:** Dashboard `e2e/smoke.spec.ts` for the shell reflow test | `PLAN-WD-7` |
 | `Q-C2-449` | SharedContracts three consistency edits kept at design 1.15.0 | `SC1-B11` |
+| `Q-B9-36` | Desktop planner: "Edit plan"/"Done" as an outline action | the analysis (master rework B9) |
+| `Q-B9-37` | Desktop "Garden plan" view shortcut Ctrl+8 | the analysis (master rework B9) |
+| `Q-B9-38` | Desktop edit-mode side panel: two tabs, Library \| Inspector | the analysis (master rework B9) |
+| `Q-B9-39` | `color.highlight.drag_target` DARK variant | the analysis (master rework B9) |
+| `Q-B9-40` | An area's Kind and the location's Type | the analysis (master rework B9) |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
 **Operator answer 2026-12-03 ~20:50:** `Q-C2-77` — Android 16 (API 36) instead of 15: `compileSdk 36`, an API 36 emulator image; `targetSdk`/`minSdk` unchanged.
+
+**Operator answers 2026-12-04, operator guide session 8d2df0cc:** `Q-C2-262` — the Windows Security dialog dismissed (12:18 UTC; `DESKTOP` free); `DESIGN_KIT_REF` = `v1.13.1` set on github.com in PlantLibrary_Dashboard and PlantLibrary_AndroidApp (12:23 UTC, `O-2b`); `Q-C2-455` — Kit findings kept as a list (`O-8`); B2 — no PyApp test run by hand until `PY1-B14` lands; `Q-C2-295` — the `verify-stack` reorder when quiet; `Q-C2-454` — the attended batches run unattended, the `WDM1-B36` sign-off stays his.
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
@@ -477,6 +486,8 @@ Reading: for this program the superproject `CLAUDE.md` rule 2 (one test slot) is
 
 ### Q.3 Later, not now
 
+**Kit release from the findings list** (`Q-C2-455`, `O-8`): your own Kit session works through `handovers/FINDING_design-kit-findings-list_2026-12-04.md`; listed here until you close it.
+
 `Q-C1-24`'s sign-offs (`O-4`) when the security triage exists; the backlog decisions (`O-5`); the gates the planner and GUI packages put when their batches reach them (each lands in the register and in §Q here).
 
 ## O. The operator session
@@ -498,6 +509,8 @@ Status vocabulary: `todo` · `running` · `done <date> — <repo> <sha>` · `hel
 | `O-2` | GitHub: `DESIGN_KIT_REF` = `v1.13.0`, design-conformance enabled (three clients) | done 2026-12-03 — operator (GitHub) | the operator's word in the orchestrator chat (session 7aea785c), ~14:25 UTC: "O-2 finished."; recorded at `S1-4` on `Q-B6a-44` |
 | `O-7` | Your Kit session: RC-C2-01 + RC-K4-05 (`Q-C2-08`) | done 2026-12-03 — Kit `ddee8b5`, tag `v1.19.0` (master `fe212c2`, pushed) | run by the orchestrator on the operator's word "run O-7 yourself" (child session 2f53a381); `run-all --changed-paths-from`, `design/conformance/frozen_runtimes.txt`; each client's Kit re-pin row also adds `frozen_runtimes.txt` naming `.codex` | the three clients' re-pin rows (planned by `S2-1a/b/c`) wait on its tag |
 | `O-7b` | Kit `v1.13.1`: RC-C2-01 + RC-K4-05 backported to 1.13.0 (`Q-C2-15`) | done 2026-12-03 — Kit `bd2e373`, tag `v1.13.1` (branch `kit/v1.13.1`; master note `5dacd2e`; pushed) | the operator's answer 2026-12-03 ~17:40 UTC+1, orchestrator chat (session 7aea785c): "Kit v1.13.1 backport" (v1.19.0's `C-31` is not in the Configuration 1.9.0 Gallery); run by the orchestrator (child session 4fd8c019); the clients' Kit re-pin rows take `v1.13.1` |
+| `O-2b` | GitHub: `DESIGN_KIT_REF` = `v1.13.1` (Dashboard, AndroidApp) | done 2026-12-04 — operator (GitHub) | the operator's word in the operator guide session 8d2df0cc, 12:23 UTC (not checked by CLI: `gh` is not installed) |
+| `O-8` | Your Kit session: a Kit release from the findings list (`Q-C2-455`) | todo | `handovers/FINDING_design-kit-findings-list_2026-12-04.md`; the Kit is read-only from here |
 | `S1-1` | PYDM1 plan touch 7 | done 2026-12-03 — PyApp `3c86371` | PyApp; `PYDM1-B45`…`B47` (after `R-5`), `B48` gated on the `S2-1c` re-pin; Q-B6c-174…176 listed for veto |
 | `S1-2` | Configuration step (lane B5) | done 2026-12-03 — SharedContracts `ab75033` | SharedContracts `design/` 1.9.0 (DR-1.9-01…11); left items in its decision record § L; Q-C2-05, -06 listed for veto |
 | `S1-3` | Owed small texts: Dashboard V1 proposal; suite guides' live-package lines | done 2026-12-03 — Dashboard `8eec743`, PyApp `9f00ff4`, AndroidApp `29fc67e`, Server `4db88cd`, SharedContracts `4be9659` | Dashboard `867fd88`: the proposal's "Amended 2026-10-14" paragraph (D-V1-13, D-V1-14; `Q-B6a-20`, `Q-B6a-118` (a)) and its INDEX line; each suite guide's live-package lines (`Design_Migration_V1` ×3, `Garden_Planner_V1` ×4) |
