@@ -332,6 +332,13 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-255` | Profile spread proven through pull and the detail read | `SVGP1-B02` |
 | `Q-C2-265` | `plant_instance` `health_status` added, `health` deprecated, in `SCGP1-B02`'s minor | `PLAN-SC-4` |
 | `Q-C2-266` | Per-field confidence closed in the page contract (design 1.12.0) | `PLAN-SC-4` |
+| `Q-C2-256` | **Reads a validation cell:** Android unreached component states re-checked by the first page row that reaches them | `ADM1-B32` |
+| `Q-C2-259` | Dashboard Add plant external candidates get their own row | `WD1-B02` |
+| `Q-C2-260` | Three Dashboard strings routed to SharedContracts copy keys | `WD1-B02` |
+| `Q-C2-261` | Dashboard jobs progress as text until C-19 exists | `WD1-B02` |
+| `Q-C2-262` | PyApp `PY-DM-RTL-01` waits for the operator to dismiss a Windows Security dialog | `PYDM1-B52` |
+| `Q-C2-263` | PyApp two `setFixedSize(0, 0)` allowlist records by plan touch | `PYDM1-B52` |
+| `Q-C2-271` | Dashboard `ProtectedRoute.tsx` one-line touch outside `AUTH-01`'s cell accepted | the orchestrator |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
