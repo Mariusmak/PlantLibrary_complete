@@ -467,6 +467,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-460` | **Reads a done-when:** AndroidApp CARE-03 built now, closed only after CARE-02 is done | `AN1-B04` |
 | `Q-C2-461` | AndroidApp care copy without contract keys ships as written (as `Q-C2-402`) | `AN1-B04` |
 | `Q-C2-462` | **Amends a package scope:** AndroidApp Harvest preset without quantity/unit/product (D-V1-10); no snackbar on snooze | `AN1-B04` |
+| `Q-C2-467` | **Reads a validation cell:** Dashboard `WD-DM1-VGATE-01`'s review line is given on the gate report with the `WD-DM1-QA-01` sign-off | `PLAN-WD-8` |
+| `Q-C2-468` | Dashboard garden-list scroll container is a Configuration finding for SharedContracts | `PLAN-WD-8` |
+| `Q-C2-469` | **Amends a package scope:** Dashboard `WD-DM1-PAGE-22` after `WD-GP1-PAINT-01`, one live spec added to `SCOPE.md` §2 | `PLAN-WD-8` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
