@@ -384,6 +384,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-349` | **Narrows a done-when:** Dashboard `AGENTS.md` half closed by the Codex freeze; fixture handlers kept | `WD1-B08` |
 | `Q-C2-350` | **Reads a done-when:** Dashboard mocked tier proven by the leak check while another stack runs | `WD1-B08` |
 | `Q-C2-351` | Dashboard live screenshots follow the SCOPE naming invariant | `WD1-B08` |
+| `Q-C2-352` | AndroidApp tab row padding and 44 dp height to fit "Timeline" at 2.0 | `ADM1-B37` |
+| `Q-C2-353` | **Reads a validation cell:** AndroidApp disabled-state description read from source until an attended run | `ADM1-B37` |
+| `Q-C2-354` | AndroidApp Offline badge clause waits for `ADM1-B36` to resolve the conflict | `ADM1-B37` |
+| `Q-C2-355` | SharedContracts aggregate prose `health` -> `health_status` at the next contract change | `SCGP1-B03` |
+| `Q-C2-358` | PyApp five more tests without an engine get a first-priority owner row | `PYDM1-B63` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
