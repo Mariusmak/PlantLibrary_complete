@@ -351,6 +351,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-288` | AndroidApp `SYNC-05`…`-08` stay `needs-reverify` until the `:core:sync` lint is green | `AN1-B18` |
 | `Q-C2-289` | PyApp duration-history merge deferred to the next batch | `PYDM1-B62` |
 | `Q-C2-295` | `verify-stack` `up` migrates before it waits on `/health/ready` (skill edit before Server `SV1-B15`) | `PLAN-SV-5` |
+| `Q-C2-307` | **Reads a validation cell:** Android compositions without a caller pass on build legs; observed by the first caller row | `ADM1-B33` |
+| `Q-C2-308` | **Reads a validation cell:** Android heading announcement read from `heading()` semantics until an attended run | `ADM1-B33` |
+| `Q-C2-309` | AndroidApp scientific name re-sourced from the taxon under `AN-DM1-ROW-01` (plan touch) | `ADM1-B33` |
+| `Q-C2-310` | Dashboard additive `sources` field on the external search answer for `WD-V1-QUERY-08` | `WD1-B12` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
