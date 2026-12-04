@@ -406,6 +406,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-386` | Dashboard planner setup confirm reads "Save" until `SidePanel` gets a label prop | `WGP1-B03` |
 | `Q-C2-387` | Dashboard Undo/Redo as text buttons (no icon asset) | `WGP1-B03` |
 | `Q-C2-388` | Dashboard plan outline drawn after create, patched into the boundary | `WGP1-B03` |
+| `Q-C2-393` | **Reads a validation cell:** AndroidApp Back from a tab root returns to Today (per-tab stacks) | `AN1-B01` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
