@@ -363,6 +363,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-315` | **Reads a done-when:** Kotlin signature changes from additive OpenAPI keep the step minor | `SCGP1-B02` |
 | `Q-C2-316` | **Reads a validation cell:** Android diff legs except `ROW-01`'s four view models | `PLAN-AN-8` |
 | `Q-C2-317` | AndroidApp Today header clip fixed under `HOME-01` in `ADM1-B34` (package deviation) | `PLAN-AN-8` |
+| `Q-C2-322` | **Reads a validation cell:** Dashboard pin audit read without the Kit's census of a generated tokens.css; Kit finding | `WGP1-B01` |
+| `Q-C2-323` | Dashboard planner builds `PlansApi` on the shared Configuration (bridge until `client.ts` opens) | `WGP1-B01` |
+| `Q-C2-324` | Dashboard snap is vertex-then-grid only (contract wins) | `WGP1-B01` |
+| `Q-C2-328` | SharedContracts copy keys ship as design patch 1.12.1 | `PLAN-SC-5` |
+| `Q-C2-331` | Server text-422 mismatch kept a finding, not added to `SV-GP1-OPENAPI-02` | `PLAN-SV-6` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
