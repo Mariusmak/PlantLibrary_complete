@@ -316,6 +316,17 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-231` | Stream line default width 0.5 m | `SCGP1-B01` |
 | `Q-C2-238` | **Reads a validation cell:** `AN-V1-SETTINGS-01`'s "UI tests" include the credentials-form check | `PLAN-AN-6` |
 | `Q-C2-239` | `AN-V1-ADD-02` flips to `todo` at the next AndroidApp plan touch | `PLAN-AN-6` |
+| `Q-C2-232` | Dashboard: `verified_by_user` shown as high confidence | `WD1-B01` |
+| `Q-C2-233` | Dashboard: no per-field confidence (schema gap routed) | `WD1-B01` |
+| `Q-C2-234` | Dashboard: Add plant external candidates join in `WD1-B02` | `WD1-B01` |
+| `Q-C2-241` | Server GP: merged duration history committed (skill wins) | `SVGP1-B01` |
+| `Q-C2-242` | **Cross-suite data effect:** Server rejects PyApp's integer location ids (contract kept, no shim); PyApp located-plant sync red until `PY-GP1-SYNC-01` | `SVGP1-B01` |
+| `Q-C2-247` | **Reads a validation cell:** `AN-V1-DOC-01` closes on `CLAUDE.md` alone (Codex freeze) | `AN1-B13` |
+| `Q-C2-248` | Android test-only Espresso 3.7.0 / androidx-junit 1.3.0 for API 36 | `AN1-B13` |
+| `Q-C2-249` | **Reads a validation cell:** `AN1-B13` rows flip at the first green 14-module lint | `AN1-B13` |
+| `Q-C2-250` | PyApp superseded legs rewritten by amendment before `B51`'s re-selection | `PYDM1-B51` |
+| `Q-C2-251` | PyApp closeout: 101 untested paths direct-validation-only | `PYDM1-B51` |
+| `Q-C2-252` | PyApp `TOK-05` pytest leg re-runs at `B51`'s re-selection | `PYDM1-B51` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
