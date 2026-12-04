@@ -430,6 +430,17 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-424` | **Amends a page contract** (new row): Locations tree counts living amounts, fact line counts records | `PLAN-SC-6` |
 | `Q-C2-425` | Plan aggregate gains the location description (additive minor; Server, SharedContracts, Dashboard rows) | `PLAN-SC-6` |
 | `Q-C2-426` | Configuration: the web shell reflows down to 640 CSS px; the 1024 token stays the desktop floor | `PLAN-SC-6` |
+| `Q-C2-414` | Dashboard 200 % reflow: shared-shell row adopts the Configuration rule; `A11Y-01` blocked on it | `WGP1-B05` |
+| `Q-C2-415` | **A bound missed:** Dashboard planner zoom 15 fps / drag 6 fps; `PERF-01` blocked, a performance row first, `<canvas>` fallback later | `WGP1-B05` |
+| `Q-C2-416` | Dashboard planner drag defects on the bound garden get their own row | `WGP1-B05` |
+| `Q-C2-417` | PyApp tool-name test migrated for the Area tool | `PYGP1-B05` |
+| `Q-C2-418` | **Reads a closeout:** PyApp one-off native crash in a `PlantListView` test gets an owner row | `PYGP1-B05` |
+| `Q-C2-419` | **Changes a done row's code:** PyApp geometry hang on rectangles fixed; SharedContracts case and Dashboard row routed | `PYGP1-B05` |
+| `Q-C2-420` | AndroidApp Room version 2 by AutoMigration for the inbox | `AN1-B03` |
+| `Q-C2-421` | AndroidApp inbox item without a note reads 'No note yet' | `AN1-B03` |
+| `Q-C2-422` | AndroidApp stack tests run only with `-StackTests` | `AN1-B03` |
+| `Q-C2-427` | SharedContracts C-27/C-28 name `aria-pressed` everywhere at design 1.13.0 | `SC1-B09` |
+| `Q-C2-430` | Server: no reference-image download route until something stores one | `PLAN-SV-8` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
