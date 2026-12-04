@@ -499,6 +499,12 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-505` | PyApp quiet-desktop check ignores idle Gradle daemons and the Xbox app helper (both recorded) | `PYGP1-B06` |
 | `Q-C2-509` | **Reads a validation cell:** Dashboard PERF-02 measured with Playwright's trace off (zoom 26 fps traced, 56 untraced; drag 53); plan amendment, then re-run | `WGP1-B06` |
 | `Q-C2-510` | Dashboard build red on contract 1.8.0 until `WGP1-B07` adopts the field; PERF-02's build leg re-runs then | `WGP1-B06` |
+| `Q-C2-512` | PyApp canvas proxy met offscreen (23/27 ms) but projects 41–43 ms real-window; re-measure first, the next lever only if it misses | `PYGP1-B10` |
+| `Q-C2-513` | PyApp real-window frame-rate test gets an explicit opt-in; meanwhile every leg exports the offscreen platform | `PYGP1-B10` |
+| `Q-C2-518` | Server old sync-log payloads normalized on read, not rewritten | `PLAN-SV-8` |
+| `Q-C2-519` | Server keeps naive timestamp columns (stored UTC), sends offsets | `PLAN-SV-8` |
+| `Q-C2-520` | **Amends a page contract:** the snooze sheet says "Snooze until" on Plant detail and Tasks | `PLAN-SC-9` |
+| `Q-C2-521` | **Reads a contract versioning rule:** the snooze wording is design 1.17.0 (minor) | `PLAN-SC-9` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
