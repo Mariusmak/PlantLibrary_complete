@@ -415,6 +415,12 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-397` | Dashboard place panel confirms with the shared 'Save' until the component takes a label | `WGP1-B04` |
 | `Q-C2-398` | **Amends a package scope:** Dashboard plant-library gate in `routes.ts` and its route test | `WGP1-B04` |
 | `Q-C2-405` | **Reads a page contract:** Dashboard Locations tree shows living-amount counts, fact line counts records; contract wording to SharedContracts | `WD1-B01` |
+| `Q-C2-399` | PyApp planner scene test migrated for label shapes | `PYGP1-B04` |
+| `Q-C2-400` | PyApp 'Remove from plan' clears the whole placement unit; Undo restores it | `PYGP1-B04` |
+| `Q-C2-401` | **Reads a done-when:** PyApp `UNDO-01` closed on shortcuts and buttons; Edit-menu entries routed | `PYGP1-B04` |
+| `Q-C2-408` | **Reads a component contract:** Dashboard plan canvas ARIA kept as built (group + buttons); Configuration finding | `PLAN-WD-6` |
+| `Q-C2-409` | Dashboard planner pans with Ctrl+arrow keys | `PLAN-WD-6` |
+| `Q-C2-410` | Dashboard toasts move beside an open side panel (`WD-DM1-WRITE-14`) | `PLAN-WD-6` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
