@@ -397,6 +397,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-370` | **Reads a validation cell:** AndroidApp status-facet clause observed by `AN-V1-PLANTS-01` | `ADM1-B36` |
 | `Q-C2-371` | **Reads a validation cell:** AndroidApp single resolve request observed after a garden switch | `ADM1-B36` |
 | `Q-C2-376` | Server location counts change meaning only (no new field) | `PLAN-SV-7` |
+| `Q-C2-373` | PyApp drafted `tests/conftest.py` kept in evidence, not committed, until 42 leaking tests get owner rows | `PY1-B14` |
+| `Q-C2-379` | AndroidApp Place double read fixed in `SelectField.kt` under `ADD-02` (deviation) | `ADM1-B35` |
+| `Q-C2-380` | **Reads a done-when:** AndroidApp `ADD-01` not held on the scientific name (owned by `ROW-01`) | `ADM1-B35` |
+| `Q-C2-381` | AndroidApp Add findings routed to `SHELL-01` and `MEDIA-01` | `ADM1-B35` |
+| `Q-C2-382` | **Narrows a validation cell:** Dashboard planner nav live leg owner-only (no viewer on the stack) | the orchestrator |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
