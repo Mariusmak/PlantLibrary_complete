@@ -377,6 +377,13 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-337` | PyApp `plan_repo.py` queries under `SVC-01`; second live plan gets its own row | `PYGP1-B02` |
 | `Q-C2-338` | PyApp keep-server reference defect fixed in `SYNC-02` with an extra leg | `PYGP1-B02` |
 | `Q-C2-339` | PyApp test that opens the personal app-data database gets a first-priority owner row | `PYGP1-B02` |
+| `Q-C2-343` | Server 422 route tests match a body by required ⊆ keys ⊆ properties | `SVGP1-B05` |
+| `Q-C2-346` | PyApp tests always run with `PLANT_LIBRARY_APP_DATA` under `.tmp`; a root `conftest.py` row follows | `PLAN-PY-7` |
+| `Q-C2-347` | PyApp `LOC-04` product line after `PYDM1-B48` accepted | `PLAN-PY-7` |
+| `Q-C2-348` | PyApp pulled second live plan: Server's plan wins, unacknowledged local plan merged into it | `PLAN-PY-7` |
+| `Q-C2-349` | **Narrows a done-when:** Dashboard `AGENTS.md` half closed by the Codex freeze; fixture handlers kept | `WD1-B08` |
+| `Q-C2-350` | **Reads a done-when:** Dashboard mocked tier proven by the leak check while another stack runs | `WD1-B08` |
+| `Q-C2-351` | Dashboard live screenshots follow the SCOPE naming invariant | `WD1-B08` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
