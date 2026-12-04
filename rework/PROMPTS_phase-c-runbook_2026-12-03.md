@@ -461,6 +461,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-457` | **Reads a contract versioning rule:** the geometry-case change rides the next contract step | `PLAN-SC-7` |
 | `Q-C2-458` | PyApp `PY1-B10` and `PYDM1-B29` stay attended until you extend `Q-C2-454` to them | `PLAN-PY-10` |
 | `Q-C2-459` | **Reads a validation cell:** PyApp planner names proved by Accessibility Insights / UI Automation; the Narrator listen stays open | `PLAN-PY-10` |
+| `Q-C2-446` | Dashboard marker drag keeps its look; the C-28 act state gets a Design_Migration row | `WGP1-B06` |
+| `Q-C2-447` | Dashboard garden-list reveal after release accepted; a list scroll container goes to Design_Migration | `WGP1-B06` |
+| `Q-C2-448` | **A bound missed again:** Dashboard production build zoom 13 fps / drag 23 fps; a paint-layer row before the `<canvas>` fallback | `WGP1-B06` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
