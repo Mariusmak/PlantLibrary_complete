@@ -459,7 +459,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-443` | PyApp held-delete rule also covers a push-rejection conflict on the plan; no schema change | `PYGP1-B08` |
 | `Q-C2-456` | AndroidApp 'No note yet' fallback wherever an inbox item is named by its note | `PLAN-SC-7` |
 | `Q-C2-457` | **Reads a contract versioning rule:** the geometry-case change rides the next contract step | `PLAN-SC-7` |
-| `Q-C2-458` | PyApp `PY1-B10` and `PYDM1-B29` stay attended until you extend `Q-C2-454` to them | `PLAN-PY-10` |
+| `Q-C2-458` | **Answered by the operator (b):** PyApp `PY1-B10` and `PYDM1-B29` run unattended too | `PLAN-PY-10` |
 | `Q-C2-459` | **Reads a validation cell:** PyApp planner names proved by Accessibility Insights / UI Automation; the Narrator listen stays open | `PLAN-PY-10` |
 | `Q-C2-446` | Dashboard marker drag keeps its look; the C-28 act state gets a Design_Migration row | `WGP1-B06` |
 | `Q-C2-447` | Dashboard garden-list reveal after release accepted; a list scroll container goes to Design_Migration | `WGP1-B06` |
@@ -470,6 +470,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 **Operator answer 2026-12-03 ~20:50:** `Q-C2-77` — Android 16 (API 36) instead of 15: `compileSdk 36`, an API 36 emulator image; `targetSdk`/`minSdk` unchanged.
 
 **Operator answers 2026-12-04, operator guide session 8d2df0cc:** `Q-C2-262` — the Windows Security dialog dismissed (12:18 UTC; `DESKTOP` free); `DESIGN_KIT_REF` = `v1.13.1` set on github.com in PlantLibrary_Dashboard and PlantLibrary_AndroidApp (12:23 UTC, `O-2b`); `Q-C2-455` — Kit findings kept as a list (`O-8`); B2 — no PyApp test run by hand until `PY1-B14` lands; `Q-C2-295` — the `verify-stack` reorder when quiet; `Q-C2-454` — the attended batches run unattended, the `WDM1-B36` sign-off stays his.
+
+**Operator answer 2026-12-04 ~18:15 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-458` — "Yes, automate PY1-B10 and PYDM1-B29 too" (b).
 
 ### Q.2 New questions of this runbook (`Q-C2-…`, answered)
 
