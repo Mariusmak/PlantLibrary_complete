@@ -411,6 +411,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-384` | **Reads a done-when:** PyApp planner list equality proved on an agreeing library; Locations count row routed | `PYGP1-B03` |
 | `Q-C2-385` | PyApp three tests migrated for the Garden plan destination | `PYGP1-B03` |
 | `Q-C2-394` | AndroidApp Home Undo only while the care log is still queued; info toast after sync (copy routed to SharedContracts) | `AN1-B01` |
+| `Q-C2-396` | Dashboard planner plant panel stacked above the element library in the Library tab | `WGP1-B04` |
+| `Q-C2-397` | Dashboard place panel confirms with the shared 'Save' until the component takes a label | `WGP1-B04` |
+| `Q-C2-398` | **Amends a package scope:** Dashboard plant-library gate in `routes.ts` and its route test | `WGP1-B04` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
