@@ -368,6 +368,12 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-324` | Dashboard snap is vertex-then-grid only (contract wins) | `WGP1-B01` |
 | `Q-C2-328` | SharedContracts copy keys ship as design patch 1.12.1 | `PLAN-SC-5` |
 | `Q-C2-331` | Server text-422 mismatch kept a finding, not added to `SV-GP1-OPENAPI-02` | `PLAN-SV-6` |
+| `Q-C2-319` | PyApp behaviour-neutral edits outside the GP rows' cells (migration test pin, ruff fixes) kept | `PYGP1-B01` |
+| `Q-C2-320` | PyApp migration files named `m00NN_` so the harness can map them | `PYGP1-B01` |
+| `Q-C2-321` | **Reads a closeout:** PyApp five pre-existing reds get owner rows; GP rows stay done | `PYGP1-B01` |
+| `Q-C2-325` | AndroidApp Today header fixed on the Home TopAppBar (widened deviation) | `ADM1-B34` |
+| `Q-C2-326` | AndroidApp empty-state clause left open; no AVD wipe | `ADM1-B34` |
+| `Q-C2-327` | AndroidApp large-text fit failures routed to three component rows | `ADM1-B34` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
