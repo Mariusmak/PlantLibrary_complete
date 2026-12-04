@@ -394,6 +394,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-361` | Dashboard test scaffolding outside the planner rows' cells | `WGP1-B02` |
 | `Q-C2-362` | **Narrows a done-when:** Dashboard planner counts living plants by quantity; Server count alignment routed | `WGP1-B02` |
 | `Q-C2-363` | **Reads a done-when:** Dashboard planner empty state offers no setup until `SET-01` exists | `WGP1-B02` |
+| `Q-C2-370` | **Reads a validation cell:** AndroidApp status-facet clause observed by `AN-V1-PLANTS-01` | `ADM1-B36` |
+| `Q-C2-371` | **Reads a validation cell:** AndroidApp single resolve request observed after a garden switch | `ADM1-B36` |
+| `Q-C2-376` | Server location counts change meaning only (no new field) | `PLAN-SV-7` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
