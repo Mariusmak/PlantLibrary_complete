@@ -339,6 +339,12 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-262` | PyApp `PY-DM-RTL-01` waits for the operator to dismiss a Windows Security dialog | `PYDM1-B52` |
 | `Q-C2-263` | PyApp two `setFixedSize(0, 0)` allowlist records by plan touch | `PYDM1-B52` |
 | `Q-C2-271` | Dashboard `ProtectedRoute.tsx` one-line touch outside `AUTH-01`'s cell accepted | the orchestrator |
+| `Q-C2-272` | AndroidApp `:core:sync` lint fix proven by `ADM1-B34`'s closeout lint | `PLAN-AN-7` |
+| `Q-C2-273` | AndroidApp `AN-V1-ADD-03` to `todo`; intra-batch order is row order | `PLAN-AN-7` |
+| `Q-C2-275` | **Amends a validation cell (next touch):** PyApp `LIT-07` count leg follows `PY-DM-BORDER-02` | `PLAN-PY-6` |
+| `Q-C2-278` | Dashboard external candidate imported before Review; Cancel keeps the species | `PLAN-WD-5` |
+| `Q-C2-281` | Server 500 on `GET /gardens/{id}/plants` was uncommitted state; new readiness schema-skew row | analysis `AN-GP500` |
+| `Q-C2-282` | A Server session that may edit `app/`, `deploy/` or migrations holds `STACK` from launch | analysis `AN-GP500` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
