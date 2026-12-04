@@ -482,6 +482,15 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-480` | **Reads a done-when:** AndroidApp CARE-04 closed; notification bundle tap and "Turn on" permission go to a follow-up row | `AN1-B04` |
 | `Q-C2-488` | **Amends a page contract:** the garden list scrolls on its own on both web and desktop planner pages | `PLAN-SC-8` |
 | `Q-C2-489` | **Reads a contract versioning rule:** the garden-list step is design 1.16.0 (minor) | `PLAN-SC-8` |
+| `Q-C2-482` | **A bound missed:** PyApp planner open time 1.07–1.16 s under machine load (same at base); TEST-01 re-runs on the idle desktop with PERF-01 | `PYGP1-B09` |
+| `Q-C2-483` | PyApp hover card's button pops out as a window after Delete: a new planner row before the re-run | `PYGP1-B09` |
+| `Q-C2-484` | PyApp hover card left behind after a canvas resize: same row as `Q-C2-483` | `PYGP1-B09` |
+| `Q-C2-485` | **Reads a proposal:** Dashboard PERF-02 re-run uses the paint record (snap guide, wheel steps) before A-4 | `WGP1-B08` |
+| `Q-C2-490` | AndroidApp reads an offset-less sync time as UTC until the Server sends offsets | `PLAN-AN-10` |
+| `Q-C2-491` | AndroidApp star drawables allowlisted as asset literals until a Configuration star exists | `PLAN-AN-10` |
+| `Q-C2-492` | **Amends a validation cell:** SharedContracts SC1-B14 probe reads the row height from the first visible row (checks unchanged) | `SC1-B14` |
+| `Q-C2-493` | **Amends a validation cell:** SharedContracts SC1-B14 census names its three files instead of an ignored folder | `SC1-B14` |
+| `Q-C2-494` | **Amends a page contract:** design 1.16.0 lets the setup pages' stage stretch to the list's three-row floor | `SC1-B14` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
