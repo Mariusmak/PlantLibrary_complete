@@ -494,6 +494,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-501` | PyApp adopts design 1.16.0 in one re-pin row `PY-DM-TOK-07` (Design_Migration_V1) | `PLAN-PY-12` |
 | `Q-C2-503` | Dashboard shows design 1.15.0's first-run and quantity-error copy by its own row after the re-pin | `PLAN-WD-9` |
 | `Q-C2-504` | **Amends a package scope:** Dashboard list-scroll live proof in a new spec added to `SCOPE.md` §2 | `PLAN-WD-9` |
+| `Q-C2-498` | **Reads a done-when:** AndroidApp select's label read from Compose's label child on the platform tree; `SelectField` unchanged | `AN1-B19` |
+| `Q-C2-499` | **Reads a validation cell:** AndroidApp PLANTS-02's no-change leg read over `feature/plants` only | `AN1-B19` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
