@@ -470,6 +470,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-467` | **Reads a validation cell:** Dashboard `WD-DM1-VGATE-01`'s review line is given on the gate report with the `WD-DM1-QA-01` sign-off | `PLAN-WD-8` |
 | `Q-C2-468` | Dashboard garden-list scroll container is a Configuration finding for SharedContracts | `PLAN-WD-8` |
 | `Q-C2-469` | **Amends a package scope:** Dashboard `WD-DM1-PAGE-22` after `WD-GP1-PAINT-01`, one live spec added to `SCOPE.md` §2 | `PLAN-WD-8` |
+| `Q-C2-470` | **A bound missed:** PyApp planner real-window pan/zoom p95 47–74 ms against 33.3 ms; PERF-01 blocked, a canvas follow-up and an idle re-measure next | `PYGP1-B06` |
+| `Q-C2-471` | PyApp planner walkthrough after PERF-01 is done, on an idle desktop | `PYGP1-B06` |
+| `Q-C2-472` | PyApp frame-rate evidence records overlapping windows by process, never their titles | `PYGP1-B06` |
+| `Q-C2-473` | **Reads a package scope:** PyApp paint and drag caching accepted as fixes inside `app/gui/garden_plan/**` | `PYGP1-B06` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
