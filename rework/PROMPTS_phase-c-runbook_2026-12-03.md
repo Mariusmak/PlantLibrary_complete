@@ -311,6 +311,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-226` | Dashboard sign-out falls back to `/login` on a 503 end-session | `PLAN-WD-4` |
 | `Q-C2-227` | Locations blocked-delete sentence key from SharedContracts later | `PLAN-WD-4` |
 | `Q-C2-228` | **Reads a validation cell:** `SCGP1-B01` takes the next contract minor; `SC1-B05` follows it | the orchestrator |
+| `Q-C2-229` | Garden planner catalogue follows the Configuration's symbol manifest | `SCGP1-B01` |
+| `Q-C2-230` | Garden planner sync: client `sync_id` additive; REST 409 body keys | `SCGP1-B01` |
+| `Q-C2-231` | Stream line default width 0.5 m | `SCGP1-B01` |
+| `Q-C2-238` | **Reads a validation cell:** `AN-V1-SETTINGS-01`'s "UI tests" include the credentials-form check | `PLAN-AN-6` |
+| `Q-C2-239` | `AN-V1-ADD-02` flips to `todo` at the next AndroidApp plan touch | `PLAN-AN-6` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
