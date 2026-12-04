@@ -448,6 +448,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-439` | **Reads a validation cell:** PyApp planner frame rate proved only in the attended walkthrough | `PLAN-PY-9` |
 | `Q-C2-440` | Dashboard `PERF-01` unchanged; production-build measure in `PERF-02`; a dev-only miss comes back to you | `PLAN-WD-7` |
 | `Q-C2-441` | **Amends a package scope:** Dashboard `e2e/smoke.spec.ts` for the shell reflow test | `PLAN-WD-7` |
+| `Q-C2-449` | SharedContracts three consistency edits kept at design 1.15.0 | `SC1-B11` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
