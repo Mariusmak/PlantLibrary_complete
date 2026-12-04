@@ -345,6 +345,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-278` | Dashboard external candidate imported before Review; Cancel keeps the species | `PLAN-WD-5` |
 | `Q-C2-281` | Server 500 on `GET /gardens/{id}/plants` was uncommitted state; new readiness schema-skew row | analysis `AN-GP500` |
 | `Q-C2-282` | A Server session that may edit `app/`, `deploy/` or migrations holds `STACK` from launch | analysis `AN-GP500` |
+| `Q-C2-283` | **Widens a validation cell** (package amendment GP-DEC-14): Server `SV-GP1-PLAN-01` adds `tests/test_sync_merge.py` | `SVGP1-B03` |
+| `Q-C2-286` | AndroidApp test-only `okhttp-mockwebserver` 5.1.0 | `AN1-B18` |
+| `Q-C2-287` | AndroidApp one `manifestPlaceholders` line for the `:core:sync` test APK | `AN1-B18` |
+| `Q-C2-288` | AndroidApp `SYNC-05`…`-08` stay `needs-reverify` until the `:core:sync` lint is green | `AN1-B18` |
+| `Q-C2-289` | PyApp duration-history merge deferred to the next batch | `PYDM1-B62` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
