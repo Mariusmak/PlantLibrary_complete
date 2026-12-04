@@ -479,6 +479,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-476` | Dashboard re-pin to the current Configuration (1.15.1) planned as `WD-DM1-TOK-18` | `WDM1-B40` |
 | `Q-C2-477` | **Reads a done-when:** PyApp `PY-V1-DV-13` stays needs-reverify until an audio listen; `PYDM1-B29` waits with it | `PLAN-PY-11` |
 | `Q-C2-478` | PyApp Shift+F10 proven offscreen in PLC-03, confirmed at the screen in WALK-01 | `PLAN-PY-11` |
+| `Q-C2-480` | **Reads a done-when:** AndroidApp CARE-04 closed; notification bundle tap and "Turn on" permission go to a follow-up row | `AN1-B04` |
+| `Q-C2-488` | **Amends a page contract:** the garden list scrolls on its own on both web and desktop planner pages | `PLAN-SC-8` |
+| `Q-C2-489` | **Reads a contract versioning rule:** the garden-list step is design 1.16.0 (minor) | `PLAN-SC-8` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
