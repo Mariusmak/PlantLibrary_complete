@@ -596,6 +596,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-744` | SharedContracts desktop Locations wording unchanged (reads a page contract) | `PLAN-SC-15` |
 | `Q-C2-745` | SharedContracts Pattern_write_surface DM-13 not amended in 1.21.0 (reads a page contract) | `PLAN-SC-15` |
 | `Q-C2-746` | SharedContracts web planner gets plan.conflict.deleted for a 422 (amends a page contract) | `PLAN-SC-15` |
+| `Q-C2-750` | PyApp PY1-B20: two HTTP test doubles answer the new open-record call | `PY1-B20` |
+| `Q-C2-751` | PyApp: conflicts record their garden and close per garden (next plan touch) | `PY1-B20` |
+| `Q-C2-752` | PyApp: 4 open test conflict records on the dev stack stay as leftovers | `PY1-B20` |
+| `Q-C2-756` | Dashboard: garden-plan test headroom row in Garden_Planner_V1; WD-V1-CI-01 blocked until then | `WD1-B05` |
+| `Q-C2-759` | AndroidApp: plan touch narrows AN1-B09's release rows off the feature Requires (amends Requires, not a validation cell) | `AN1-B09` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
