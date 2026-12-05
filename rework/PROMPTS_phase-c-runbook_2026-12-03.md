@@ -564,7 +564,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-684` | Dashboard takes design 1.20.0 through a new re-pin row at its next plan touch | `WDM1-B46` |
 | `Q-C2-691` | Dashboard 1.20.0 re-pin row also updates the live Add plant spec's count pattern to Assertion 6 (reads a page contract) | `PLAN-WD-13` |
 | `Q-C2-688` | PyApp keeps the pixel-identical drag backdrop (drag frame cost halved) while CANVAS-05 waits on `Q-C2-687` | `PYGP1-B17` |
-| `Q-C2-687` | **OPEN for the operator:** PyApp CANVAS-05 gate basis on the hybrid CPU (pinned vs unpinned offscreen); (a) would amend the validation basis; CANVAS-05 stays todo and PYGP1-B06 (PERF-01, WALK-01) waits | `PYGP1-B17` |
+| `Q-C2-687` | **Answered by the operator 2026-12-05:** PyApp CANVAS-05 gate basis = the offscreen proxy pinned to the performance cores (preflight and gate); a package amendment re-derives the proxy and re-reads the row; PYGP1-B06's real-window re-measure stays the proof | `PYGP1-B17` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
