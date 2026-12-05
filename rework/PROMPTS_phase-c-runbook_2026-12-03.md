@@ -518,6 +518,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-540` | PyApp PERF-01's next row measures through the paint event (render() proxy read half the cost), starting from the fill cost | `PYGP1-B06` |
 | `Q-C2-541` | PyApp WALK-01 stays behind PERF-01 (requirement cell unchanged) | `PYGP1-B06` |
 | `Q-C2-553` | **Amends a validation cell** and **a package scope:** PyApp CANVAS-04 proxy gate 28.3 ms; PERF-01's command names the real-window opt-in (Q-C2-513 a, GP-DEC-23); duration history committed from PYGP1-B12 on (SCOPE §2, Q-C2-528 a) | `PLAN-PY-13` |
+| `Q-C2-550` | AndroidApp "Snooze until" label hidden by `hideFromAccessibility()` so the test reads the visible text | `ADM1-B39` |
+| `Q-C2-562` | **Reads a validation cell:** Dashboard PAGE-23 measures edit mode at 1440 × 900 only (no edit mode below 1200 px) | `WDM1-B42` |
+| `Q-C2-563` | Dashboard re-pin to design 1.17.x is a separate row in the next plan touch | `WDM1-B42` |
+| `Q-C2-564` | Dashboard garden list scrolls in a `.gp-list__body` wrapper; drag-bound spec unchanged | `WDM1-B42` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
