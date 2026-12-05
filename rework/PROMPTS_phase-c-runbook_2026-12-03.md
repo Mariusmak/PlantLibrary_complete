@@ -543,6 +543,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-623` | **Amends a validation cell:** PyApp CANVAS-04 amended in place to the motion route (Q-C2-610 a) | `PLAN-PY-15` |
 | `Q-C2-624` | PyApp re-pin to 1.19.0 is a new row PY-DM-TOK-08 (PYDM1-B69) after PYDM1-B68 | `PLAN-PY-15` |
 | `Q-C2-625` | PyApp canvas settles after `motion.duration.fast` (120 ms) | `PLAN-PY-15` |
+| `Q-C2-626` | **OPEN for the operator:** Dashboard DV-04/-11 base-only console warnings; (a) would narrow the validation cells; rows stay blocked | `WD1-B10` |
+| `Q-C2-627` | **Reads a done-when:** Dashboard DV-09 legends checked against the page contracts | `WD1-B10` |
+| `Q-C2-628` | **Reads a done-when:** Dashboard DV-10 toast: C-12 governs; stripe deviates, row blocked | `WD1-B10` |
+| `Q-C2-629` | Dashboard migration base served by git archive into .tmp | `WD1-B10` |
+| `Q-C2-633` | PyApp closeout g2 after moving the session's own stackdump scratch | `PYDM1-B68` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
