@@ -532,6 +532,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-574` | Dashboard drag offset after a selection in a scrolled page routed with Q-C2-568 (design 1.18.0) | `WDM1-B41` |
 | `Q-C2-578` | PyApp TEST-03 re-run in its own batch PYGP1-B15 after the hover-card fix (requirements cell gains HOV-03) | `PLAN-PY-14` |
 | `Q-C2-581` | **Reads a contract:** Server REST task read stays without snoozed_until (contract 1.8.1) | `PLAN-SV-9` |
+| `Q-C2-586` | SharedContracts toolbar scroll-padding owned by a later design step | `PLAN-SC-12` |
+| `Q-C2-595` | **Amends a package scope:** Dashboard Design_Migration_V1 SCOPE gains one live spec for TOK-20 | `PLAN-WD-11` |
+| `Q-C2-596` | Dashboard side panel: `.gp__side` scrolls, title and tabs in a sticky head | `PLAN-WD-11` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
