@@ -548,6 +548,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-628` | **Reads a done-when:** Dashboard DV-10 toast: C-12 governs; stripe deviates, row blocked | `WD1-B10` |
 | `Q-C2-629` | Dashboard migration base served by git archive into .tmp | `WD1-B10` |
 | `Q-C2-633` | PyApp closeout g2 after moving the session's own stackdump scratch | `PYDM1-B68` |
+| `Q-C2-636` | PyApp Inspector fields wider than the dock pane: a later Design_Migration_V1 row | `PYDM1-B69` |
+| `Q-C2-639` | **Reads a validation cell:** Dashboard QUERY-04 provider-down and AUTH-01 503 clauses close on their HTTP-boundary vitest cases | `WD1-B02` |
+| `Q-C2-640` | **Reads a done-when:** Dashboard QUERY-07 closes; the unknown-tag case becomes a new row | `WD1-B02` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
