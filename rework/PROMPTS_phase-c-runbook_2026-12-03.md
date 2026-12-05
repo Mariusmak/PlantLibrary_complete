@@ -567,6 +567,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-687` | **Answered by the operator 2026-12-05:** PyApp CANVAS-05 gate basis = the offscreen proxy pinned to the performance cores (preflight and gate); a package amendment re-derives the proxy and re-reads the row; PYGP1-B06's real-window re-measure stays the proof | `PYGP1-B17` |
 | `Q-C2-697` | PyApp Inspector: a 6 px label clip only with the offscreen box font and a scroll bar, accepted as built | `PYDM1-B70` |
 | `Q-C2-698` | PyApp planned-plant Inspector action row too wide at 240 px: a follow-up Design_Migration_V1 row | `PYDM1-B70` |
+| `Q-C2-700` | PyApp planned-plant Inspector test creates its plant in its own case; the shared harness unchanged | `PLAN-PY-17` |
+| `Q-C2-701` | PyApp plant Inspector action row always stacked, as the area's | `PLAN-PY-17` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
