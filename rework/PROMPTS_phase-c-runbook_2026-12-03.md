@@ -522,6 +522,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-562` | **Reads a validation cell:** Dashboard PAGE-23 measures edit mode at 1440 × 900 only (no edit mode below 1200 px) | `WDM1-B42` |
 | `Q-C2-563` | Dashboard re-pin to design 1.17.x is a separate row in the next plan touch | `WDM1-B42` |
 | `Q-C2-564` | Dashboard garden list scrolls in a `.gp-list__body` wrapper; drag-bound spec unchanged | `WDM1-B42` |
+| `Q-C2-568` | **Amends a page contract:** the edit-mode side panel gets its own block-axis bound in the next design step; Dashboard PAGE-23 re-runs unchanged after its re-pin | `WDM1-B42` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
