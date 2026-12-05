@@ -585,6 +585,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-732` | 'Desktop offline' = no sync until Sync now, network up | `SY1-B08` |
 | `Q-C2-733` | Workspace SY1-GP-02 done with scenarios 1 and 3 failed and routed (F-GP2-3: a silent overwrite after a conflict); S5 closes on its checklists (reads a done-when; veto keeps it open until fixed and re-run) | `SY1-B08` |
 | `Q-C2-734` | F-GP2-1, -3, -4, -5 to the PyApp, F-GP2-2 to the Dashboard, by plan touches | `SY1-B08` |
+| `Q-C2-735` | PyApp closes the Server's conflict records with keep_server after its own resolution lands | `PLAN-PY-19` |
+| `Q-C2-736` | PyApp: an edit during an open conflict waits for the resolution | `PLAN-PY-19` |
+| `Q-C2-737` | PyApp: no rejected-rows notice until a contract key exists | `PLAN-PY-19` |
+| `Q-C2-738` | SharedContracts web Locations counts plants by GP-LST-02 (amends a page contract; reverses Q-C2-424's record count) | `PLAN-WD-14` |
+| `Q-C2-739` | SharedContracts web Garden plan treats a 422 'Entity not found' as a conflict (amends a page contract) | `PLAN-WD-14` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
