@@ -88,13 +88,16 @@ These recipes are created by `PY-V1-TEST-02`, `PY-V1-TEST-03`, and
 
 ### `up`
 
-1. `$COMPOSE up -d`, then wait for `curl -fsS http://localhost:8000/api/v1/health/ready`
-   (retry ~60s; on timeout print `$COMPOSE ps` + the failing service's last
-   log lines and stop).
+1. `$COMPOSE up -d`, then wait for `curl -fsS http://localhost:8000/api/v1/health`
+   (liveness; retry ~60s; on timeout print `$COMPOSE ps` + the failing
+   service's last log lines and stop).
 2. `$COMPOSE exec -T api alembic upgrade head`.
-3. Seed check: authenticated `GET /api/v1/gardens` must list
+3. Then wait for `curl -fsS http://localhost:8000/api/v1/health/ready` (retry
+   ~60s; on timeout the same diagnostics and stop): `/health/ready` answers
+   503 while the database is behind the checkout, so it waits on the upgrade.
+4. Seed check: authenticated `GET /api/v1/gardens` must list
    `Test Backyard Garden`; if missing, run `seed`.
-4. Print the endpoint table above plus per-service status. Known quirk: new
+5. Print the endpoint table above plus per-service status. Known quirk: new
    photo uploads from the Android emulator hit the MinIO container-network
    URL gap recorded in the environment doc — reference it, don't re-diagnose.
 
