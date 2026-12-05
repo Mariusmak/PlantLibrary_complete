@@ -538,6 +538,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-604` | **Reads a validation cell:** Dashboard TOK-20 live spec adds edit mode at 1440 × 600 (the cell's sizes unchanged) | `WDM1-B43` |
 | `Q-C2-614` | **Reads a package scope:** Dashboard PAGE-23 keeps its sub-pixel reveal fix and one extra vitest case | `WDM1-B42` |
 | `Q-C2-610` | **Amends a page contract:** PyApp canvas draws without antialiasing only while panning or zooming, one exact repaint on settle (C-26 § Motion amendment); flagged for the operator | `PYGP1-B13` |
+| `Q-C2-620` | **Reads a contract versioning rule:** the C-26 motion step is design 1.19.0 (minor) | `PLAN-SC-13` |
+| `Q-C2-621` | **Amends a page contract:** C-26's settled antialiased frame follows within 320 ms | `PLAN-SC-13` |
+| `Q-C2-623` | **Amends a validation cell:** PyApp CANVAS-04 amended in place to the motion route (Q-C2-610 a) | `PLAN-PY-15` |
+| `Q-C2-624` | PyApp re-pin to 1.19.0 is a new row PY-DM-TOK-08 (PYDM1-B69) after PYDM1-B68 | `PLAN-PY-15` |
+| `Q-C2-625` | PyApp canvas settles after `motion.duration.fast` (120 ms) | `PLAN-PY-15` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
