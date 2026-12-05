@@ -529,6 +529,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-569` | **Reads a page contract:** design 1.18.0 adds no assertion for a tab switch; Assertion 15 stands | `PLAN-SC-11` |
 | `Q-C2-572` | Dashboard drag: ring and handle move with the ghost | `WDM1-B41` |
 | `Q-C2-573` | Dashboard PAINT-01 vitest case's late save: test fix routed to Garden_Planner_V1 | `WDM1-B41` |
+| `Q-C2-574` | Dashboard drag offset after a selection in a scrolled page routed with Q-C2-568 (design 1.18.0) | `WDM1-B41` |
+| `Q-C2-578` | PyApp TEST-03 re-run in its own batch PYGP1-B15 after the hover-card fix (requirements cell gains HOV-03) | `PLAN-PY-14` |
+| `Q-C2-581` | **Reads a contract:** Server REST task read stays without snoozed_until (contract 1.8.1) | `PLAN-SV-9` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
