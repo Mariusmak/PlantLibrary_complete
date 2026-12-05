@@ -511,6 +511,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-529` | Dashboard `WGP1-B05` keeps its order after the PERF-02 re-run; split only if it stays blocked | `PLAN-WD-10` |
 | `Q-C2-531` | **Reads a contract versioning rule:** task `due_date`/`snoozed_until` become dates in the schema, contract 1.8.1 patch, no regeneration | `PLAN-SC-10` |
 | `Q-C2-532` | **Amends a contract schema:** task `due_date` nullable, as the export has it | `PLAN-SC-10` |
+| `Q-C2-527` | **Amends a package scope:** PyApp HOV-02 widened to `garden_list.py` (the stray window was the side panel's button) | `PYGP1-B11` |
+| `Q-C2-528` | PyApp pointer tests' order dependency: duration history kept at HEAD, an isolation row next plan touch | `PYGP1-B11` |
+| `Q-C2-538` | AndroidApp re-sync commits only the files it syncs; other line-ending-only paths untouched | `PLAN-AN-11` |
+| `Q-C2-539` | **Amends a package scope:** AndroidApp "Snooze until" group name proven by a new instrumented test (SCOPE §2 exception) | `PLAN-AN-11` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
