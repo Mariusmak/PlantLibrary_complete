@@ -605,6 +605,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-767` | PyApp held Server delete recorded as `sync_conflict.server_deleted` | `PLAN-PY-20` |
 | `Q-C2-768` | PyApp 1.21.0 re-pin is a new PYDM1-B74 after PYDM1-B73 | `PLAN-PY-20` |
 | `Q-C2-772` | AndroidApp release keystore: the operator creates it outside the repo; REL-01's signed leg waits (**operator act**) | `PLAN-AN-15` |
+| `Q-C2-775` | PyApp: a sent-create row keeps later writes (F-B21-1), next plan touch | `PY1-B21` |
+| `Q-C2-778` | Dashboard: PlantsPage test headroom row in System_V1 (F-WGP1-B11-01); WD-GP1-TEST-01 waits on it | `WGP1-B11` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
