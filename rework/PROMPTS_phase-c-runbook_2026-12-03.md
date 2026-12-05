@@ -552,6 +552,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-639` | **Reads a validation cell:** Dashboard QUERY-04 provider-down and AUTH-01 503 clauses close on their HTTP-boundary vitest cases | `WD1-B02` |
 | `Q-C2-640` | **Reads a done-when:** Dashboard QUERY-07 closes; the unknown-tag case becomes a new row | `WD1-B02` |
 | `Q-C2-652` | **Reads a page contract:** Dashboard Search count agrees with its noun; `search.count` one/other forms routed to SharedContracts | `PLAN-WD-12` |
+| `Q-C2-645` | **Reads a page contract:** PyApp's C-26 Motion reading (symbols, widgetless renders, fits and layout scrolls stay antialiased) | `PYGP1-B13` |
+| `Q-C2-656` | SharedContracts takes `addplant.review.disagree` into design 1.20.0 | `PLAN-SC-14` |
+| `Q-C2-657` | SharedContracts phone Add page counts wait for its next touch | `PLAN-SC-14` |
+| `Q-C2-658` | **Reads a page contract:** two-count keys give each noun a one:/other: pair | `PLAN-SC-14` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
