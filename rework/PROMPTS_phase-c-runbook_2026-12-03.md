@@ -577,6 +577,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-717` | PyApp three walkthrough observations get no row: designed behaviour | `PLAN-PY-18` |
 | `Q-C2-718` | SharedContracts adds a desktop 'placed' toast key at its next design step; PyApp `PY-GP1-PLC-05` waits on it (a page contract amendment through SharedContracts) | `PLAN-PY-18` |
 | `Q-C2-719` | Dashboard DV-05/-07/-10 stay blocked on DV-04 (Q-C2-626) as written; the DV-06/-09/-13 asymmetry recorded (reads a requirements cell) | `WD1-B10` |
+| `Q-C2-722` | Workspace SY1-GP-01 accepted on 'adds no broken link'; the link checker's 996 pre-existing breaks go to a later row (reads a validation cell) | `SY1-B08` |
+| `Q-C2-725` | PyApp sync fix keeps its guard that never marks a superseded outbox row sent | `PY1-B18` |
+| `Q-C2-726` | PyApp: a fresh idempotency key for a superseded row after a transport error, a later sync row | `PY1-B18` |
+| `Q-C2-728` | Dashboard conformance-matrix notes for C-11/12/13 wait for a row whose context names the matrix (reads package scope) | `WDM1-B39` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
