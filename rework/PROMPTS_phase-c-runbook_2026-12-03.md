@@ -562,6 +562,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-668` | PyApp drag paint row: a proxy already within 28.3 ms changes nothing and asks again | `PLAN-PY-16` |
 | `Q-C2-675` | PyApp frame-rate drag place: the costliest reachable place (F-B06-9's), the five unreachable dense candidates dropped | `PYGP1-B16` |
 | `Q-C2-684` | Dashboard takes design 1.20.0 through a new re-pin row at its next plan touch | `WDM1-B46` |
+| `Q-C2-691` | Dashboard 1.20.0 re-pin row also updates the live Add plant spec's count pattern to Assertion 6 (reads a page contract) | `PLAN-WD-13` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
