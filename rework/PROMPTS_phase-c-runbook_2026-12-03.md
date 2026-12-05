@@ -590,6 +590,12 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-737` | PyApp: no rejected-rows notice until a contract key exists | `PLAN-PY-19` |
 | `Q-C2-738` | SharedContracts web Locations counts plants by GP-LST-02 (amends a page contract; reverses Q-C2-424's record count) | `PLAN-WD-14` |
 | `Q-C2-739` | SharedContracts web Garden plan treats a 422 'Entity not found' as a conflict (amends a page contract) | `PLAN-WD-14` |
+| `Q-C2-741` | PyApp `schema_version` stays '12' after migration 0013 | `PY1-B19` |
+| `Q-C2-742` | PyApp: a held Server delete gets a row so Keep server applies the tombstone | `PY1-B19` |
+| `Q-C2-743` | PyApp PY1-B19 fixed two closeout-review gaps in-batch | `PY1-B19` |
+| `Q-C2-744` | SharedContracts desktop Locations wording unchanged (reads a page contract) | `PLAN-SC-15` |
+| `Q-C2-745` | SharedContracts Pattern_write_surface DM-13 not amended in 1.21.0 (reads a page contract) | `PLAN-SC-15` |
+| `Q-C2-746` | SharedContracts web planner gets plan.conflict.deleted for a 422 (amends a page contract) | `PLAN-SC-15` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
