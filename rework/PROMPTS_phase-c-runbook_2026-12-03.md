@@ -523,6 +523,12 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-563` | Dashboard re-pin to design 1.17.x is a separate row in the next plan touch | `WDM1-B42` |
 | `Q-C2-564` | Dashboard garden list scrolls in a `.gp-list__body` wrapper; drag-bound spec unchanged | `WDM1-B42` |
 | `Q-C2-568` | **Amends a page contract:** the edit-mode side panel gets its own block-axis bound in the next design step; Dashboard PAGE-23 re-runs unchanged after its re-pin | `WDM1-B42` |
+| `Q-C2-559` | PyApp test reset also clears the app style sheet a MainWindow leaves | `PYGP1-B12` |
+| `Q-C2-560` | PyApp stale hover card after a page switch is a product defect: new owner row; TEST-03 blocked until then | `PYGP1-B12` |
+| `Q-C2-561` | PyApp PYGP1-B13 keeps requiring TEST-03 | `PYGP1-B12` |
+| `Q-C2-569` | **Reads a page contract:** design 1.18.0 adds no assertion for a tab switch; Assertion 15 stands | `PLAN-SC-11` |
+| `Q-C2-572` | Dashboard drag: ring and handle move with the ghost | `WDM1-B41` |
+| `Q-C2-573` | Dashboard PAINT-01 vitest case's late save: test fix routed to Garden_Planner_V1 | `WDM1-B41` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
