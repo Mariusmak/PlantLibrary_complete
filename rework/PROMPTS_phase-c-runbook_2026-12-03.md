@@ -536,6 +536,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-595` | **Amends a package scope:** Dashboard Design_Migration_V1 SCOPE gains one live spec for TOK-20 | `PLAN-WD-11` |
 | `Q-C2-596` | Dashboard side panel: `.gp__side` scrolls, title and tabs in a sticky head | `PLAN-WD-11` |
 | `Q-C2-604` | **Reads a validation cell:** Dashboard TOK-20 live spec adds edit mode at 1440 × 600 (the cell's sizes unchanged) | `WDM1-B43` |
+| `Q-C2-614` | **Reads a package scope:** Dashboard PAGE-23 keeps its sub-pixel reveal fix and one extra vitest case | `WDM1-B42` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
