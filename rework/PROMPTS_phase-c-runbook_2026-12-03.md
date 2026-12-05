@@ -572,6 +572,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-709` | PyApp sync push loses its per-operation results (F-B06-11): a new System_V1 H sync row | `PYGP1-B06` |
 | `Q-C2-710` | PyApp `PY-GP1-WALK-01` done with its reds filed (reads a done-when) | `PYGP1-B06` |
 | `Q-C2-711` | PyApp 12 walkthrough observations triaged into rows at the next plan touch | `PYGP1-B06` |
+| `Q-C2-713` | Workspace SY1-GP-02 convergence walkthrough runs unattended (as Q-C2-454 (b)) after the PyApp sync fix; requirements amended, validation unchanged | orchestrator |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
