@@ -581,6 +581,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-725` | PyApp sync fix keeps its guard that never marks a superseded outbox row sent | `PY1-B18` |
 | `Q-C2-726` | PyApp: a fresh idempotency key for a superseded row after a transport error, a later sync row | `PY1-B18` |
 | `Q-C2-728` | Dashboard conformance-matrix notes for C-11/12/13 wait for a row whose context names the matrix (reads package scope) | `WDM1-B39` |
+| `Q-C2-731` | Workspace SY1-GP-02 seeds its own garden through the API (the reseed would truncate every garden) | `SY1-B08` |
+| `Q-C2-732` | 'Desktop offline' = no sync until Sync now, network up | `SY1-B08` |
+| `Q-C2-733` | Workspace SY1-GP-02 done with scenarios 1 and 3 failed and routed (F-GP2-3: a silent overwrite after a conflict); S5 closes on its checklists (reads a done-when; veto keeps it open until fixed and re-run) | `SY1-B08` |
+| `Q-C2-734` | F-GP2-1, -3, -4, -5 to the PyApp, F-GP2-2 to the Dashboard, by plan touches | `SY1-B08` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
