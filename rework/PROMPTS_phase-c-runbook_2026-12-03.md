@@ -556,6 +556,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-656` | SharedContracts takes `addplant.review.disagree` into design 1.20.0 | `PLAN-SC-14` |
 | `Q-C2-657` | SharedContracts phone Add page counts wait for its next touch | `PLAN-SC-14` |
 | `Q-C2-658` | **Reads a page contract:** two-count keys give each noun a one:/other: pair | `PLAN-SC-14` |
+| `Q-C2-659` | PyApp drag misses the real-window bound in a dense place (pan and zoom now meet it): an order-independent drag test row and a drag paint-cost row | `PYGP1-B06` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
