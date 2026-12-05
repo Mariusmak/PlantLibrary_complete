@@ -608,8 +608,8 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-775` | PyApp: a sent-create row keeps later writes (F-B21-1), next plan touch | `PY1-B21` |
 | `Q-C2-778` | Dashboard: PlantsPage test headroom row in System_V1 (F-WGP1-B11-01); WD-GP1-TEST-01 waits on it | `WGP1-B11` |
 | `Q-C2-762` | Server CI: per-file E501 ignore for the kit checker, kit file untouched | `SV1-B06` |
-| `Q-C2-763` | **OPEN for the operator:** SV-V1-SEC-01 F5 (media content type): defer with your O-4 sign-off, or fix now | `SV1-B06` |
-| `Q-C2-764` | **OPEN for the operator:** SV-V1-SEC-01 C1 (enrichment cooldown): defer with your O-4 sign-off, or fix now | `SV1-B06` |
+| `Q-C2-763` | **Answered by the operator 2026-12-05 (O-4 sign-off):** SV-V1-SEC-01 F5 (media content type) deferred with a register entry | `SV1-B06` |
+| `Q-C2-764` | **Answered by the operator 2026-12-05 (O-4 sign-off):** SV-V1-SEC-01 C1 (enrichment cooldown) deferred with a register entry; a later Server row routes the cooldown | `SV1-B06` |
 | `Q-C2-765` | Server household install design accepted as built | `SV1-B06` |
 | `Q-C2-781` | AndroidApp release signing reads a git-ignored keystore.properties | `AN1-B22` |
 | `Q-C2-782` | AndroidApp: a plain-text token from an earlier install is rewritten encrypted | `AN1-B22` |
