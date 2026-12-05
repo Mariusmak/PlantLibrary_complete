@@ -617,6 +617,9 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-784` | PyApp: cross-garden re-push checked at the next plan touch | `PY1-B24` |
 | `Q-C2-790` | PyApp PYGP1-B22 fixed the conflict Field cell's 'Entire record' in-row | `PYGP1-B22` |
 | `Q-C2-791` | PyApp: three conflict-review naming gaps get one Garden_Planner_V1 row (next plan touch) | `PYGP1-B22` |
+| `Q-C2-802` | PyApp: a sent create's follow-up write re-bases on its answer, next push | `PLAN-PY-21` |
+| `Q-C2-803` | PyApp: each outbox row records its garden and pushes there | `PLAN-PY-21` |
+| `Q-C2-804` | PyApp: Edit manually takes a reference by name, no new control | `PLAN-PY-21` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
