@@ -150,7 +150,7 @@ Strictly in order: `SV1-B01` → `SV1-B02` → `SV1-B04` → `SV1-B11` → `SV1-
 
 ### 3.7 Stage `S6` — harden and release
 
-`SV1-B06` (`SV-V1-SEC-01` last; your `O-4` sign-offs follow its triage), `WD1-B05`, `PY1-B05`, `AN1-B09` (Keystore storage, `Q-C1-23` (a); the Gradle 9 and cleartext backlog items `UB-01`, `UB-03` nearest here) → `AN1-B10` jointly with `SY1-B04` (attended) → `SY1-B07` → `SY1-B05` (release readiness). Master runbook §H.2 item 8.
+`SV1-B06` (`SV-V1-SEC-01` last; your `O-4` sign-offs follow its triage), `WD1-B05`, `PY1-B05`, `AN1-B22` (Keystore storage, `Q-C1-23` (a), with `AN-V1-REL-01`/`-REL-02`, split off `AN1-B09` by `PLAN-AN-15` under `Q-C2-759` (a); the Gradle 9 and cleartext backlog items `UB-01`, `UB-03` nearest here), `AN1-B09` (`AN-V1-QA-01`, after `AN1-B03`, `B05`–`B07`) → `AN1-B10` jointly with `SY1-B04` (attended) → `SY1-B07` → `SY1-B05` (release readiness). Master runbook §H.2 item 8.
 
 ## Q. Operator questions — what waits on you
 
@@ -601,6 +601,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-752` | PyApp: 4 open test conflict records on the dev stack stay as leftovers | `PY1-B20` |
 | `Q-C2-756` | Dashboard: garden-plan test headroom row in Garden_Planner_V1; WD-V1-CI-01 blocked until then | `WD1-B05` |
 | `Q-C2-759` | AndroidApp: plan touch narrows AN1-B09's release rows off the feature Requires (amends Requires, not a validation cell) | `AN1-B09` |
+| `Q-C2-766` | PyApp per-garden conflict close: 404 stamps, 403 waits for the next push | `PLAN-PY-20` |
+| `Q-C2-767` | PyApp held Server delete recorded as `sync_conflict.server_deleted` | `PLAN-PY-20` |
+| `Q-C2-768` | PyApp 1.21.0 re-pin is a new PYDM1-B74 after PYDM1-B73 | `PLAN-PY-20` |
+| `Q-C2-772` | AndroidApp release keystore: the operator creates it outside the repo; REL-01's signed leg waits (**operator act**) | `PLAN-AN-15` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
