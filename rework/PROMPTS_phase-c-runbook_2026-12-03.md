@@ -573,6 +573,10 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-710` | PyApp `PY-GP1-WALK-01` done with its reds filed (reads a done-when) | `PYGP1-B06` |
 | `Q-C2-711` | PyApp 12 walkthrough observations triaged into rows at the next plan touch | `PYGP1-B06` |
 | `Q-C2-713` | Workspace SY1-GP-02 convergence walkthrough runs unattended (as Q-C2-454 (b)) after the PyApp sync fix; requirements amended, validation unchanged | orchestrator |
+| `Q-C2-716` | PyApp F-B06-10 stays with `PY-DM-SHELL-05` until its re-verify; a new row then if it is done (reads a validation cell) | `PLAN-PY-18` |
+| `Q-C2-717` | PyApp three walkthrough observations get no row: designed behaviour | `PLAN-PY-18` |
+| `Q-C2-718` | SharedContracts adds a desktop 'placed' toast key at its next design step; PyApp `PY-GP1-PLC-05` waits on it (a page contract amendment through SharedContracts) | `PLAN-PY-18` |
+| `Q-C2-719` | Dashboard DV-05/-07/-10 stay blocked on DV-04 (Q-C2-626) as written; the DV-06/-09/-13 asymmetry recorded (reads a requirements cell) | `WD1-B10` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 
