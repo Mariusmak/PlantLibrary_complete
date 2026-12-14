@@ -91,7 +91,8 @@ superproject commit that moves the three gitlinks and carries the register and t
 the continuation runbook's section L.
 Constraints: no suite file is edited; no test, build or stack; a row whose proposed text is unclear is written as
 the child wrote it and named in your report, never completed by you.
-Done when: the superproject tree is clean, the checks CLAUDE.md names before a commit are at zero, each moved
+Done when: the superproject shows no change of its own (a suite still listed only for line-ending-only files under
+design/ is the known state), the checks CLAUDE.md names before a commit are at zero, each moved
 suite's main is pushed, each gitlink's commit is on its suite's remote, and master is pushed (plain git push).
 Commit line: phase-c: integration after the pause - Server b21c825 (SV1-B06 done: SV-V1-SEC-01 closed on the O-4
 sign-off), PyApp cc9c4e3 (PY1-B25 done: PY-V1-SYNC-09), AndroidApp ae16e7a (AN1-B05 done: AN-V1-MEDIA-01, -02);
