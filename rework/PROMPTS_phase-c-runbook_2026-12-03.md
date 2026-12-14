@@ -701,3 +701,4 @@ None of the clients has been built or launched since the GUI rework began (2026-
 ## H. History
 
 - 2026-12-03 — written at superproject `b817447` (Opus 5.5 · high) on the operator's request "update or create a new master runbook with the current state and the plan for the next weeks including all the open questions and tasks for me"; `Q-C2-01`…`03` added to the register in the same commit; the master runbook's §0, §Q and its §L `R-5` row point here.
+- 2026-12-14 — paused by the operator since 2026-12-05 22:22 ("Pause now", orchestrator chat, session 7aea785c); three finished batches wait for integration. The state after the pause is `SNAPSHOT_phase-c-status_2026-12-14.md`, the reconciliation of the three process kits is `PROPOSAL_process-and-layout-reconciliation_2026-12-14.md`, and the steps from here are `PROMPTS_continuation-runbook_2026-12-14.md`; this file stays the runbook of record until that runbook's step `A-2`.
