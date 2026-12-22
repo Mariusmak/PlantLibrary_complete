@@ -1,0 +1,749 @@
+"""The gate: a suite's whole machine-checkable proof as one command with a binary verdict.
+
+Started from a suite's folder; reads that suite's ``scripts/gate.toml``::
+
+    python ../scripts/gate/gate.py                  the machine tier: what every batch runs
+    python ../scripts/gate/gate.py --record <KEY>   as above, and writes the batch's record
+    python ../scripts/gate/gate.py --real <name>... --locks <LOCK>...
+                                                    the machine tier and the named real-tier
+                                                    steps; --locks says which resource locks
+                                                    the caller holds
+    python ../scripts/gate/gate.py --processes <n>  another process count, to measure one
+
+Every step runs even after a red one. At most 25 lines are printed; full logs, scratch and the
+record ``record.json`` lie under the suite's ``.tmp/gate/``. Exit code 0: green. 1: red. 2: could
+not run (settings, interpreter, a missing lock or variable, a second gate in the same suite, a
+tree that changed under the run); a red step wins over one that could not run.
+
+Settings (TOML)
+---------------
+``suite``      the name printed. ``python``: the interpreter's command, resolved once and put in
+               for ``{python}``. ``cores = "performance"`` pins the gate and all it starts to the
+               performance cores of a hybrid processor.
+``[records]``  the part of a batch key before ``-B`` -> the folder of ``<KEY>_gate.json``.
+``[[step]]``   a machine-tier step; ``[[real]]`` a real-tier step, which may name ``locks`` and
+               ``needs_env`` (variables that must be set, so that a leg cannot pass by skipping).
+
+A step has a ``name`` and either a ``command`` or ``kind = "pytest"``. Both take ``env``,
+``unset_env`` and ``timeout`` (seconds, for the command or for one pytest process). ``{python}``,
+``{root}`` and ``{scratch}`` are filled in; ``{scratch}`` is a folder of the step's own, for
+pytest of the process's own.
+
+A command step is green on exit 0. With ``finding`` (a regular expression whose first group names
+one finding per output line) and ``known`` (a list file) it is green when the findings are exactly
+the listed ones: a new one is red, and so is a listed one that is gone, until its line goes.
+
+A pytest step runs each test file of ``paths`` (less ``ignore``) in a pytest process of its own,
+``processes`` at a time, the longest first. So no test sees what another file left behind, and
+the verdict does not depend on the process count or the order. ``test_timeout`` is the limit of
+one test, ``[step.timeouts]`` names tests with their own. ``alone`` names files that measure
+time: they run after the others, one at a time. ``quarantine`` is the list of known reds; ``args``
+are added to pytest's. A red is run once more alone when ``processes`` is above 1: its whole file,
+so that only the load differs. Green alone passes, and the first run's log is kept under
+``.tmp/gate/green_alone/``; the third time within 14 days the line says that the test belongs on
+the list.
+
+A list file has one line per entry, ``<id> | <group: the cause> | <owner row>``; ``#`` and blank
+lines are skipped. The quarantine needs all three fields. It is strict: a listed test that
+passes, is skipped or no longer exists is red until its line goes. A listed test proves nothing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import tomllib
+from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SETTINGS = "scripts/gate.toml"
+MAX_LINES = 25
+MAX_DETAIL = 15
+MAX_RERUNS = 10  # more reds than this are no load effect
+LOAD_DAYS = 14
+LOAD_LIMIT = 3
+GREEN, RED, NOT_RUN = "green", "red", "not run"
+EXIT = {GREEN: 0, RED: 1, NOT_RUN: 2}
+BAD = ("failed", "error", "ended")
+_RANK = {"passed": 0, "skipped": 1, "xfailed": 2, "failed": 3, "error": 4, "ended": 5}
+
+
+class CouldNotRun(Exception):
+    """The gate, or one step of it, has no verdict."""
+
+
+# ------------------------------------------------------------------------ the machine
+
+
+def performance_mask() -> int:
+    """The logical processors of the highest efficiency class; 0 when all are alike."""
+    if os.name != "nt":
+        return 0
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    size = ctypes.c_ulong(0)
+    kernel.GetLogicalProcessorInformationEx(0, None, ctypes.byref(size))
+    buffer = ctypes.create_string_buffer(size.value)
+    if not kernel.GetLogicalProcessorInformationEx(0, buffer, ctypes.byref(size)):
+        return 0
+    classes: dict[int, int] = {}
+    offset = 0
+    while offset < size.value:
+        length = int.from_bytes(buffer.raw[offset + 4 : offset + 8], "little")
+        core_class = buffer.raw[offset + 9]
+        mask = int.from_bytes(buffer.raw[offset + 32 : offset + 40], "little")
+        classes[core_class] = classes.get(core_class, 0) | mask
+        offset += length
+    return classes[max(classes)] if len(classes) > 1 else 0
+
+
+def pin(mask: int) -> None:
+    """Pin this process; everything it starts inherits the mask."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel.SetProcessAffinityMask.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+    if not kernel.SetProcessAffinityMask(kernel.GetCurrentProcess(), mask):
+        raise CouldNotRun(f"cannot pin to the performance cores (error {ctypes.get_last_error()})")
+
+
+class _ExtendedLimits(ctypes.Structure):
+    """JOBOBJECT_EXTENDED_LIMIT_INFORMATION; only ``flags`` is set."""
+
+    _fields_ = [
+        ("times", ctypes.c_int64 * 2),
+        ("flags", ctypes.c_uint32),
+        ("sizes", ctypes.c_size_t * 2),
+        ("active", ctypes.c_uint32),
+        ("affinity", ctypes.c_size_t),
+        ("classes", ctypes.c_uint32 * 2),
+        ("io", ctypes.c_uint64 * 6),
+        ("memory", ctypes.c_size_t * 4),
+    ]
+
+
+class Job:
+    """A process and all it starts, ended together: at the limit, or with the gate itself."""
+
+    def __init__(self, process: subprocess.Popen, die_with_gate: bool) -> None:
+        self.process = process
+        self.handle = None
+        if os.name != "nt":
+            return
+        self.kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.kernel.CreateJobObjectW.restype = ctypes.c_void_p
+        self.kernel.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        self.kernel.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        self.kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+        self.kernel.SetInformationJobObject.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            ctypes.c_uint32,
+        ]
+        self.handle = self.kernel.CreateJobObjectW(None, None)
+        if die_with_gate:
+            limits = _ExtendedLimits(flags=0x2000)  # KILL_ON_JOB_CLOSE
+            self.kernel.SetInformationJobObject(
+                self.handle, 9, ctypes.byref(limits), ctypes.sizeof(limits)
+            )
+        self.kernel.AssignProcessToJobObject(self.handle, int(process._handle))
+
+    def kill(self) -> None:
+        if self.handle:
+            self.kernel.TerminateJobObject(self.handle, 1)
+        else:
+            self.process.kill()
+        self.process.wait()
+
+    def close(self) -> None:
+        if self.handle:
+            self.kernel.CloseHandle(self.handle)
+            self.handle = None
+
+
+def run_logged(
+    command: Sequence[str],
+    log: Path,
+    root: Path,
+    env: Mapping[str, str],
+    limit: float,
+    die_with_gate: bool,
+) -> int | None:
+    """Exit code, output in ``log``; ``None`` when the limit ended it."""
+    with log.open("ab") as stream:
+        stream.write(f"$ {subprocess.list2cmdline(command)}\n".encode())
+        stream.flush()
+        try:
+            process = subprocess.Popen(
+                command,
+                cwd=root,
+                env=dict(env),
+                stdin=subprocess.DEVNULL,
+                stdout=stream,
+                stderr=subprocess.STDOUT,
+            )
+        except OSError as error:
+            raise CouldNotRun(f"{command[0]}: {error.strerror or error}") from error
+        job = Job(process, die_with_gate)
+        try:
+            return process.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            job.kill()
+            return None
+        finally:
+            job.close()
+
+
+def lock_suite(folder: Path) -> object:
+    """One gate per suite; the system releases the lock when this process ends."""
+    folder.mkdir(parents=True, exist_ok=True)
+    stream = (folder / "running.lock").open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        stream.close()
+        raise CouldNotRun("another gate is running in this suite") from error
+    return stream
+
+
+def git(root: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", "--no-optional-locks", *args],
+        cwd=root,
+        capture_output=True,
+        check=False,
+    )
+    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else ""
+
+
+def tree_state(root: Path) -> str:
+    """Head, status and content of the working tree: a run must not change it."""
+    parts = [
+        git(root, "rev-parse", "HEAD"),
+        git(root, "status", "--porcelain", "-uall"),
+        git(root, "diff", "HEAD"),
+    ]
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()
+
+
+# ------------------------------------------------------------------------ lists
+
+
+def read_list(path: Path, need_owner: bool) -> dict[str, str]:
+    """``id -> "<group>: <owner row>"`` of a quarantine or known-findings file."""
+    if not path.is_file():
+        raise CouldNotRun(f"{path.name} does not exist")
+    entries: dict[str, str] = {}
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [part.strip() for part in line.split(" | ")]
+        if (need_owner and len(parts) != 3) or not all(parts):
+            raise CouldNotRun(f"{path.name}:{number}: not '<id> | <group> | <owner row>'")
+        if parts[0] in entries:
+            raise CouldNotRun(f"{path.name}:{number}: listed twice")
+        entries[parts[0]] = ": ".join(parts[1:])
+    return entries
+
+
+# ------------------------------------------------------------------------ steps
+
+
+@dataclass
+class Result:
+    name: str
+    state: str = NOT_RUN
+    seconds: float = 0.0
+    note: str = ""
+    details: list[str] = field(default_factory=list)
+    log: str = ""
+    data: dict = field(default_factory=dict)
+
+
+@dataclass
+class Context:
+    root: Path
+    folder: Path
+    python: str
+    processes: int | None
+
+    def fill(self, value: str, scratch: Path) -> str:
+        for token, text in (
+            ("{python}", self.python),
+            ("{root}", str(self.root)),
+            ("{scratch}", str(scratch)),
+        ):
+            value = value.replace(token, text)
+        return value
+
+    def environment(self, step: Mapping, scratch: Path) -> dict[str, str]:
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        env.update({k: self.fill(v, scratch) for k, v in step.get("env", {}).items()})
+        for name in step.get("unset_env", []):
+            env.pop(name, None)
+        return env
+
+    def relative(self, path: Path) -> str:
+        return path.relative_to(self.root).as_posix()
+
+
+def command_step(step: Mapping, context: Context) -> Result:
+    result = Result(step["name"])
+    log = context.folder / f"{result.name}.log"
+    log.unlink(missing_ok=True)
+    result.log = context.relative(log)
+    scratch = context.folder / "s" / result.name
+    scratch.mkdir(parents=True, exist_ok=True)
+    known = read_list(context.root / step["known"], need_owner=False) if "known" in step else None
+    code = run_logged(
+        [context.fill(part, scratch) for part in step["command"]],
+        log,
+        context.root,
+        context.environment(step, scratch),
+        step.get("timeout", 1800),
+        die_with_gate=False,
+    )
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()[1:]
+    tail = [line.strip() for line in lines if line.strip()][-MAX_DETAIL:]
+    if code is None:
+        result.state = RED
+        result.details = [f"ended at the limit of {step.get('timeout', 1800)} s", *tail]
+        return result
+    if known is None:
+        result.state = GREEN if code == 0 else RED
+        result.details = [] if code == 0 else tail
+        return result
+    pattern = re.compile(step["finding"])
+    found = {m[1].strip().replace("\\", "/") for m in map(pattern.search, lines) if m}
+    new, gone = sorted(found - known.keys()), sorted(known.keys() - found)
+    result.details = [f"new: {item}" for item in new]
+    result.details += [f"gone, remove its line: {item}" for item in gone]
+    if code != 0 and not found:
+        result.details += [f"exit {code} without a finding", *tail]
+    result.state = RED if result.details else GREEN
+    result.note = f"{len(known)} known"
+    result.data = {"known": len(known), "new": new, "gone": gone}
+    return result
+
+
+@dataclass
+class FileRun:
+    """What one test file's process, or processes, reported."""
+
+    file: str
+    seconds: float = 0.0
+    nodes: dict[str, str] = field(default_factory=dict)
+    messages: dict[str, str] = field(default_factory=dict)
+    collected: set[str] = field(default_factory=set)
+
+    def add(self, node: str, outcome: str, message: str = "") -> None:
+        if node not in self.nodes or _RANK[outcome] > _RANK[self.nodes[node]]:
+            self.nodes[node] = outcome
+            if message:
+                self.messages[node] = message
+
+    def reds(self) -> list[str]:
+        return [node for node, outcome in self.nodes.items() if outcome in BAD]
+
+
+class PytestStep:
+    def __init__(self, step: Mapping, context: Context) -> None:
+        self.step = step
+        self.context = context
+        self.name = step["name"]
+        self.logs = context.folder / self.name
+        self.scratch = context.folder / "s" / self.name
+        self.processes = context.processes or step.get("processes", 1)
+        self.limit = step.get("timeout", 900)
+        self.listed: dict[str, str] = {}
+        if "quarantine" in step:
+            path = context.root / step["quarantine"]
+            self.listed = read_list(path, need_owner=True)
+        shutil.rmtree(self.logs, ignore_errors=True)
+        self.logs.mkdir(parents=True, exist_ok=True)
+        self.scratch.mkdir(parents=True, exist_ok=True)
+        self.listed_file = self._write("listed.json", self.listed)
+        self.timeouts_file = self._write("timeouts.json", step.get("timeouts", {}))
+        self.durations_file = context.folder / f"{self.name}_durations.json"
+
+    def _write(self, name: str, data: object) -> Path:
+        path = self.logs / name
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def files(self) -> list[str]:
+        root = self.context.root
+        ignored = {(root / name).resolve() for name in self.step.get("ignore", [])}
+        found: set[str] = set()
+        for name in self.step["paths"]:
+            path = root / name
+            if not path.exists():
+                raise CouldNotRun(f"{self.name}: {name} does not exist")
+            for file in [path] if path.is_file() else path.rglob("test_*.py"):
+                if not ignored & {file.resolve(), *file.resolve().parents}:
+                    found.add(self.context.relative(file))
+        try:
+            durations = json.loads(self.durations_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            durations = {}
+        size = {file: (root / file).stat().st_size for file in found}
+        # Longest first; a file with no record goes before all, the largest first.
+        return sorted(found, key=lambda f: (-durations.get(f, 1e9), -size[f], f))
+
+    def run_file(self, file: str, slug: str) -> FileRun:
+        """The file in one process; again without what ran when a test ended the process."""
+        run = FileRun(file)
+        started = time.monotonic()
+        log = self.logs / f"{slug}.log"
+        ran: set[str] = set()
+        for attempt in range(1, 100):
+            scratch = self.scratch / f"{slug}-{attempt}"
+            shutil.rmtree(scratch, ignore_errors=True)
+            (scratch / "app-data").mkdir(parents=True, exist_ok=True)
+            events = self.logs / f"{slug}-{attempt}.events"
+            env = self.context.environment(self.step, scratch)
+            env["PYTHONPATH"] = os.pathsep.join([str(HERE), *filter(None, [env.get("PYTHONPATH")])])
+            env["GATE_EVENTS"] = str(events)
+            env["GATE_LISTED"] = str(self.listed_file)
+            env["GATE_TIMEOUTS"] = str(self.timeouts_file)
+            env["GATE_TEST_TIMEOUT"] = str(self.step.get("test_timeout", 60))
+            env["GATE_SKIP"] = str(self._write(f"{slug}-{attempt}.skip", sorted(ran)))
+            command = [self.context.python, "-m", "pytest", file, "-q", "-rfE"]
+            command += ["-p", "gate_pytest", "-p", "no:cacheprovider"]
+            command += [f"--basetemp={scratch / 'bt'}"]
+            command += [self.context.fill(a, scratch) for a in self.step.get("args", [])]
+            code = run_logged(command, log, self.context.root, env, self.limit, True)
+            running, finished, before = None, False, len(ran)
+            for event in self._events(events):
+                kind = event["event"]
+                if kind == "collected":
+                    run.collected.update(event["nodes"])
+                elif kind == "collect-error":
+                    run.add(event["node"] or file, "error", event["message"])
+                elif kind == "start":
+                    running = event["node"]
+                    ran.add(running)
+                elif kind == "end":
+                    running = None
+                elif kind == "report":
+                    run.add(event["node"], event["outcome"], event["message"])
+                elif kind == "finish":
+                    finished = True
+            if finished and (code in (0, 1, 5) or (code == 2 and run.reds())):
+                if code == 1 and not run.reds():
+                    run.add(f"{file}::<pytest>", "error", "exit 1 without a red test")
+                shutil.rmtree(scratch, ignore_errors=True)
+                break
+            how = "ended at the file's limit" if code is None else f"exit {code}"
+            if running is None or code is None:
+                run.add(running or f"{file}::<pytest>", "ended", how)
+                break
+            run.add(running, "ended", self._why(log, how))
+            if len(ran) == before or not run.collected - ran:
+                break
+        run.seconds = time.monotonic() - started
+        return run
+
+    @staticmethod
+    def _events(path: Path) -> list[dict]:
+        if not path.is_file():
+            return []
+        events = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                events.append(json.loads(line))
+            except ValueError:  # the line the process was ended on
+                break
+        return events
+
+    @staticmethod
+    def _why(log: Path, how: str) -> str:
+        text = log.read_text(encoding="utf-8", errors="replace").rsplit("\n$ ", 1)[-1]
+        found = re.search(r"Timeout \((\d+:\d+:\d+)", text)
+        return f"over its time limit {found[1]}" if found else f"ended pytest, {how}"
+
+    def judge(self, runs: Sequence[FileRun]) -> tuple[dict[str, str], dict[str, int]]:
+        """``(red node -> why, counts)`` with the quarantine applied."""
+        red: dict[str, str] = {}
+        counts = dict.fromkeys(("passed", "skipped", "quarantined"), 0)
+        seen: set[str] = set()
+        for run in runs:
+            for node, outcome in run.nodes.items():
+                why = run.messages.get(node, "")
+                if node in self.listed:
+                    seen.add(node)
+                    if outcome in ("xfailed", "ended"):
+                        counts["quarantined"] += 1
+                    elif outcome == "skipped":
+                        red[node] = "listed, but skipped"
+                    else:
+                        red[node] = "listed, but passes: remove its line"
+                elif outcome in BAD:
+                    red[node] = why or outcome
+                elif outcome == "xfailed":  # the test's own mark
+                    counts["xfailed"] = counts.get("xfailed", 0) + 1
+                else:
+                    counts[outcome] += 1
+        for node in self.listed.keys() - seen:
+            red[node] = "listed, but not among the tests run: remove its line"
+        return red, counts
+
+    def run(self) -> Result:
+        result = Result(self.name, log=self.context.relative(self.logs))
+        files = self.files()
+        alone = set(self.step.get("alone", []))
+        if alone - set(files):
+            raise CouldNotRun(f"{self.name}: alone names {', '.join(alone - set(files))}")
+        files.sort(key=lambda file: file in alone)
+        slugs = {file: f"{index:03d}" for index, file in enumerate(files)}
+        with ThreadPoolExecutor(max_workers=self.processes) as pool:
+            beside = [file for file in files if file not in alone]
+            runs = list(pool.map(lambda file: self.run_file(file, slugs[file]), beside))
+        runs += [self.run_file(file, slugs[file]) for file in files if file in alone]
+        red, counts = self.judge(runs)
+        load: dict[str, str] = {}
+        by_file = {run.file: run for run in runs}
+        again = sorted({n.split("::")[0] for n in red} & by_file.keys())
+        if self.processes > 1 and again and len(red) <= MAX_RERUNS:
+            for index, file in enumerate(again):
+                by_file[file] = self.run_file(file, f"alone-{index:02d}")
+            still, counts = self.judge(list(by_file.values()))
+            load = {node: why for node, why in red.items() if node not in still}
+            red = still
+        durations = {run.file: round(run.seconds, 2) for run in runs}
+        self.durations_file.write_text(json.dumps(durations, indent=0), encoding="utf-8")
+        if self.processes > 1 and len(red) > MAX_RERUNS and not load:
+            result.details.append(f"more than {MAX_RERUNS} reds: none was run again alone")
+        result.state = RED if red else GREEN
+        parts = [f"{n} {word}" for word, n in counts.items()]
+        parts += [f"{len(red)} red"] if red else []
+        result.note = f"{', '.join(parts)}; {len(files)} files, {self.processes} processes"
+        for node in sorted(red):
+            log = slugs.get(node.split("::")[0], "")
+            result.details.append(f"{node} - {red[node]}" + (f" [{log}.log]" if log else ""))
+        for node in sorted(load):
+            times = self._log_load(node, load[node], slugs[node.split("::")[0]])
+            note = f"green alone, {times} in {LOAD_DAYS} days"
+            if times >= LOAD_LIMIT:
+                note += ": put it on the list with an owner row"
+            result.details.append(f"{note}: {node} - {load[node]}")
+        result.data = {
+            **counts,
+            "files": len(files),
+            "processes": self.processes,
+            "red": red,
+            "green_alone": load,
+        }
+        return result
+
+    def _log_load(self, node: str, why: str, slug: str) -> int:
+        """Log one red that was green alone; how often within the last ``LOAD_DAYS``.
+
+        Its pytest log is kept, since the next run clears the others.
+        """
+        path = self.context.folder / "green_alone.jsonl"
+        now = dt.datetime.now(dt.UTC)
+        with path.open("a", encoding="utf-8") as stream:
+            kept = self.context.folder / "green_alone" / f"{now:%Y%m%dT%H%M%S}-{slug}.log"
+            kept.parent.mkdir(exist_ok=True)
+            shutil.copyfile(self.logs / f"{slug}.log", kept)
+            entry = {"at": now.isoformat(), "node": node, "why": why, "log": kept.name}
+            stream.write(json.dumps(entry) + "\n")
+        since = (now - dt.timedelta(days=LOAD_DAYS)).isoformat()
+        entries = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+        return sum(e["node"] == node and e["at"] >= since for e in entries)
+
+
+def run_step(step: Mapping, context: Context) -> Result:
+    started = time.monotonic()
+    try:
+        if step.get("kind") == "pytest":
+            result = PytestStep(step, context).run()
+        else:
+            result = command_step(step, context)
+    except CouldNotRun as error:
+        result = Result(step["name"], details=[str(error)])
+    result.seconds = time.monotonic() - started
+    return result
+
+
+# ------------------------------------------------------------------------ the gate
+
+
+def load_settings(root: Path) -> dict:
+    path = root / SETTINGS
+    if not path.is_file():
+        raise CouldNotRun(f"no {SETTINGS} here: start the gate from a suite's folder")
+    try:
+        settings = tomllib.loads(path.read_text(encoding="utf-8"))
+        for step in [*settings["step"], *settings.get("real", [])]:
+            missing = {"name"} - step.keys()
+            missing |= {"paths" if step.get("kind") == "pytest" else "command"} - step.keys()
+            missing |= {"finding"} - step.keys() if "known" in step else set()
+            if missing:
+                raise CouldNotRun(f"{SETTINGS}: a step without {', '.join(sorted(missing))}")
+    except (tomllib.TOMLDecodeError, KeyError) as error:
+        raise CouldNotRun(f"{SETTINGS}: {error}") from error
+    return settings
+
+
+def resolve_python(command: Sequence[str]) -> str:
+    """The interpreter behind ``command`` itself, not a launcher's process in front of it."""
+    try:
+        done = subprocess.run(
+            [*command, "-c", "import sys; print(sys.executable)"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise CouldNotRun(f"the interpreter {' '.join(command)}: {error}") from error
+    return done.stdout.strip()
+
+
+def real_steps(settings: Mapping, names: Sequence[str], held: Sequence[str]) -> list[dict]:
+    known = {step["name"]: step for step in settings.get("real", [])}
+    chosen = []
+    for name in names:
+        if name not in known:
+            raise CouldNotRun(f"no real-tier step {name}; there are: {', '.join(known)}")
+        step = known[name]
+        locks = [lock for lock in step.get("locks", []) if lock not in held]
+        unset = [v for v in step.get("needs_env", []) if not os.environ.get(v)]
+        if locks:
+            raise CouldNotRun(f"{name} needs the lock {', '.join(locks)}")
+        if unset:
+            raise CouldNotRun(f"{name} needs {', '.join(unset)} in the environment")
+        chosen.append(step)
+    return chosen
+
+
+def record_path(root: Path, settings: Mapping, key: str) -> Path:
+    prefix = key.split("-B")[0]
+    folder = settings.get("records", {}).get(prefix)
+    if folder is None:
+        raise CouldNotRun(f"[records] in {SETTINGS} has no folder for {key}")
+    return root / folder / f"{key}_gate.json"
+
+
+def report(results: Sequence[Result], last: str) -> list[str]:
+    """At most ``MAX_LINES``: a line per step, what is wrong under it, the verdict."""
+    spare = MAX_LINES - len(results) - 1
+    lines = []
+    for result in results:
+        word = {GREEN: "PASS", RED: "FAIL", NOT_RUN: "----"}[result.state]
+        lines.append(f"{word} {result.name:<14}{result.seconds:7.1f} s  {result.note}".rstrip())
+        if not result.details or spare < 1:
+            continue
+        room = min(MAX_DETAIL, spare - 1)
+        lines += [f"    {detail[:200]}" for detail in result.details[:room]]
+        hidden = len(result.details) - room
+        tail = f" ({hidden} more in the record)" if hidden > 0 else ""
+        lines.append(f"    log: {result.log or '-'}{tail}")
+        spare -= min(room, len(result.details)) + 1
+    return [*lines, last]
+
+
+def gate(root: Path, args: argparse.Namespace) -> int:
+    settings = load_settings(root)
+    steps = [*settings["step"], *real_steps(settings, args.real, args.locks)]
+    batch_record = record_path(root, settings, args.record) if args.record else None
+    folder = root / ".tmp" / "gate"
+    lock = lock_suite(folder)
+    try:
+        shutil.rmtree(folder / "s", ignore_errors=True)
+        cores = "all"
+        if settings.get("cores") == "performance" and (mask := performance_mask()):
+            pin(mask)
+            cores = f"{mask.bit_count()} performance-core"
+        python = resolve_python(settings.get("python", [sys.executable]))
+        context = Context(root, folder, python, args.processes)
+        started = time.monotonic()
+        at = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
+        head = git(root, "rev-parse", "HEAD").strip()
+        changed = len(git(root, "status", "--porcelain", "-uall").splitlines())
+        before = tree_state(root)
+        results = [run_step(step, context) for step in steps]
+        if tree_state(root) != before:
+            results.append(Result("tree", details=["the tree changed while the gate ran"]))
+        states = {result.state for result in results}
+        verdict = next(state for state in (RED, NOT_RUN, GREEN) if state in states)
+        seconds = time.monotonic() - started
+        data = {
+            "suite": settings["suite"],
+            "key": args.record,
+            "verdict": verdict,
+            "exit": EXIT[verdict],
+            "at": at,
+            "head": head,
+            "changed_paths": changed,
+            "tier": " + ".join(["machine", *args.real]),
+            "cores": cores,
+            "python": python,
+            "seconds": round(seconds, 1),
+            "steps": [
+                {
+                    "name": r.name,
+                    "state": r.state,
+                    "seconds": round(r.seconds, 1),
+                    "note": r.note,
+                    "details": r.details,
+                    "log": r.log,
+                    **r.data,
+                }
+                for r in results
+            ],
+        }
+        text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        written = [folder / "record.json", *([batch_record] if batch_record else [])]
+        for path in written:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        last = f"GATE {verdict.upper()}  {settings['suite']}, {data['tier']} tier, "
+        last += (
+            f"{seconds:.1f} s, {cores} threads, record {written[-1].relative_to(root).as_posix()}"
+        )
+        print("\n".join(report(results, last)))
+        return EXIT[verdict]
+    finally:
+        lock.close()
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--record", metavar="KEY", help="write the batch's record")
+    parser.add_argument("--real", nargs="+", default=[], metavar="NAME")
+    parser.add_argument("--locks", nargs="+", default=[], metavar="LOCK")
+    parser.add_argument("--processes", type=int, metavar="N", help="to measure a count")
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        return gate(Path.cwd(), args)
+    except CouldNotRun as error:
+        print(f"GATE NOT RUN  {error}")
+        return EXIT[NOT_RUN]
+
+
+if __name__ == "__main__":
+    sys.exit(main())
