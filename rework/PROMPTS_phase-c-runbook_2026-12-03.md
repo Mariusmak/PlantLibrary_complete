@@ -620,6 +620,11 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-802` | PyApp: a sent create's follow-up write re-bases on its answer, next push | `PLAN-PY-21` |
 | `Q-C2-803` | PyApp: each outbox row records its garden and pushes there | `PLAN-PY-21` |
 | `Q-C2-804` | PyApp: Edit manually takes a reference by name, no new control | `PLAN-PY-21` |
+| `Q-C2-805` | Server reaps orphan `queued` photo rows left by failed uploads (routed to the Server package) | `AN1-B05` |
+| `Q-C2-806` | AndroidApp keeps an uploaded photo's local file 14 days from capture, never deletes an unconfirmed one | `AN1-B05` |
+| `Q-C2-807` | AndroidApp: the upload client's log drops signed query strings; MockWebServer as an `app` androidTest dependency (both outside the rows' file cells) | `AN1-B05` |
+| `Q-C2-808` | PyApp: a sent create's follow-up keeps its own base, only ever raised; a resolution's re-push queues behind the create (reads the row's anchor) | `PY1-B25` |
+| `Q-C2-814` | Server: `duration_history.json` restored to HEAD, the merge left to the next Server batch (deviates from the suite guide) | `SV1-B06` |
 
 **Operator answers 2026-12-03 ~20:40 UTC+1, orchestrator chat (session 7aea785c):** `Q-C2-46` — Python 3.14 is this machine's base interpreter and JDK 21 runs Gradle (guides follow); `Q-C2-107` — sessions may modify and remove containers (volumes and images still never); `Q-C2-68`/`-77` still wait on the SDK install.
 

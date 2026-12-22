@@ -384,7 +384,7 @@ Batches are not listed: their checklists are the ledger.
 
 | Step | Title | Status | Note |
 |---|---|---|---|
-| `A-1` | Integrate the three finished batches; push | todo | Server `b21c825`, PyApp `cc9c4e3`, AndroidApp `ae16e7a`; `Q-C2-805` to `-815` |
+| `A-1` | Integrate the three finished batches; push | done 2026-12-22 — superproject (this commit) | Server `b21c825`, PyApp `cc9c4e3`, AndroidApp `ae16e7a`; `Q-C2-805` to `-808` and `-814` (a) for veto; `-809`, `-810`, `-815` unused |
 | `A-2` | The operator's sitting: veto list, `Q-C2-626`, twelve decisions | todo | |
 | `A-3` | The operator's own acts | todo | each act on its own |
 | `P-1a` | The gate script; the PyApp's gate | todo | |
