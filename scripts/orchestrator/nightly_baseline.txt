@@ -1,0 +1,10 @@
+# The reds the nightly knows, each with its owner. nightly.py reads this file and never writes it.
+#
+#   <suite> <step> <test> | <group: the cause> | <owner row or queue line>
+#
+# The part before the first sign is copied from the night's reds.json. A line goes when its red is
+# newly green. A test on a suite's own quarantine list is not red to the gate and has no line here.
+
+Dashboard live [live] › e2e/live/garden-plan-nav.spec.ts › Garden plan: the destination, its header, ?plant= and Show on plan | reads before the sidebar is there | WGP1-P02
+Dashboard live [live] › e2e/live/garden-plan-paint.spec.ts › WD-GP1-PAINT-01: the zoom and drag previews on layers of their own, no selection during a drag | the step serves the dev server, the spec wants the production build | WGP1-P02
+Dashboard live [live] › e2e/live/garden-plan-place.spec.ts › Garden plan: placing and moving a plant sets its area, and a reshape never does | the second drag sends no batch, likely a stale position | WGP1-P02

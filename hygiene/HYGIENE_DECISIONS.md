@@ -431,3 +431,21 @@ Dispositions:
 Verify after: `repo-hygiene: pass with holds — 0 violations, 3 held`.
 
 Commit line: `hygiene: B3-8 - re-pinned to kit 0.3.0; superproject`
+
+## 2026-12-23 — `.tmp` enters the root allowlist: the driver's scratch
+
+### D-2026-12-23-01 — `.tmp` allowlisted
+
+Step `P-5` of `rework/PROMPTS_continuation-runbook_2026-12-14.md`. The driver (`scripts/orchestrator/`, step `P-4`) keeps
+its state, locks and logs under `.tmp/orchestrator/`; `.gitignore` names `.tmp/` since `P-4` (superproject `6c686f8`), the
+root allowlist did not. The first real nightly made the folder, and the checker then failed on it. Id: a search for
+`D-2026-12-2[23]-` over this repository, the six submodules, the branches and the worktrees found none.
+
+Dispositions:
+
+1. `.tmp` enters the root allowlist. It is never tracked and can be deleted whole while no driver and no nightly runs;
+   what the nightly compares with (`last.json`, `baseline.json`) then starts anew.
+2. The kit's `scratch` module stays off until the next re-pin, as `scripts/harness/README.md`, "Scratch per repository",
+   says.
+
+- allowlist: .tmp — the driver's git-ignored scratch, .tmp/orchestrator/ (steps P-4 and P-5)

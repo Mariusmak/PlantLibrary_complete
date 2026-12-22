@@ -19,6 +19,28 @@ line may say is the head of each `QUEUE.md`.
 | A step failed | `status` says which check. `answer <ID> "<what to do>"` goes on in its session; `ack <ID>` starts it anew; `close <ID> --at <sha>` ends it after a repair by hand |
 | Stop | `pause`, or Ctrl+C: running sessions go on, the next `run` takes them up |
 
+## The nightly
+
+`python scripts/orchestrator/drive.py nightly` (`nightly.py`) runs every suite's gate with its real tier, one suite after
+the other, at the commit each suite stands at when it begins, and says what changed since the night before. No session, no
+push; nothing outside `.tmp/` is written. It holds all four locks. While it waits or runs, the driver starts no step; it waits
+for the running steps and for held locks, four hours at most (`--wait`), then skips the night and says what it waited for.
+
+| What | Where |
+|---|---|
+| The last night, 15 lines at most | `.tmp/orchestrator/nightly/summary.md`; its first line also in `status` |
+| What was red at each step's first look | `baseline.json` beside it; what is red now and since when: `last.json` |
+| One night whole: each gate's output and record, each red with its reason, the log of each red step | `nightly/<date>_<time>/` |
+| Who owns a known red | `nightly_baseline.txt` here, kept by hand: a new red gets a line with its row, a green one loses it |
+
+Exit code 0: all ran, nothing newly red. 1: something is newly red. 2: it was skipped, or a part did not run.
+
+**The scheduled task** is the operator's to register, once, in PowerShell: `drive.py nightly --task` prints the command (02:30
+each night; change the hour there). It runs only while you are signed in, since the real-window test needs your desktop.
+Docker Desktop stays running; without it the steps on the stack are "not run" and the rest goes on. The nightly starts the
+stack's containers, restarts the API and the worker so that they run the Server's commit, and upgrades the database; it
+builds no image, touches no volume and never seeds. Not registered by any session.
+
 You need the desktop for yourself: write a line of your own into `.tmp/orchestrator/locks/DESKTOP` (or `SCREEN`, `STACK`,
 `EMULATOR`). No step that names the lock starts until you delete the file.
 
@@ -43,11 +65,9 @@ result and gate output), `questions/`, `locks/`, `limits.log`. A step's status i
   pattern, an asset, the Gallery, the client's stack mapping or a page of the client's own platform. That is a batch.
 - **The deny list** of `.claude/settings.json` is given to each session with `--settings`: a suite has no settings of its own.
 
-Not here yet: the `nightly` verb, step `P-5`.
-
 ## Its tests
 
 `python -m unittest discover -s scripts/orchestrator`: scratch repositories with bare remotes, the real gate, a stand-in
-for the `claude` executable (`claude_double.py`); no model, no network, two to three minutes. The re-pin was also replayed
+for the `claude` executable (`claude_double.py`); no model, no network, two to three minutes one after the other; the test classes can run side by side. The re-pin was also replayed
 on a clone of the AndroidApp from design `1.20.0` to `1.21.0`: every synced and generated file came out byte for byte as
 in the session's commit `ad8863b`; the pin's wording differs.

@@ -8,6 +8,7 @@ step, and checks each step without a model.
     python scripts/orchestrator/drive.py answer ID "TEXT"  the answer to a step's question
     python scripts/orchestrator/drive.py ack ID            an operator line is done; a failed step may start again
     python scripts/orchestrator/drive.py close ID --at SHA a step finished by hand: checked, marked, pushed
+    python scripts/orchestrator/drive.py nightly           every suite's gate with its real tier (nightly.py)
 
 A lane takes the first open line of its suite's ``implementation/QUEUE.md`` whose ``requires`` are
 done and whose locks are free. After the session: it ended as a success; it asked nothing; the
@@ -37,13 +38,14 @@ import threading
 import time
 import traceback
 import uuid
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from ctypes import wintypes
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.modules.setdefault("drive", sys.modules[__name__])  # nightly.py imports this module, also as a script
 import repin
 import suites
 from suites import Line, QueueError
@@ -80,6 +82,24 @@ class DriveError(Exception):
 
 def now() -> str:
     return dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def patient(act: Callable[[], Any]) -> Any:
+    """Windows refuses to read a file that is being replaced, and to replace one that is being read:
+    another process of the driver (``status``, ``nightly``) is at it for a moment."""
+    for _ in range(100):
+        with contextlib.suppress(PermissionError):
+            return act()
+        time.sleep(0.02)
+    return act()
+
+
+def read_state(cfg: Config) -> dict[str, Any]:
+    path = cfg.scratch / "state.json"
+    if not path.is_file():
+        return {"lanes": {}}
+    state: dict[str, Any] = json.loads(patient(lambda: path.read_text(encoding="utf-8")))
+    return state
 
 
 # --------------------------------------------------------------------------------------- git
@@ -261,8 +281,8 @@ class Verdict:
 class DriverLock:
     """One driver at a time. The file of a driver that died is taken over."""
 
-    def __init__(self, cfg: Config) -> None:
-        self.path = cfg.scratch / "drive.lock"
+    def __init__(self, cfg: Config, name: str = "drive.lock") -> None:
+        self.path = cfg.scratch / name
 
     def holder(self) -> dict[str, int] | None:
         try:
@@ -483,10 +503,7 @@ class Driver:
         self.wake = threading.Event()
         self.threads: dict[str, threading.Thread] = {}
         self.said: dict[str, str] = {}
-        path = cfg.scratch / "state.json"
-        self.state: dict[str, Any] = (
-            json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"lanes": {}}
-        )
+        self.state: dict[str, Any] = read_state(cfg)
 
     # ---- the scratch
 
@@ -507,7 +524,7 @@ class Driver:
             path.parent.mkdir(parents=True, exist_ok=True)
             fresh = path.with_suffix(".new")
             fresh.write_text(json.dumps(self.snapshot(), indent=2) + "\n", encoding="utf-8")
-            os.replace(fresh, path)
+            patient(lambda: os.replace(fresh, path))
 
     def log(self, text: str) -> None:
         with self.mutex:
@@ -582,7 +599,7 @@ class Driver:
             else:
                 left = None if max_steps is None else max_steps - started
                 started += self.dispatch(left, lanes, only)
-            if not self.threads:
+            if not self.threads and (paused or not nightly.runs(self.cfg)):
                 break
             self.wake.wait(self.cfg.poll_s)
             self.wake.clear()
@@ -592,6 +609,7 @@ class Driver:
 
     def recover(self) -> None:
         """Take up what a driver that stopped had running; free the locks no step holds."""
+        nightly.free_dead_locks(self.cfg)
         active = {lane["step"]["id"] for lane in self.state["lanes"].values() if lane.get("step")}
         for name, holder in self.held().items():
             path = self.cfg.scratch / "locks" / name
@@ -608,6 +626,11 @@ class Driver:
     def dispatch(self, left: int | None, lanes: Sequence[str], only: Sequence[str]) -> int:
         """Start what can start. Returns how many steps were started."""
         started = 0
+        since = nightly.runs(self.cfg)
+        self.once("nightly", f"the nightly wants to run or runs, since {since}: no step starts" if since else "")
+        if since:
+            return 0
+        nightly.free_dead_locks(self.cfg)
         view = self.view()
         for suite in view.order():
             if suite in self.threads or (lanes and suite not in lanes) or left == started:
@@ -626,7 +649,7 @@ class Driver:
                     continue
                 problems = self.lane_problems(suite)
                 self.once(suite, f"{suite} starts nothing: {'; '.join(problems)}" if problems else "")
-                if problems or not self.take(line.id, line.locks):
+                if problems or nightly.runs(self.cfg) or not self.take(line.id, line.locks):
                     continue
                 self.lane(suite)["step"] = self.new_step(line)
             self.begin(suite)
@@ -1269,6 +1292,8 @@ def cmd_message(cfg: Config, args: argparse.Namespace) -> int:
             raise DriveError(f"ack takes an open operator line or a failed step; {args.id} is neither")
     if args.verb == "close" and line.state != "todo":
         raise DriveError(f"{args.id} is {line.status}")
+    if args.verb == "close" and nightly.runs(cfg):
+        raise DriveError("the nightly runs, and closing a step runs its gate: try again after it")
     inbox = cfg.scratch / "inbox"
     inbox.mkdir(parents=True, exist_ok=True)
     item = {"verb": args.verb, "id": args.id, "text": getattr(args, "text", ""), "at": getattr(args, "at", "")}
@@ -1303,6 +1328,17 @@ def cmd_pause(cfg: Config, _: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_nightly(cfg: Config, args: argparse.Namespace) -> int:
+    if args.task:
+        print(nightly.task_command(cfg.root))
+        return 0
+    try:
+        return nightly.nightly(Driver(cfg), args.wait, names(args.suites), args.docker or ["docker"])
+    except (DriveError, QueueError) as error:
+        print(f"STOP  {error}")
+        return 2  # 1 says that something is newly red
+
+
 def cmd_status(cfg: Config, _: argparse.Namespace) -> int:
     driver = Driver(cfg)
     view = View(cfg, driver.state)
@@ -1311,6 +1347,11 @@ def cmd_status(cfg: Config, _: argparse.Namespace) -> int:
     print(f"Driver: {'runs since ' + str(runs['since']) if runs else 'does not run'}", end="")
     print(", paused" if (cfg.scratch / "pause").is_file() else "", end="")
     print("; locks: " + (", ".join(f"{name} ({by})" for name, by in held.items()) or "all free"))
+    since, summary = nightly.runs(cfg), cfg.scratch / nightly.FOLDER / "summary.md"
+    if since:
+        print(f"The nightly runs or waits, since {since}")
+    elif summary.is_file():
+        print(f"{summary.read_text(encoding='utf-8').splitlines()[0]} ({SCRATCH}/{nightly.FOLDER}/summary.md)")
     for suite in view.names:
         lines = view.queues[suite]
         counts = {state: sum(line.state == state for line in lines) for state in suites.STATES}
@@ -1375,6 +1416,8 @@ def cmd_dry_run(cfg: Config, args: argparse.Namespace) -> int:
             print("-" * 90)
         return 0
     held = driver.held()
+    if since := nightly.runs(cfg):
+        print(f"The nightly runs or waits, since {since}: no step starts before it ends")
     for name, by in held.items():
         print(f"{name} is held by {by}")
     for suite in view.order():
@@ -1437,18 +1480,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     close = verbs.add_parser("close", help="a step finished by hand: check it, mark it, push it")
     close.add_argument("id")
     close.add_argument("--at", required=True, metavar="SHA", help="the step's last commit")
+    night = verbs.add_parser("nightly", help="every suite's gate with its real tier; what is newly red")
+    night.add_argument("--wait", type=float, default=nightly.WAIT_H, metavar="HOURS", help="for the locks, then skip")
+    night.add_argument("--suites", metavar="A,B", help="only these; the others keep what they said last")
+    night.add_argument("--task", action="store_true", help="print the command that registers the scheduled task")
+    night.add_argument("--docker", type=json.loads, help=argparse.SUPPRESS)  # the tests' stand-in
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     cfg = Config(args.root.resolve(), args.claude, args.timeout, args.limit_wait, args.poll)
-    does = {"run": cmd_run, "dry-run": cmd_dry_run, "status": cmd_status, "pause": cmd_pause}
+    does = {"run": cmd_run, "dry-run": cmd_dry_run, "status": cmd_status, "pause": cmd_pause, "nightly": cmd_nightly}
     try:
         return does.get(args.verb, cmd_message)(cfg, args)
     except (DriveError, QueueError) as error:
         print(f"STOP  {error}")
         return 1
 
+
+import nightly  # noqa: E402  it takes its helpers from this module, so it comes last
 
 if __name__ == "__main__":
     sys.exit(main())
