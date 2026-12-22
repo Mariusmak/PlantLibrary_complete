@@ -32,17 +32,17 @@ skill, an agent definition, this file, `.codex/**` or `AGENTS.md`; the
 Codex freeze in all seven repositories, that every `.claude/skills/*` folder
 of this repository is a frozen row of the bridge table or a row of the
 Claude-only table below, that each suite's shared skills and agents equal
-this repository's, and the run-batch commit-proposal strings. Exits nonzero
+this repository's, and the commit rule of the run-batch copies. Exits nonzero
 on any drift; nothing runs it automatically.
 
 ## Codex bridge (frozen)
 
 | Skill | Claude source | Codex runtime path | Status |
 | --- | --- | --- | --- |
-| `plan-batch` | `../.claude/skills/plan-batch` | `../.codex/skills/plan-batch` | frozen (2026-10-13, D-2026-10-13-03) at 1.4.0; the Claude copy is 1.5.1-pl since B1-1 |
-| `run-batch` | `../.claude/skills/run-batch` | `../.codex/skills/run-batch` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy gained the §7 newline rule at B1-1 |
-| `real-stack-testing` | `../.claude/skills/real-stack-testing` | `../.codex/skills/real-stack-testing` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy's item 7 changed at B1-1 |
-| `validate-real-stack` | `../.claude/skills/validate-real-stack` | `../.codex/skills/validate-real-stack` | runtime-adapted; shared runner; frozen (2026-10-13, D-2026-10-13-03) |
+| `plan-batch` | `../.claude/skills/plan-batch` | `../.codex/skills/plan-batch` | frozen (2026-10-13, D-2026-10-13-03) at 1.4.0; the Claude copy is 2.0.0-pl since P-2 (2026-12-22) |
+| `run-batch` | `../.claude/skills/run-batch` | `../.codex/skills/run-batch` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy is 2.0.0-pl since P-2 (2026-12-22) |
+| `real-stack-testing` | `../.claude/skills/real-stack-testing` | `../.codex/skills/real-stack-testing` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy's item 7 changed at B1-1 and P-2, its handoff section went at P-2 |
+| `validate-real-stack` | `../.claude/skills/validate-real-stack` | `../.codex/skills/validate-real-stack` | runtime-adapted; shared runner; frozen (2026-10-13, D-2026-10-13-03); the Claude copy is history, not used, since P-2 (Q-C2-819 (a)) |
 | `test-driven-development` | `../.claude/skills/test-driven-development` | `../.codex/skills/test-driven-development` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy was re-based on the Conductor's OP-SK-A text at B1-1 |
 | `systematic-debugging` | `../.claude/skills/systematic-debugging` | `../.codex/skills/systematic-debugging` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy was re-based on the Conductor's OP-SK-A text at B1-1 |
 | `android-validation` | `../.claude/skills/android-validation` | `../.codex/skills/android-validation` | frozen (2026-10-13, D-2026-10-13-03) |
@@ -62,10 +62,12 @@ on any drift; nothing runs it automatically.
 | `real-stack-validator` | `../.claude/agents/real-stack-validator.md` | `../.codex/agents/real-stack-validator.toml` | `sonnet` low, maxTurns 16 / `gpt-5.6-terra` low (frozen) |
 
 The three Claude definitions are the Conductor's (`Orchestrator_System` @
-`2e7adb3`, RC-A1-04…06), adopted verbatim at B1-1. They preload
+`2e7adb3`, RC-A1-04…06), adopted at B1-1. Since step `P-2` (2026-12-22) the
+reviewer runs once, before the gate, for a product-source diff only, and the
+validator is history, not used (`Q-C2-819` (a)). They preload
 `real-stack-testing` (all three) and `plan-batch` (the auditor), so those
-skills and the agents change in one commit. The validator's foreground rule
-promises up to 3,600,000 ms; `../.claude/settings.json` sets
+skills and the agents change in one commit. A session's foreground commands
+may take up to 3,600,000 ms; `../.claude/settings.json` sets
 `BASH_MAX_TIMEOUT_MS` to match. The Conductor's `v5-section-reader` is not
 taken: it reads the Conductor's v5 proposal, and no PlantLibrary package has
 a Section-Mapped authority document (RC-A1-07).
@@ -79,7 +81,7 @@ below are not compared yet.
 
 | Skill | Suite copy | Superproject source | Status |
 | --- | --- | --- | --- |
-| shared skills and agents | each suite's `.claude/skills/` and `.claude/agents/` | `../.claude/skills/`, `../.claude/agents/` | changed here at B1-1; refreshed at B1-2 (the mirror compare is red until then) |
+| shared skills and agents | each suite's `.claude/skills/` and `.claude/agents/` | `../.claude/skills/`, `../.claude/agents/` | changed here and mirrored at P-2 (2026-12-22), one commit per repository |
 | `gui-validation` | `PlantLibrary_PyApp/.claude/skills/gui-validation` (a 38-line pointer that does not resolve) | `../.claude/skills/gui-validation` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
 | `design-adoption` | `PlantLibrary_Workspace/.claude/skills/design-adoption` | `../.claude/skills/design-adoption` | refreshed at B1-2 (Q-A1-04, Q-B7-01); the same pointer since `B5-7` (Q-G-07 (a)) |
 | `gui-validation` | `PlantLibrary_Workspace/.claude/skills/gui-validation` | `../.claude/skills/gui-validation` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
@@ -108,10 +110,10 @@ Declined at B1-3: `dependency-audit` (the Conductor's, Trail of Bits-derived, CC
 
 | Skill | Claude source | Source @ pin, licence |
 | --- | --- | --- |
-| `plan-batch` | `../.claude/skills/plan-batch` | the Conductor's 1.5.1 (`Orchestrator_System` @ `2e7adb3`) with its §7 closeout-budget item replaced by 1.4.0's cap item (RC-A1-02, Q-A1-01 (a)); original |
-| `run-batch` | `../.claude/skills/run-batch` | the Conductor's text before its one-command closeout (`e21e7f0`), plus its §7 newline rule (`ab49005`); §6 kept as PlantLibrary's (Q-A1-01 (a)); original |
-| `real-stack-testing` | `../.claude/skills/real-stack-testing` | the Conductor's, item 7 adapted (RC-A1-03); original |
-| `validate-real-stack` | `../.claude/skills/validate-real-stack` | the Conductor's, identical (RC-A1-27); original |
+| `plan-batch` | `../.claude/skills/plan-batch` | the Conductor's 1.5.1 (`Orchestrator_System` @ `2e7adb3`) until P-2; since then 2.0.0-pl, rewritten from this repository's text after PhotoViewer's 2.0.0-pv (`Q-C2-816` … `-825`); original |
+| `run-batch` | `../.claude/skills/run-batch` | the Conductor's text before its one-command closeout (`e21e7f0`) until P-2; since then 2.0.0-pl, ported from PhotoViewer's 2.0.0-pv (`Q-C2-817`, `-819`, `-820`, `-822` … `-825`); original |
+| `real-stack-testing` | `../.claude/skills/real-stack-testing` | the Conductor's, item 7 adapted (RC-A1-03, P-2); original |
+| `validate-real-stack` | `../.claude/skills/validate-real-stack` | the Conductor's (RC-A1-27), with a history line since P-2; original |
 | `test-driven-development` | `../.claude/skills/test-driven-development` | obra/superpowers `8ca22db`, edited by the Conductor (OP-SK-A) and at B1-1 (stack-neutral commands, RC-A1-08); MIT (`LICENSE`) |
 | `systematic-debugging` | `../.claude/skills/systematic-debugging` | obra/superpowers `8ca22db`, edited by the Conductor (OP-SK-A) and at B1-1 (stack-neutral commands; keeps `condition-based-waiting-example.ts` and `find-polluter.sh`, RC-A1-09); MIT (`LICENSE`) |
 | `webapp-testing` | `../.claude/skills/webapp-testing` | third-party; upstream not named in the copy (`SKILL.md` front matter: `license: Complete terms in LICENSE.txt`); Apache-2.0, `LICENSE.txt` "Copyright 2026 Anthropic, PBC."; no upstream pin in the copy; added here at `bdcb8f4` (2026-07-17) with a PlantLibrary_Dashboard section (`Q-B1-01` (a), B1-3) |
@@ -143,9 +145,8 @@ Declined at B1-3: `dependency-audit` (the Conductor's, Trail of Bits-derived, CC
   list, 14 Bash entries each with its PowerShell twin, and
   `BASH_MAX_TIMEOUT_MS` 3600000. Operator-personal allows stay in the
   untracked `settings.local.json`.
-- Every skill file is written back as bytes with its own line endings
-  (`run-batch/SKILL.md` is mixed); every parity compare normalizes CRLF to
-  LF first.
+- Every skill file is written back as bytes with its own line endings; every
+  parity compare normalizes CRLF to LF first.
 - Keep `SKILL.md` front matter trigger text aligned when a skill is added or
   renamed; a new skill gets its row here in the same commit.
 - Do not mirror `__pycache__` files; they are interpreter artifacts, not

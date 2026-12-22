@@ -10,7 +10,8 @@ Written at step `B7-1` of the master rework program
 (`rework/PROMPTS_master-rework-runbook_2026-10-13.md` §3.3) on 2026-10-13, on base `55a0a28`; its run
 evidence is `rework/EVIDENCE_harness-guards_2026-10-13.md`. Refreshed at step `B7-3` on 2026-10-13
 (`Q-B1-02` (a), RC-A2-18): the parity section re-verified after the Codex freeze (`B7-2`) and the
-suite-skill table (`B1-2`), one section per script, and the scratch section added (`Q-A2-06` (a)). Rules
+suite-skill table (`B1-2`), one section per script, and the scratch section added (`Q-A2-06` (a)). The
+parity and scratch sections changed again at step `P-2` of the continuation runbook (2026-12-22). Rules
 adapted from the Conductor's `docs/harness/README.md` (Orchestrator_System @ `2e7adb3`, read-only).
 Procedure for keeping it true: the `harness-upkeep` skill.
 
@@ -47,7 +48,7 @@ Procedure for keeping it true: the `harness-upkeep` skill.
 
 | Script | Purpose | Kind | Verified at |
 |---|---|---|---|
-| `check_harness_parity.py` | the Codex freeze, bridge coverage, the suite mirrors and the run-batch commit contract | check | `bbe6a38` |
+| `check_harness_parity.py` | the Codex freeze, bridge coverage, the suite mirrors and the run-batch commit contract | check | step `P-2`, 2026-12-22 |
 | `check_package_newlines.py` | one line-ending style per package contract file | check | `a25b62e` |
 | `check_batch_packages.py` | every package through the Conductor's parser, with the parser's provenance | check | `a25b62e` |
 | `migrate_checklist_schema.py` | one-off V3 → 15-column checklist migration; **writes** | migration (closed) | not re-verified |
@@ -70,8 +71,10 @@ Procedure for keeping it true: the `harness-upkeep` skill.
    `SUITE_EXTRA_SKILLS` row and every superproject `.claude/agents/*.md` equal the superproject's copy.
    A same-name suite folder outside that set is listed as a note, not compared; a suite-only folder
    with no superproject counterpart is neither.
-4. *Run-batch commit contract* — every `run-batch/SKILL.md` under `.claude/skills` or `.codex/skills`
-   of a present repository holds the four commit-proposal strings and neither retired string.
+4. *Run-batch commit contract* — the `.claude/skills/run-batch/SKILL.md` of every present repository
+   holds the five strings of the commit rule (the session commits by explicit path on a green gate, never
+   amends, never pushes) and none of the four retired strings of the proposed commit. The `.codex` copies
+   keep the frozen text; check 1 holds them.
 5. *Codex compare* — only with `--with-codex-compare`: the superproject's `.claude/skills` against
    `.codex/skills` (`validate-real-stack/SKILL.md` may differ) and the agent stem pairing
    `.md`↔`.toml`. Off by default since the freeze; kept for an unfreeze.
@@ -84,7 +87,7 @@ Every content compare normalizes CRLF to LF; `__pycache__/` is ignored.
 | Flag | Effect |
 |---|---|
 | (none) | checks 1–4 and 6 on the working trees, then the verdict |
-| `--self-test` | plants one defect per check in a temporary copy (suite skill, folder and agent drift, the extra-skill table, both run-batch strings, the freeze plants for `.codex/` and `AGENTS.md` including the exempt edits and CRLF↔LF flips that must not count, bridge coverage, the multi-root skip; the codex compare too when it is on), proves each, then checks the real tree |
+| `--self-test` | plants one defect per check in a temporary copy (suite skill, folder and agent drift, the extra-skill table, a required and a retired run-batch string, the freeze plants for `.codex/` and `AGENTS.md` including the exempt edits and CRLF↔LF flips that must not count, bridge coverage, the multi-root skip; the codex compare too when it is on), proves each, then checks the real tree |
 | `--with-codex-compare` / `--no-with-codex-compare` | check 5 on or off; default off |
 | `--print-freeze-table REPO=COMMIT` | prints the freeze pins of one repository (`.` or a suite folder) from `git show COMMIT:<path>`; the only mode that calls git; its output goes into the pin tables, never edited by hand |
 
@@ -99,13 +102,15 @@ coverage state, listed folders), `harness parity: FAIL: …` per diagnostic, the
 
 **Register and lane.** RC-A2-08, RC-A1-21, RC-A1-18…20 (the freeze), RC-A1-22 (`SUITE_EXTRA_SKILLS`);
 `Q-A2-04` (a), `Q-G-09` (a), `Q-A3-01` (a). Lane `B7` (`B7-1` wrote it, `B7-2` added the freeze and the
-bridge coverage); `B1-2` filled `SUITE_EXTRA_SKILLS`.
+bridge coverage); `B1-2` filled `SUITE_EXTRA_SKILLS`. Continuation runbook `P-2` moved check 4 from the
+proposed commit to the session's own (`Q-C2-817` (a)); the shared set stays five skills: `validate-real-stack`
+is history but mirrored, so that older rows and prompts resolve.
 
 **Open debts.** None recorded. The unfreeze recipe is in the script's docstring and in
 `.agents/README.md`.
 
 **Owner.** Lane `B7` of the master rework; after the program, whoever changes a mirrored skill, an agent
-or the bridge README (the `harness-upkeep` skill). Verified at `bbe6a38` (re-read at `B7-3`).
+or the bridge README (the `harness-upkeep` skill). Verified at the commit of step `P-2` (2026-12-22).
 
 ## `check_package_newlines.py`
 
@@ -178,17 +183,17 @@ the checklist it is given; refuses an already-migrated one. Not a check.
 ## Scratch per repository
 
 Each suite's rule is its `CLAUDE.md` "Scratch policy"; this table restates it for orientation only, and
-the suite text wins. The superproject's scripts write no scratch.
+the suite text wins. In every suite the gate's logs are under `.tmp/gate/`. The superproject's scripts write no scratch.
 
 | Repository | Scratch layout (as its `CLAUDE.md` states it) | Reclaim script | Gate procedure | Kit `scratch` module |
 |---|---|---|---|---|
 | superproject | none: no `.tmp/` ignore, no scratch paragraph, no scratch user | none | none | off; stays off until a step here needs scratch (`Q-A2-06` (a)) |
-| PlantLibrary_PyApp | `.tmp/` only, gitignored; closeout ledgers and chunk artifacts in `.tmp/chunks/<run-id>/`; test basetemps `.tmp/p/<slug>`; per closeout generation `.tmp/p/<run-id>/` (`scope.json`, `ledger.jsonl`, `classification.json`) and `.tmp/chunks/<run-id>/chunk-manifest.json` | `scripts/harness/reclaim_scratch.py`, the `7ad02b1` port: report and `--reclaim`; no sweep, no lock (a re-port waits, `Q-A2-01` (a)) | Procedure: the `scratch-gate` skill (`.claude/skills/scratch-gate/`, Claude-only) | decided on, `D-2026-10-13-04` (`e17d7ba`); the pin stays kit `0.2.1`, `Modules none` until `B3-8`'s `0.3.0` re-pin runs the installer with it |
-| PlantLibrary_Server | `.tmp/` only, gitignored; `.tmp/chunks/<run-id>/`; test basetemps `.tmp/p/<slug>` | none until its harness port (onboarding step 7, `Q-A2-01` (a)) | Procedure: the `scratch-gate` skill (Claude-only); it stops at its step 0 while the script is absent | decided on, `D-2026-10-13-04` (`d6a6497`); enabled at `B3-8` |
-| PlantLibrary_SharedContracts | `.tmp/` only, gitignored; `.tmp/chunks/<run-id>/`; test basetemps `.tmp/p/<slug>` | none | none | decided on, `D-2026-10-13-04` (`72e5a38`); enabled at `B3-8` |
-| PlantLibrary_Dashboard | `.tmp/` only, gitignored; a `.tmp/chunks/<run-id>/` closeout line for a harness the suite does not have (F-A2-18) | none | none | decided on, `D-2026-10-13-04` (`604d1d0`); enabled at `B3-8` |
-| PlantLibrary_AndroidApp | as Dashboard (F-A2-18) | none | none | decided on, `D-2026-10-13-04` (`2353b6c`); enabled at `B3-8` |
-| PlantLibrary_Workspace | as Dashboard (F-A2-18) | none | none | decided on, `D-2026-10-13-04` (`41fd24c`); enabled at `B3-8` |
+| PlantLibrary_PyApp | `.tmp/` only, gitignored; a session's runs `.tmp/p/<slug>` | `scripts/harness/reclaim_scratch.py`, the `7ad02b1` port: report and `--reclaim`; no sweep, no lock | Procedure: the `scratch-gate` skill (`.claude/skills/scratch-gate/`, Claude-only) | on |
+| PlantLibrary_Server | `.tmp/` only, gitignored; a session's runs `.tmp/p/<slug>` | `scripts/harness/reclaim_scratch.py` | Procedure: the `scratch-gate` skill (Claude-only) | on |
+| PlantLibrary_SharedContracts | `.tmp/` only, gitignored; a session's runs `.tmp/p/<slug>` | none | none | on |
+| PlantLibrary_Dashboard | `.tmp/` only, gitignored; a session's runs `.tmp/<slug>` | none | none | on |
+| PlantLibrary_AndroidApp | `.tmp/` only, gitignored; a session's runs `.tmp/<slug>` | none | none | on |
+| PlantLibrary_Workspace | `.tmp/` only, gitignored | none | none | on |
 
 Everywhere: nothing runs elevated, and no scratch or output path points outside the repository. The
 kit's module, once on, checks only that the scratch root is ignored by git and that no retired scratch
@@ -203,7 +208,7 @@ name is recreated; the interior of `.tmp/` is the suite's.
 | `.agents/README.md` | `check_harness_parity.py` (bridge coverage), then the hygiene checker |
 | a mirror of a PlantLibrary-only skill added to a suite (RC-A1-22) | add the skill to that suite's `SUITE_EXTRA_SKILLS` row in the same commit, then `check_harness_parity.py` |
 | anything under `.codex/**`, or `AGENTS.md` outside its installer-owned blocks | nothing may change there (the freeze); `check_harness_parity.py` reports it; restore from the freeze commit |
-| any `run-batch/SKILL.md` copy | `check_harness_parity.py` (the commit-contract strings) |
+| the `run-batch/SKILL.md` | `check_harness_parity.py` (the commit-contract strings; changed wording changes `RUN_BATCH_REQUIRED` in the same commit) |
 | a suite's `scripts/harness/reclaim_scratch.py` added or re-ported | that suite's `scratch-gate/SKILL.md` updated in the same commit (its flags, sweep and lock), then `check_harness_parity.py` and the suite's hygiene checker |
 | any package contract file (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`, `TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`) | `check_package_newlines.py`, then `check_batch_packages.py` |
 | a package's batch order, goals, `**Model:**`, primary rows, `**Requires:**` or checklist rows | `check_batch_packages.py` twice: with the default parser and with `--parser-src` at instance 2's `src` |

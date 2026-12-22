@@ -38,9 +38,11 @@ AUDIT_skills-and-agents §7.6 items 1-5, §7.7 items 1-5, 8). Six checks:
    ``SUITE_EXTRA_SKILLS``) and every superproject ``.claude/agents/*.md`` must
    equal the superproject's copy. A suite skill folder of the same name that is
    not in that set is listed, not compared (RC-A1-22 moves it in at B1).
-4. Run-batch commit contract: every ``run-batch/SKILL.md`` copy under any
-   ``.claude/skills`` or ``.codex/skills`` of a present repository holds the
-   four commit-proposal strings and neither retired string.
+4. Run-batch commit contract: the ``.claude/skills/run-batch/SKILL.md`` of
+   every present repository holds the strings of the commit rule (the session
+   commits by explicit path on a green gate, never amends, never pushes;
+   Q-C2-817 (a), P-2) and no string of the proposed commit it replaced. The
+   ``.codex`` copies keep the frozen text; check 1 holds them.
 5. Codex compare (``--with-codex-compare``, off by default since the freeze):
    the superproject's ``.claude/skills`` against ``.codex/skills`` file by
    file, ``validate-real-stack/SKILL.md`` allowed to differ, and the agent stem
@@ -103,12 +105,15 @@ SUITE_EXTRA_SKILLS: dict[str, tuple[str, ...]] = {
     "PlantLibrary_Workspace": ("design-adoption", "gui-validation", "sync-contracts", "ui-ux-pro-max", "verify-stack", "webapp-testing"),
 }
 RUN_BATCH_REQUIRED = (
-    "Propose the commit — never mutate Git",
-    "Do not run `git add`, `git commit`, `git push`, `git reset`",
-    "Commit: proposed for orchestrator",
-    "CONDUCTOR_BATCH_COMMIT_PROPOSAL: <canonical-json>",
+    "**Commit — yourself, on a green gate.**",
+    "Stage by explicit path, never `git add -A`",
+    "Never amend, never push",
+    "No green gate, no commit.",
+    "python ../scripts/gate/gate.py --record <BATCH-KEY>",
 )
 RUN_BATCH_FORBIDDEN = (
+    "Commit: proposed for orchestrator",
+    "CONDUCTOR_BATCH_COMMIT_PROPOSAL",
     "Commit: skipped: sandbox-protected Git metadata",
     "Commit command:",
 )
@@ -686,21 +691,20 @@ def compare_suite(
 
 
 def check_run_batch_contract(repository: Path, label: str) -> list[str]:
-    """The commit-proposal strings in every run-batch copy of one repository (RC-A1-21)."""
+    """The commit-rule strings in the live run-batch copy of one repository (RC-A1-21; P-2)."""
 
     diagnostics: list[str] = []
-    for harness in (".claude", ".codex"):
-        path = repository / harness / "skills" / "run-batch" / "SKILL.md"
-        if not path.is_file():
-            continue
-        text = _lf(path.read_bytes()).decode("utf-8", "replace")
-        where = f"{label}{harness}/skills/run-batch/SKILL.md"
-        for needle in RUN_BATCH_REQUIRED:
-            if needle not in text:
-                diagnostics.append(f"run-batch commit contract: {where} lacks {needle!r}")
-        for needle in RUN_BATCH_FORBIDDEN:
-            if needle in text:
-                diagnostics.append(f"run-batch commit contract: {where} carries retired {needle!r}")
+    path = repository / ".claude" / "skills" / "run-batch" / "SKILL.md"
+    if not path.is_file():
+        return diagnostics
+    text = _lf(path.read_bytes()).decode("utf-8", "replace")
+    where = f"{label}.claude/skills/run-batch/SKILL.md"
+    for needle in RUN_BATCH_REQUIRED:
+        if needle not in text:
+            diagnostics.append(f"run-batch commit contract: {where} lacks {needle!r}")
+    for needle in RUN_BATCH_FORBIDDEN:
+        if needle in text:
+            diagnostics.append(f"run-batch commit contract: {where} carries retired {needle!r}")
     return diagnostics
 
 
@@ -874,11 +878,11 @@ def run_self_test(source_root: Path, with_codex_compare: bool) -> int:
               f"{suite}: missing shared skill folder systematic-debugging",
               extras={suite: ("systematic-debugging",)})
         plant("run-batch required string", skills / "run-batch" / "SKILL.md",
-              lambda p: p.write_bytes(p.read_bytes().replace(b"Commit: proposed for orchestrator", b"Commit: x")),
-              f"{suite}/.claude/skills/run-batch/SKILL.md lacks 'Commit: proposed for orchestrator'")
-        plant("run-batch retired string", copy / ".codex" / "skills" / "run-batch" / "SKILL.md",
-              lambda p: p.write_bytes(p.read_bytes() + b"\nCommit command:\n"),
-              ".codex/skills/run-batch/SKILL.md carries retired 'Commit command:'")
+              lambda p: p.write_bytes(p.read_bytes().replace(b"No green gate, no commit.", b"x")),
+              f"{suite}/.claude/skills/run-batch/SKILL.md lacks 'No green gate, no commit.'")
+        plant("run-batch retired string", skills / "run-batch" / "SKILL.md",
+              lambda p: p.write_bytes(p.read_bytes() + b"\nCommit: proposed for orchestrator\n"),
+              f"{suite}/.claude/skills/run-batch/SKILL.md carries retired 'Commit: proposed for orchestrator'")
 
         # The Codex freeze: one frozen suite's .codex, the superproject's AGENTS.md.
         if FROZEN_AT.get(SUPERPROJECT) and frozen_suites:
@@ -894,7 +898,7 @@ def run_self_test(source_root: Path, with_codex_compare: bool) -> int:
                   lambda p: (p / "EXTRA.md").write_bytes(b"one-sided\n"),
                   f"{fsuite}/.codex/skills/run-batch/EXTRA.md: added since the freeze")
             plant("freeze: Kit folder exempt", fcodex / "skills",
-                  lambda p: ((p / "design-gate").mkdir(), (p / "design-gate" / "SKILL.md").write_bytes(b"kit\n")),
+                  lambda p: ((p / "design-gate").mkdir(exist_ok=True), (p / "design-gate" / "SKILL.md").write_bytes(b"kit\n")),
                   "a Kit-installed .codex/skills/design-gate/SKILL.md", silent=True)
             plant("freeze: settings.local.json exempt", fcodex,
                   lambda p: (p / "settings.local.json").write_bytes(b"{}\n"),

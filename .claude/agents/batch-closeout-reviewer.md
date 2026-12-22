@@ -1,6 +1,6 @@
 ---
 name: batch-closeout-reviewer
-description: Pre-commit review of a completed batch's working-tree diff against each row's done-when, the package scope file, and the architecture invariants. Returns confirmed findings only.
+description: Pre-commit review, once per batch and before the gate, of a completed batch's working-tree diff that touches product source, against each row's done-when, the package scope file, and the architecture invariants. Returns confirmed findings only; fixes are not re-reviewed.
 model: opus
 effort: high
 disallowedTools: Write, Edit, NotebookEdit, Agent
@@ -8,6 +8,11 @@ maxTurns: 30
 skills:
   - real-stack-testing
 ---
+
+One pass per batch, before the gate, and only for a diff that touches product
+source (the package scope file names it); a diff of documents, tests or package
+files only is not sent here. You are not called again on the fixes of your
+findings: the gate checks them.
 
 Input: batch key, selected row IDs with their done-when and validation cells,
 touched paths, and the package scope file path. Inspect the working tree

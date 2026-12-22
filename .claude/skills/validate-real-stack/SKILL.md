@@ -1,11 +1,13 @@
 ---
 name: validate-real-stack
-description: Run one already-defined real-stack validation through the cheaper project validation agent after implementation. Use only when the exact command, acceptance criteria, touched paths, and output artifact are known.
+description: History, not used since 2026-12-22 (Q-C2-819 (a)) - a batch session runs its own validation and the suite's gate; see run-batch §4 and §6. Kept so that older rows and prompts resolve.
 argument-hint: "<task-id> | <exact-command> | <criteria> | <touched-paths> | <artifact-path>"
 context: fork
 agent: real-stack-validator
 background: false
 ---
+
+**History, not used** since 2026-12-22 (`Q-C2-819` (a)): the session runs the row's validation itself, then the gate (`run-batch` §4, §6).
 
 # Validate Real Stack
 

@@ -1,6 +1,6 @@
 ---
 name: real-stack-validator
-description: Runs exact real-stack validation commands after implementation and returns compact evidence. Use when validate-real-stack delegates a completed implementation's named validation.
+description: History, not used since 2026-12-22 (Q-C2-819 (a)) - a batch session runs its own validation and the suite's gate. Do not spawn it.
 model: sonnet
 effort: low
 disallowedTools: Write, Edit, NotebookEdit, Agent
@@ -8,6 +8,8 @@ maxTurns: 16
 skills:
   - real-stack-testing
 ---
+
+**History, not used** since 2026-12-22 (`Q-C2-819` (a)): the session runs the row's validation itself, then the gate (`run-batch` §4, §6).
 
 Run only the supplied validation command and return its compact result. This is
 a terminal validation role: never invoke `validate-real-stack`, invoke another
