@@ -45,7 +45,7 @@ The snapshot has the detail. In six lines:
    where its block says so.
 5. **Stage `P` needs a drained tree**: no batch in flight in a suite while a `P` step writes there. The pause gives
    that today; stage `C` starts only when section L says so.
-6. **Models.** Opus 5.5 at high for every step, at xhigh for `P-2` (the text every later session obeys) and `P-4`
+6. **Models.** Opus 5.6 at high for every step, at xhigh for `P-2` (the text every later session obeys) and `P-4`
    (the script that pushes). After decision 8 is recorded, a batch runs on the model its queue line names.
 
 ## 3. The plan at a glance
@@ -148,7 +148,7 @@ Runs only for the decisions taken at `A-2`. The proposal is the specification: i
 driver, 7 for the texts, 4 for the layout. The order below must not be changed: the texts name the gate, and the
 driver rests on the texts.
 
-**`P-1a` — the gate script, and the PyApp's gate as the canary** · Opus 5.5 · high · cwd the superproject · writes
+**`P-1a` — the gate script, and the PyApp's gate as the canary** · Opus 5.6 · high · cwd the superproject · writes
 `scripts/gate/` here and the PyApp's gate settings, quarantine list and test settings · precondition `A-2` with
 decisions 5 and 6 taken
 
@@ -176,7 +176,7 @@ Commit lines: "process: P-1a - gate settings, quarantine list, parallel run" in 
 script; PyApp <sha>" in the superproject. Do not push.
 ```
 
-**`P-1b` … `P-1f` — the other suites' gates** · Opus 5.5 · high · cwd each suite · five sessions side by side ·
+**`P-1b` … `P-1f` — the other suites' gates** · Opus 5.6 · high · cwd each suite · five sessions side by side ·
 precondition `P-1a`
 
 ```text
@@ -199,7 +199,7 @@ Commit line: process: P-1 - gate settings for <suite>. Do not push.
 five gitlinks and flips `P-1b` to `P-1f` is the last act of whichever session ends last, or yours with one sentence
 to any session.
 
-**`P-2` — the process text** · Opus 5.5 · xhigh · cwd the superproject · writes the skills, agents, `CLAUDE.md` and
+**`P-2` — the process text** · Opus 5.6 · xhigh · cwd the superproject · writes the skills, agents, `CLAUDE.md` and
 `SCOPE.md` files of seven repositories · precondition every `P-1` done; decisions 2, 4, 7, 8, 9 as taken
 
 ```text
@@ -229,7 +229,7 @@ Commit lines: "process: P-2 - process text" in each suite; "process: P-2 - proce
 *Note:* read the new superproject `CLAUDE.md` session rules and one `SCOPE.md` page yourself before anything is
 pushed. They are what every later session obeys.
 
-**`P-3a` — the layout script and the canary package** · Opus 5.5 · high · cwd the superproject · writes
+**`P-3a` — the layout script and the canary package** · Opus 5.6 · high · cwd the superproject · writes
 `scripts/layout/` here and PyApp `implementation/Design_Migration_V1` · precondition `P-2`; decision 9 taken
 
 ```text
@@ -250,7 +250,7 @@ Commit lines: "process: P-3a - layout P1, Design_Migration_V1" in the PyApp; "pr
 <sha>" in the superproject. Do not push.
 ```
 
-**`P-3b` — the other packages** · Opus 5.5 · high · one session per suite, side by side · precondition `P-3a`
+**`P-3b` — the other packages** · Opus 5.6 · high · one session per suite, side by side · precondition `P-3a`
 
 ```text
 PlantLibrary_<Suite> - package layout, STATE.md to a page (continuation runbook P-3b,
@@ -263,7 +263,7 @@ Done when: the checker says equal for each package and each page is 200 lines or
 Commit line: process: P-3b - layout P1, <package>. Do not push.
 ```
 
-**`P-4` — the driver** · Opus 5.5 · xhigh · cwd the superproject · writes `scripts/orchestrator/` here and each
+**`P-4` — the driver** · Opus 5.6 · xhigh · cwd the superproject · writes `scripts/orchestrator/` here and each
 suite's `implementation/QUEUE.md` · precondition `P-2`; decisions 2, 3, 6 taken
 
 ```text
@@ -291,7 +291,7 @@ superproject. Push after the operator has read the dry form's output.
 *Note:* then start the driver for one step at a time, three times, and watch: the first step of the PyApp lane, one
 step that takes `STACK`, one re-pin without a session. Tell the session that wrote the driver what you saw.
 
-**`P-5` — the nightly** · Opus 5.5 · high · cwd the superproject · precondition `P-4`; decision 11 taken
+**`P-5` — the nightly** · Opus 5.6 · high · cwd the superproject · precondition `P-4`; decision 11 taken
 
 ```text
 PlantLibrary - the nightly run (continuation runbook P-5, rework/PROMPTS_continuation-runbook_2026-12-14.md).
@@ -305,7 +305,7 @@ Done when: one nightly has run to its end and its summary and baseline exist.
 Commit line: process: P-5 - the nightly. Push.
 ```
 
-**`P-6` — the canary and its measurement** · the driver, then Opus 5.5 · high · cwd the superproject · precondition
+**`P-6` — the canary and its measurement** · the driver, then Opus 5.6 · high · cwd the superproject · precondition
 `P-4`
 
 Run the first five PyApp steps of the queue under the driver, then five across the other suites. Then:
@@ -406,3 +406,6 @@ Batches are not listed: their checklists are the ledger.
 - 2026-12-14 — written at superproject `9553d37` on the operator's request to see what was done, what works, what is
   open and how to continue, and to reconcile the three process kits; the snapshot and the proposal were written in
   the same session. Nothing of stage `P` is in force.
+- 2026-12-22 — rule 6 and the model lines of the stage `P` steps moved from Opus 5.5 to Opus 5.6 on the operator's word
+  ("change the stage P steps to Opus 5.6 and push", 17:16 UTC, operator session 176d7c58; beside `Q-C2-823`). `A-1` and
+  `A-2` keep the model they were written with.
