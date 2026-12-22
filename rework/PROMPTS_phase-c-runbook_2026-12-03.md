@@ -190,6 +190,8 @@ Each is already built or planned as shown; a veto takes the row's option (b) and
 
 **Confirmed by the operator 2026-12-04 15:34–15:43 UTC, operator guide session 8d2df0cc: every row below through `Q-C2-449`, and `Q-B9-36`…`Q-B9-40` (listed at the end of the table), stands — no veto (206 rows; the register carries each answer). Rows added after `Q-B9-40` are listed for veto anew.**
 
+**Confirmed by the operator 2026-12-22 16:28–16:30 UTC, continuation runbook `A-2`, operator session 176d7c58: "all 72 confirmed, no veto" and "Q-C2-733 confirmed as recommended, all six suite sets confirmed, no veto" — every row below that was listed for veto, through `Q-C2-814`, stands (164 rows; the register carries each answer). Nothing is left for veto.**
+
 Each row is in the register at its id with its full options; a veto takes the row's option (b) and a session re-plans it.
 
 | ID | What (a) does | Raised by |
@@ -543,7 +545,7 @@ Each row is in the register at its id with its full options; a veto takes the ro
 | `Q-C2-623` | **Amends a validation cell:** PyApp CANVAS-04 amended in place to the motion route (Q-C2-610 a) | `PLAN-PY-15` |
 | `Q-C2-624` | PyApp re-pin to 1.19.0 is a new row PY-DM-TOK-08 (PYDM1-B69) after PYDM1-B68 | `PLAN-PY-15` |
 | `Q-C2-625` | PyApp canvas settles after `motion.duration.fast` (120 ms) | `PLAN-PY-15` |
-| `Q-C2-626` | **OPEN for the operator:** Dashboard DV-04/-11 base-only console warnings; (a) would narrow the validation cells; rows stay blocked | `WD1-B10` |
+| `Q-C2-626` | **Answered by the operator 2026-12-22:** (a) — Dashboard DV-04/-11: a console error only the old version logs, shown gone today, is recorded and no longer holds the rows; DV-11 still owes its placeholder table; a Dashboard plan act writes it into the package, then DV-05/-07/-10 re-run | `WD1-B10` |
 | `Q-C2-627` | **Reads a done-when:** Dashboard DV-09 legends checked against the page contracts | `WD1-B10` |
 | `Q-C2-628` | **Reads a done-when:** Dashboard DV-10 toast: C-12 governs; stripe deviates, row blocked | `WD1-B10` |
 | `Q-C2-629` | Dashboard migration base served by git archive into .tmp | `WD1-B10` |
@@ -654,6 +656,23 @@ Each row is in the register at its id with its full options; a veto takes the ro
 6. Watchdog. A check every 30 minutes that everything still works and nothing hangs (§6).
 
 Reading: for this program the superproject `CLAUDE.md` rule 2 (one test slot) is replaced by the resource locks `STACK`, `EMULATOR`, `DESKTOP`, `SCREEN` (one holder each); §2 rule 6 (paste routes) is carried out by the orchestrator, which launches each step's block itself.
+
+**The twelve process decisions, answered by the operator 2026-12-22 16:34–16:36 UTC, continuation runbook `A-2`, operator session 176d7c58** (`PROPOSAL_process-and-layout-reconciliation_2026-12-14.md` § 9; words and options in the register). All twelve resolve to (a), `Q-C2-823` with other models. No rule text changes before `P-2`.
+
+| ID | Decision | What was taken |
+|---|---|---|
+| `Q-C2-816` | 1 | Stage `P` runs before the next product batch |
+| `Q-C2-817` | 2 | A session commits on a green gate; the driver pushes the suite, moves the gitlink and pushes the superproject |
+| `Q-C2-818` | 3 | The driver script replaces the orchestrator session; unattended sessions run in `auto` |
+| `Q-C2-819` | 4 | `validate-real-stack`, `real-stack-validator`, the closeout in generations and chunks, and hand-written evidence for machine-checked rows are removed |
+| `Q-C2-820` | 5 | A strict quarantine list for known reds; one re-run alone for a red under load |
+| `Q-C2-821` | 6 | Tests in parallel processes; the four locks are files the driver holds |
+| `Q-C2-822` | 7 | A session takes in-scope questions itself, noted in the journal; the named kinds stop for the operator |
+| `Q-C2-823` | 8 | A batch runs on the model its rows name, **with Opus 5.6 and Sonnet 5.6 instead of 5.5** |
+| `Q-C2-824` | 9 | The new package layout |
+| `Q-C2-825` | 10 | One design step per stage boundary; version-only re-pins by script |
+| `Q-C2-826` | 11 | The nightly, once the gates exist |
+| `Q-C2-827` | 12 | Tiers by seconds, worktrees, the owed-proof script and a Conductor bind stay out |
 
 ### Q.3 Later, not now
 
