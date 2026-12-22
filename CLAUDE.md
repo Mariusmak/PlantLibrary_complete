@@ -42,7 +42,7 @@ file binds every session started here and in a suite; each suite `CLAUDE.md` add
 | `PlantLibrary_Server/`, `PlantLibrary_SharedContracts/` | The API server (Docker is its authoritative local runtime); the contract bundle every suite pins (OpenAPI export, schemas, sync and page contracts, design tokens, generated clients) |
 | `PlantLibrary_PyApp/`, `PlantLibrary_AndroidApp/`, `PlantLibrary_Dashboard/` | The clients: desktop (PySide6, SQLite, offline-first), Android (Kotlin, Compose), web (React, TypeScript, Vite) |
 | `.claude/`, `.agents/README.md` | Skills and agents, mirrored byte for byte into the suites; their origins and what is frozen |
-| `scripts/gate/`, `scripts/harness/`, `scripts/hygiene/` | The gate (each suite's steps: its own `scripts/gate.toml`); the static guards (`README.md` names the check for each edit); the installed hygiene checker |
+| `scripts/gate/`, `scripts/harness/`, `scripts/layout/`, `scripts/hygiene/` | The gate (each suite's steps: its own `scripts/gate.toml`); the static guards (`README.md` names the check for each edit); the move of a `STATE.md` to the page layout, its checker, `views/DECISIONS.md` made anew; the installed hygiene checker |
 | `rework/`, `reviews/`, `handovers/`, `repo-hygiene/`, `onboarding/`, `hygiene/` | Declared deliverable roots: the open program, audits, handovers, two finished tracks; the hygiene pin and decision record |
 | `archive/` | Retired material (`D-2026-10-14-01`), mapped in its `README.md`; never a requirements source |
 
