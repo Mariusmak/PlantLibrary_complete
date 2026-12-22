@@ -183,11 +183,12 @@ the checklist it is given; refuses an already-migrated one. Not a check.
 ## Scratch per repository
 
 Each suite's rule is its `CLAUDE.md` "Scratch policy"; this table restates it for orientation only, and
-the suite text wins. In every suite the gate's logs are under `.tmp/gate/`. The superproject's scripts write no scratch.
+the suite text wins. In every suite the gate's logs are under `.tmp/gate/`. The superproject's one scratch
+user is the driver (`scripts/orchestrator/`, under `.tmp/orchestrator/`).
 
 | Repository | Scratch layout (as its `CLAUDE.md` states it) | Reclaim script | Gate procedure | Kit `scratch` module |
 |---|---|---|---|---|
-| superproject | none: no `.tmp/` ignore, no scratch paragraph, no scratch user | none | none | off; stays off until a step here needs scratch (`Q-A2-06` (a)) |
+| superproject | `.tmp/` only, gitignored since step `P-4`; no scratch paragraph; the driver's `.tmp/orchestrator/` | none | none | off; due since step `P-4` uses scratch (`Q-A2-06` (a)): switched on by the kit's installer at the next re-pin |
 | PlantLibrary_PyApp | `.tmp/` only, gitignored; a session's runs `.tmp/p/<slug>` | `scripts/harness/reclaim_scratch.py`, the `7ad02b1` port: report and `--reclaim`; no sweep, no lock | Procedure: the `scratch-gate` skill (`.claude/skills/scratch-gate/`, Claude-only) | on |
 | PlantLibrary_Server | `.tmp/` only, gitignored; a session's runs `.tmp/p/<slug>` | `scripts/harness/reclaim_scratch.py` | Procedure: the `scratch-gate` skill (Claude-only) | on |
 | PlantLibrary_SharedContracts | `.tmp/` only, gitignored; a session's runs `.tmp/p/<slug>` | none | none | on |

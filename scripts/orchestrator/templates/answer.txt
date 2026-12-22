@@ -1,0 +1,5 @@
+The operator's answer to your question ($id):
+
+$answer
+
+Record it as a decision file, as the superproject's CLAUDE.md says, and go on with the step.

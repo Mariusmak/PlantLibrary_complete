@@ -1,0 +1,5 @@
+Unattended: the driver (scripts/orchestrator/drive.py in the superproject) started this session in $suite for the queue line $id. It holds these locks for you: $locks. Nobody reads along.
+
+- Commit your own work by explicit path. Never push: the driver does, after its own checks and gate.
+- A row of the batch that you leave other than done, for a wait nothing in this session can end, is named in a decision file of this step with what it waits for. The driver accepts no other open row, and it counts partial work as a failure.
+- A question only the operator can answer goes to .tmp/orchestrator/question.md in this suite: the first line is the question in one sentence; the second begins with "Options:", the recommended one first; then what the operator needs to know. Then stop.
