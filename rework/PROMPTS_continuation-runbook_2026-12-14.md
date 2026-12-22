@@ -388,11 +388,11 @@ Batches are not listed: their checklists are the ledger.
 | `A-2` | The operator's sitting: veto list, `Q-C2-626`, twelve decisions | done 2026-12-22 — superproject (this commit) | 164 rows confirmed, no veto; `Q-C2-626` (a). All twelve decisions taken as recommended (`Q-C2-816` to `-827`), decision 8 (`Q-C2-823`) with Opus 5.6 and Sonnet 5.6 instead of 5.5; so no `P` step is skipped |
 | `A-3` | The operator's own acts | todo | each act on its own |
 | `P-1a` | The gate script; the PyApp's gate | done 2026-12-22 — superproject (this commit) | PyApp `b9a4c9e`; 8 processes, 283 to 329 s in the three final runs, 24 tests on the quarantine list |
-| `P-1b` | Server gate | todo | |
-| `P-1c` | SharedContracts gate | todo | |
-| `P-1d` | Dashboard gate | todo | |
-| `P-1e` | AndroidApp gate | todo | |
-| `P-1f` | Workspace gate | todo | |
+| `P-1b` | Server gate | done 2026-12-22 — superproject (this commit) | Server `cbe3538`; 25 to 27 s in the three final runs, 8 processes; quarantine list empty, 15 files on the format list |
+| `P-1c` | SharedContracts gate | done 2026-12-22 — superproject (this commit) | SharedContracts `27eec68`; 16 to 26 s; quarantine list empty; no real tier |
+| `P-1d` | Dashboard gate | done 2026-12-22 — superproject (this commit) | Dashboard `4571339`; 67 to 78 s, 8 vitest workers; no red, 106 files on the format list. Finding for `gate.py`: a vitest or Gradle step has no quarantine and no run of a red alone (proposal section 5 names both); not needed today |
+| `P-1e` | AndroidApp gate | done 2026-12-22 — superproject (this commit) | AndroidApp `c5ece7a`; 22 s with Gradle warm, about 3.5 min after a cold lint; the real step `instrumented` run once, green. One census literal in a test allowlisted |
+| `P-1f` | Workspace gate | done 2026-12-22 — superproject (this commit) | Workspace `8763ff8`; 2 to 5 s; no real-tier step. Finding: the two package checks in `scripts/harness/` cannot read one suite alone, `scripts/gate_packages.py` narrows them. The `STACK` steps of all suites are declared, not run (Docker was down); the PyApp's `.gitattributes` still leaves 70 `design/` files out |
 | `P-2` | The process text, seven repositories | todo | the operator reads before the push |
 | `P-3a` | Layout script; PyApp `Design_Migration_V1` | todo | |
 | `P-3b` | Layout, the other packages | todo | one session per suite |
