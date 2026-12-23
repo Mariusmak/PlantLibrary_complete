@@ -16,7 +16,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-833` | By which route shall a plant profile made on the desktop reach the Server, so that its plants can enter a garden? | (a) match, else create by name: a sync links the profile to the Server's profile of the same scientific name, else creates one there with its names (POST plant-profiles); care data stays on the desktop - (b) a contract change: the Server also takes the care data; Server and SharedContracts first, then the desktop - (c) match only: a profile with no Server counterpart stays on the desktop, and so d | PyApp, `PY1-P03` | 2026-12-23 |
+| — | none is open | | | |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
