@@ -1,8 +1,8 @@
 ---
 name: android-validation
-description: Repeatable validation harness for the PlantLibrary Android app on this machine's emulator. Brings up a headless AVD, applies the adb reverse rules, builds/installs/launches the debug APK, drives the app state-aware through adb + uiautomator (never assuming focus or that a tap landed), captures screenshot/UI-dump/logcat evidence in the house evidence-pack format, and tears down by exact serial. Use for "start the Android emulator", "install the app on the emulator", "run the Android walkthrough for AN-V1-ACC-01", "is the emulator healthy", or any row whose skill column says android-validation:<command>.
+description: Repeatable validation harness for the PlantLibrary Android app on this machine's emulator. Brings up a headless AVD, applies the adb reverse rules, builds/installs/launches the debug APK, drives the app state-aware through adb + uiautomator (never assuming focus or that a tap landed), switches the device between light and dark, captures screenshot/UI-dump/logcat evidence in the house evidence-pack format, and tears down by exact serial. Use for "start the Android emulator", "install the app on the emulator", "run the Android walkthrough for AN-V1-ACC-01", "is the emulator healthy", or any row whose skill column says android-validation:<command>.
 user-invocable: true
-argument-hint: "[up|install|status|capture|walkthrough|down] [row-id|label]"
+argument-hint: "[up|install|status|theme|capture|walkthrough|down] [row-id|label|light|dark]"
 ---
 
 Evidence-driven device validation: a step passes only with captured proof
@@ -110,8 +110,62 @@ is recorded in the environment doc; instrumented-test runs go through
 One compact table: serial + AVD, boot state, reverse rules
 (`adb reverse --list`), installed `versionName` (`dumpsys package
 com.plantlibrary.android`), app process running, foreground activity,
+night mode (`adb shell cmd uimode night`),
 crash-buffer check (`adb logcat -d -b crash`). No log dumps unless
 something is wrong.
+
+### `theme <light|dark>`
+
+Switches the system night mode, which the app follows
+(`isSystemInDarkTheme()`), and proves the switch before anything is
+captured. Exit code 0 of the `cmd uimode` call proves nothing.
+
+1. Set and read back. `$ADB` and `$serial` are this run's; `$mode` is the
+   argument:
+
+   ```powershell
+   $want = @{ light = 'no'; dark = 'yes' }[$mode]
+   if (-not $want) { throw "theme: '$mode' is not light or dark" }
+   $before = (& $ADB -s $serial shell cmd uimode night) -join ' '
+   & $ADB -s $serial shell cmd uimode night $want | Out-Null
+   $deadline = (Get-Date).AddSeconds(30)
+   do {
+       Start-Sleep -Milliseconds 500
+       $now = (& $ADB -s $serial shell cmd uimode night) -join ' '
+       $ok = $now -match "Night mode:\s*$want\b"
+   } until ($ok -or (Get-Date) -gt $deadline)
+   if (-not $ok) { throw "theme: wanted '$want', device says '$now'" }
+   "theme ${mode}: '$before' -> '$now'"
+   ```
+
+   Record the `$before` of the run's first switch; `down` restores it.
+2. Relaunch: `adb -s <serial> shell am start -n
+   com.plantlibrary.android/.MainActivity`, and poll until `MainActivity`
+   is `topResumedActivity`. The mode change recreates the activity, so every
+   earlier dump and coordinate is void: observe fresh, and navigate back if
+   the intended screen is no longer shown.
+3. Verify the app, not only the system: take a screenshot and sample the
+   page background, at two or more points that a fresh dump shows free of
+   text, controls, cards and system bars:
+
+   ```powershell
+   Add-Type -AssemblyName System.Drawing
+   $bmp = [System.Drawing.Bitmap]::new($png)   # full path of the pulled PNG
+   try { $c = $bmp.GetPixel($x, $y); '#{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B }
+   finally { $bmp.Dispose() }
+   ```
+
+   The colour must be the `background` role of that theme in the installed
+   APK's own commit (`core/design/.../Theme.kt` and the generated tokens it
+   names). A view without a page background (the camera viewfinder) is
+   sampled on its chrome, against that surface's role.
+4. System mode right, app colour wrong: classify before any retry. First
+   the app's own setting: Settings → Appearance overrides the system
+   unless it is `System` (its default; an older APK has no such setting).
+   Set it to `System` through the UI and verify again. Then a frame taken
+   too early: poll with a fresh screenshot. Only then `am force-stop` and a
+   new start, which loses unsaved screen state. Still wrong is a finding,
+   and nothing is filed under that theme's name.
 
 ### `capture <label>`
 
@@ -124,6 +178,26 @@ The evidence primitive; every walkthrough step uses it.
   `<run>/window_<label>.xml`.
 - Logcat slice: `adb logcat -d` filtered to the app package + crash buffer
   → `<run>/<label>_logcat.txt`.
+
+**Label-only filename mode** (the methodology name, `SDA-DEC-03`). The
+label's own form selects it, with no flag: a label
+`<page_id>__android__<light|dark>`, or `<page_id>__<state>__android__<light|dark>`
+for an additional state, files the screenshot as `<run>/<label>.png`,
+without the `NN_` prefix. Every other label keeps `<run>/NN_<label>.png`.
+Example: `capture plant_detail__android__dark` → `<run>/plant_detail__android__dark.png`.
+
+- `page_id` and `state` come from the row's manifest or page contract,
+  never invented here.
+- The theme in the label is a claim. Run `theme <light|dark>` first; right
+  before the screenshot `cmd uimode night` must still read the label's mode,
+  and the filed image itself must pass the background sample of `theme`
+  step 3. On a mismatch, do not file it.
+- Never overwrite silently. A retake first renames the superseded
+  screenshot, dump and logcat to `<label>_a`, `_b`, … in the same name
+  pattern, so the plain name is always the accepted frame. Two passes over
+  the same views in one run (two APKs, before and after) each get a
+  subfolder of the run folder named after the pass, for example
+  `<run>/head/`.
 
 Before filing, confirm the screenshot actually shows the intended screen
 and state (gui-validation §11) — a capture that doesn't show the claimed
@@ -160,6 +234,10 @@ result is not evidence.
    index if it has one.
 
 ### `down`
+
+If this run used `theme`, first set the night mode back to the recorded
+value (`cmd uimode night <value>`) and read it back: the setting is stored
+on the AVD and survives a restart.
 
 If this run started the emulator: final `capture` if a walkthrough is
 open, then `adb -s <serial> emu kill`. If the emulator was already running
@@ -209,6 +287,8 @@ the same trap class exists — a tap is delivered to whatever is on screen
 - Screenshots: `NN_<snake_case_description>.png`, numbered in action order
   (`01_...`, `02_...`); a retaken/superseded shot keeps its number with a
   letter suffix (`02b_...`).
+- Screenshots of a page in a theme: `<page_id>__android__<light|dark>.png`,
+  unnumbered (`capture`, label-only filename mode).
 - UI dumps: `window_<description>.xml`.
 - Logcat: `<flow>_logcat.txt`, filtered to the app package + crash buffer;
   save a full log only when diagnosing.
