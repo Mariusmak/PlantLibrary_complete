@@ -16,7 +16,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-831` | When can the garden planner walkthrough (SY1-B09) have mouse, keyboard and screen to itself for about 30 minutes? | (a) answer "go" at the moment you leave the machine or stop using mouse and keyboard (recommended); (b) answer with a time from which the screen is free, and the session waits for it, up to the driver's three hours per session; (c) answer "not today", and the row stays open for a later run. | Workspace, `SY1-B09` | 2026-12-23 |
+| — | none is open | | | |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
