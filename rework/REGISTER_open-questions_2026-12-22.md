@@ -16,7 +16,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-830` | May the test of the 100 ms save bound (GP-PERF-05) judge the median of 20 saves instead of the five just approved (Q-C2-829), because five turned out to be too few? | (a) recommended: yes, the median of 20 saves; the bound stays 100 ms and the disk flush stays in the measurement; (b) keep five: the gate then still goes red by chance, in about a third of the runs measured; (c) go back to one save and run the gate again whenever this test is its only red. | PyApp, `PYGP1-B21` | 2026-12-23 |
+| — | none is open | | | |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
