@@ -16,7 +16,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-832` | May the tracked file tests/fixtures/legacy/sample_library.db, which this session deleted by mistake, be put back with git restore? | (a) recommended: the operator runs `git restore tests/fixtures/legacy/sample_library.db` in PlantLibrary_PyApp, then the driver repeats its check; (b) the operator allows this session that one command; (c) the operator decides that the fixture goes, and its deletion is committed. | PyApp, `PYGP1-B18` | 2026-12-23 |
+| — | none is open | | | |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
