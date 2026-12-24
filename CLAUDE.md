@@ -55,8 +55,9 @@ A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGI
 - **Plan and execute** from the suite's folder, always with the package path: `/plan-batch implementation/<Package> <what
   to plan>`; `/run-batch implementation/<Package> [batch-key]`, one batch per invocation.
 - **The gate** is the whole closeout: `python ../scripts/gate/gate.py` from the suite's folder; exit 0 green, 1 red, 2
-  could not run. `--record <KEY>` writes the batch's record, `--real <step> --locks <LOCK>` adds a real-tier step. A test
-  on the quarantine list proves nothing.
+  could not run. A session of the driver runs `--quick <KEY>` before its commit and the driver the complete gate at that
+  commit, a red one going back to the session; without the driver the session runs the complete one. `--record <KEY>`
+  writes the batch's record, `--real <step> --locks <LOCK>` adds a real-tier step. A test on the quarantine list proves nothing.
 - **In a package:** new batches in `batches/<KEY>.md`, decisions in `decisions/`, dated notes in `journal/`; `STATE.md` is
   a page of at most 200 lines, rewritten, never appended. Batches planned before 2026-12-22 drain in the three old files.
   A row's status (its `TASK_CHECKLIST.md` cell or its `## Row` heading) is the only progress truth.
@@ -72,12 +73,14 @@ A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGI
 ## Older wording
 
 Prompts, rows, anchors and package files written before 2026-12-22 are read like this, and none brings an old form back.
-A closeout in generations or chunks, its cap, ledger or runner, "scoped matrix": the gate. `validate-real-stack`: the
-session runs the row's validation itself. "Propose the commit", "never commits": the session commits on a green gate. The
-test slot: the locks of session rule 2. "One fresh session per step", the orchestrating session: a queue line of the
-driver. An evidence file for what a machine checks: the gate's record. A continuation entry, a decision or a register in
-`STATE.md`: a journal file or a decision file. The question register, a runbook's §Q, "listed for veto": the batch's
-journal file, or the open-questions page. `DRIVER_SCRIPT.md`, `_ACT_STATE.md`: never followed.
+A closeout in generations or chunks, its cap, ledger or runner, "scoped matrix": the gate. The gate or
+`gate.py --record <KEY>` asked of a session of the driver, before 2026-12-24: `gate.py --quick <KEY>`; one that ran the
+complete gate all the same ends as well. `validate-real-stack`: the session runs the row's validation itself. "Propose
+the commit", "never commits": the session commits on a green gate. The test slot: the locks of session rule 2. "One fresh
+session per step", the orchestrating session: a queue line of the driver. An evidence file for what a machine checks: the
+gate's record. A continuation entry, a decision or a register in `STATE.md`: a journal file or a decision file. The
+question register, a runbook's §Q, "listed for veto": the batch's journal file, or the open-questions page.
+`DRIVER_SCRIPT.md`, `_ACT_STATE.md`: never followed.
 
 ## Engineering standards
 

@@ -1,6 +1,7 @@
 Unattended: the driver (scripts/orchestrator/drive.py in the superproject) started this session in $suite for the queue line $id. It holds these locks for you: $locks. Nobody reads along.
 
 - Commit your own work by explicit path. Never push: the driver does, after its own checks and gate.
+- The complete gate is the driver's: it runs it once, at your commit, when this session has ended, and brings a red one back to you here. You run the batch's own validations and the quick gate (run-batch §6), not the complete one, also where a batch's text asks for it.
 - A row of the batch that you leave other than done, for a wait nothing in this session can end, is named in a decision file of this step with what it waits for. The driver accepts no other open row, and it counts partial work as a failure.
 - A delete of a folder (`rm -r`, `find ... -delete`, `Remove-Item -Recurse`) names each target in full, as a literal path below .tmp/: no variable, no pattern. A guard refuses every other one and says what to write; what it refuses is not deleted another way.
 - When only a sign-off or an acceptance by the operator is missing, do not ask: leave the row open, write the decision file that names it and what is to be looked at, and end the step.

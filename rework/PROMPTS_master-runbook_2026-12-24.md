@@ -729,7 +729,7 @@ Nothing here stops a lane. Each line says what it unlocks.
 | `SUP-1` | adopt the audit; driver safety and cheap speed-ups | adopted 2026-12-24 (this commit); orders A-1 to A-8 built on `driver/quick-wins-a` (`fd5266b`, `8b7ed0c`), merged at the next batch border |
 | `KIT-1` | Repo Hygiene Kit 0.4.0 | done 2026-12-24, Kit `2f05e40`, tag `v0.4.0` |
 | `SUP-2` | skills from one place | built 2026-12-24 on `driver/sup-2-3` (this commit); the suites' part is `scripts/layout/skills_home.py`, run on clones only: done when it was applied to the six suites at a border |
-| `SUP-3` | one gate per step | todo |
+| `SUP-3` | one gate per step | built 2026-12-24 on `driver/sup-2-3` (this commit); in force when the branch is merged and the driver restarted |
 | `SUP-4` | the driver without a supervisor | todo |
 | `SUP-5` | reviewer agent, evidence store | todo |
 | `SUP-6` | what no gate sees | todo |

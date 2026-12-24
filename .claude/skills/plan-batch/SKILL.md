@@ -5,7 +5,8 @@ user-invocable: true
 argument-hint: "[suite-or-package-path] [what to plan]"
 ---
 
-<!-- plan-batch skill version: 2.0.0-pl (2026-12-22) - replaces 1.5.1-pl (2026-10-13, the
+<!-- plan-batch skill version: 2.1.0-pl (2026-12-24, master runbook step SUP-3: no row on another row's leg,
+     §3 and §7). 2.0.0-pl (2026-12-22) replaced 1.5.1-pl (2026-10-13, the
      Conductor's 1.5.1 with one item changed).
      Basis: the operator's answers Q-C2-817, -819, -822 to -825
      (rework/REGISTER_operator-questions_2026-10-13.md) and sections 3, 4 and 7 of
@@ -74,7 +75,9 @@ validation?
 - **risk**: H/M/L. It decides the batch's model (§4).
 - **task**: imperative, self-contained, one session of work together with its batch.
 - **done when**: an observable end state a reviewer could verify, not a restatement of the
-  task.
+  task. **One leg, one row:** when it hangs on a leg that another row owns (its walkthrough, its
+  run on the stack, a device or the screen), it is not planned as a row. It becomes a line of
+  the owning row's done-when, which that row's leg then also has to show.
 - **validation**: **commands only**, one per line, each runnable as written from the suite's
   folder: normally one test command over the row's own test files. No prose, no gate, no whole
   suite: the gate runs once per batch anyway. A row that changes no code names the artifact it
@@ -208,6 +211,7 @@ procedure lives in run-batch: no `DRIVER_SCRIPT.md` and no `_ACT_STATE.md`.
 - [ ] Every validation is commands only, runnable as written, or one `artifact:` path
 - [ ] Every validation executes the row's real production code: no row can pass while the code
       it changes is broken (`real-stack-testing`), and none rests on a quarantined test
+- [ ] No row's done-when hangs on a leg that another row owns: it is a line of that row's done-when
 - [ ] Every `Requires:` names facts; no cycle; `gated` and `blocked` only for the operator's waits
 - [ ] Every row traces to a baseline; no untraceable scope
 - [ ] The batch file has the §4 form: every head line, every row heading, one validation block a

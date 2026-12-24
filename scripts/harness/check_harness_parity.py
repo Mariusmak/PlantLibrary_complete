@@ -93,6 +93,8 @@ RUN_BATCH_REQUIRED = (
     "Stage by explicit path, never `git add -A`",
     "Never amend, never push",
     "No green gate, no commit.",
+    "python ../scripts/gate/gate.py --quick <BATCH-KEY>",
+    "**The complete gate is the driver's.**",
     "python ../scripts/gate/gate.py --record <BATCH-KEY>",
 )
 RUN_BATCH_FORBIDDEN = (

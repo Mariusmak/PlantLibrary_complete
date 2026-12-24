@@ -399,6 +399,80 @@ class OneStep(DriverCase):
         self.assertFalse(self.pushed("PyApp"))
         self.assertIn("goes on in the session", self.drive("status")[1])
 
+    def test_a_red_complete_gate_goes_back_to_the_same_session_with_its_output(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        half = {"write": {"x.py": "x = 1\n", ".tmp/red": ""}}  # first something else is wrong, and set right
+        green = {"replace": {"check.py": ['".tmp/red"', '".tmp/no"']}, "commit": "repaired"}
+        self.acts("PY1-B01", half, finished("PY-V1-R-01"), green)
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        first, _, third = self.calls()
+        session = first["argv"][first["argv"].index("--session-id") + 1]
+        self.assertEqual(third["argv"][third["argv"].index("--resume") + 1], session)
+        for said in ("FAIL check", "a red test", "GATE RED", ".gate.txt", "--quick PY1-B01", "question.md"):
+            self.assertIn(said, third["prompt"])
+        self.assertEqual(len(self.scratch("gates.tsv").splitlines()), 3, "one gate per commit that is offered")
+        self.assert_published("PyApp")
+
+    def test_a_gate_that_stays_red_stops_the_lane_after_two_repairs(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        tries = [{"write": {"x.py": f"x = {n}\n"}, "commit": f"try {n}"} for n in range(4)]
+        self.acts("PY1-B01", finished("PY-V1-R-01", write={".tmp/red": ""}), *tries)
+        code, out = self.drive("run")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(self.calls()), 1 + drive.GATE_RESUMES)
+        self.assertRegex(self.step("PyApp")["check"], r"^e: .*exited 1")
+
+    def test_the_complete_gate_s_record_is_in_the_driver_s_commit(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.assertEqual(self.drive("run")[0], 0)
+        path = f"{PACKAGE}/validation/PY1-B01_gate.json"
+        changed = git(self.repo("PyApp"), "show", "--name-only", "--format=", "HEAD").splitlines()
+        self.assertEqual(sorted(changed), sorted([QUEUE, path]))
+        record = json.loads(git(self.repo("PyApp"), "show", f"HEAD:{path}"))
+        self.assertEqual((record["key"], record["verdict"], record["tier"]), ("PY1-B01", "green", "machine"))
+        self.assertEqual(record["head"], git(self.repo("PyApp"), "rev-parse", "HEAD~1"))
+        self.assertNotIn("session_record", record)
+
+    def test_a_session_of_the_old_text_that_ran_the_complete_gate_itself_ends_well(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        path = f"{PACKAGE}/validation/PY1-B01_gate.json"
+        theirs = {"key": "PY1-B01", "verdict": "green", "tier": "machine + stack"}
+        self.acts("PY1-B01", finished("PY-V1-R-01", write={path: json.dumps(theirs)}, result="Gate: pass, 500 s"))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls()), 1)
+        record = json.loads(git(self.repo("PyApp"), "show", f"HEAD:{path}"))
+        self.assertEqual((record["tier"], record["session_record"]), ("machine", theirs))
+        self.assert_published("PyApp")
+
+    def test_the_findings_of_a_report_have_their_form(self) -> None:
+        good = "F-PY1-B01-01 | Server | P1 | the list is not sorted | app/api.py:12"
+        report = "Batch: PY1-B01\nNotes: none\nFindings:\n{}\n"
+        self.queue(PyApp=[line("PY1-B01"), line("PY1-B02")])
+        wrong = "F-PY1-B01-02 | Server | high | no level | app/api.py"
+        self.acts(
+            "PY1-B01",
+            finished("PY-V1-R-01", result=report.format(f"{good}\n{wrong}")),
+            {"result": report.format(good)},
+        )
+        self.acts("PY1-B02", finished("PY-V1-R-02", result="```text\nBatch: PY1-B02\nFindings: none\n```"))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        [_, second], [_] = self.calls("PY1-B01"), self.calls("PY1-B02")
+        self.assertIn(wrong, second["prompt"])
+        self.assertNotIn(good, second["prompt"])
+        self.assertEqual(len(self.scratch("gates.tsv").splitlines()), 3, "the form is looked at before the gate runs")
+        fine = ["", "no such block", "Findings:\nnone", f"**Findings:**\n- `{good}`", f"Findings:\n{good}\n\nNeeds you: x"]
+        fine += [f"```text\nFindings:\n{good}\n```\n\nAll is committed.", f"Findings:\n```\n{good}\n```\nThat is all."]
+        fine += ["```\nFindings: none\n```\nThe batch is done.", "Findings:\nnone\n\nThe batch is done.", f"Findings:\n{good}\n\nThe batch is done."]
+        self.assertEqual([drive.bad_findings(text, "PY1-B01") for text in fine], [[]] * 10)
+        self.assertEqual(drive.bad_findings(f"Findings:\n{good}", "PY1-B01.2"), [], "a repeat's lines name the batch")
+        bad = [good.replace("B01-01", "B02-01"), good.replace("Server", "Backend"), good.rsplit(" |", 1)[0], "it is broken"]
+        bad += [f"{good}\n\nF-PY1-B01-02: also this"]
+        self.assertEqual([len(drive.bad_findings(f"Findings:\n{text}", "PY1-B01")) for text in bad], [1] * 5)
+
     def test_a_session_error_and_a_step_without_a_commit(self) -> None:
         self.queue(PyApp=[line("PY1-B01")])
         self.acts("PY1-B01", {"exit": 1, "subtype": "error_max_turns"}, {})

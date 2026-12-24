@@ -252,8 +252,10 @@ class UnderLoad(GateCase):
             (self.suite / "seen").unlink(missing_ok=True)
             code, out = self.gate()
             self.assertEqual(0, code, out)
-            self.assertIn(f"green alone, {times} in 14 days", out)
+            self.assertIn(f"red in the crowd, green alone, {times} in 14 days", out)
             self.assertEqual(times == 3, "put it on the list" in out)
+            self.assertEqual(1, self.record()["red_in_crowd_green_alone"])
+            self.assertEqual(1, self.last_step()["red_in_crowd_green_alone"])
         self.assertIn("tests/test_l.py::test_load", self.last_step()["green_alone"])
         kept = list((self.suite / ".tmp/gate/green_alone").glob("*.log"))
         self.assertTrue(kept)
@@ -279,6 +281,82 @@ class UnderLoad(GateCase):
             test_o="state = []\ndef test_a(): state.append(1)\ndef test_b(): assert not state\n"
         )
         self.assertEqual(1, self.gate()[0])
+
+
+class RunnersUnderLoad(GateCase):
+    """A red of Vitest, Playwright or Gradle is run once more alone, as a red of pytest is. A stand-in
+    for each runner is red in its first run and does in the second what the test says."""
+
+    def runner(self, name: str, command: list[str], first: str, again: int = 0) -> tuple[int, str]:
+        self.write(name, f"""
+            import sys
+            from pathlib import Path
+            calls = Path("calls")
+            seen = calls.read_text().splitlines() if calls.exists() else []
+            calls.write_text("\\n".join([*seen, " ".join(sys.argv[1:])]))
+            if seen:
+                raise SystemExit({again})
+            print({first!r})
+            raise SystemExit(1)
+            """)
+        (self.suite / "calls").unlink(missing_ok=True)
+        self.settings(f"[[step]]\nname = 'web'\ncommand = {command!r}\n")
+        return self.gate()
+
+    def calls(self) -> list[str]:
+        return (self.suite / "calls").read_text("utf-8").splitlines()
+
+    VITEST = ["{python}", "x/vitest.mjs", "run", "tests/live", "--minWorkers=1", "--maxWorkers=8", "--bail=0"]
+    RED = " FAIL  tests/a.test.tsx > the page > saves\n FAIL  tests/b.test.ts [ tests/b.test.ts ]\n"
+
+    def test_vitest_runs_the_red_files_again_alone(self) -> None:
+        code, out = self.runner("x/vitest.mjs", self.VITEST, self.RED)
+        self.assertEqual(0, code, out)
+        self.assertEqual("run tests/a.test.tsx tests/b.test.ts --bail=0 --minWorkers=1 --maxWorkers=1", self.calls()[1])
+        self.assertIn("red in the crowd, green alone, 1 in 14 days: tests/a.test.tsx > the page > saves", out)
+        self.assertEqual((2, 2), (self.record()["red_in_crowd_green_alone"], len(self.last_step()["green_alone"])))
+
+    def test_a_red_that_stays_red_alone_is_red_and_named(self) -> None:
+        code, out = self.runner("x/vitest.mjs", self.VITEST, self.RED, again=1)
+        self.assertEqual((1, 2), (code, len(self.calls())))
+        self.assertEqual({"tests/a.test.tsx > the page > saves", "tests/b.test.ts"}, set(self.last_step()["red"]))
+        self.assertEqual(0, self.record()["red_in_crowd_green_alone"])
+        self.assertIn("red alone too", out)
+
+    def test_what_names_no_test_or_more_than_a_test_is_not_run_again(self) -> None:
+        many = "".join(f" FAIL  tests/a{n}.test.ts > x\n" for n in range(11))
+        for first in ("no test is named", self.RED + "Unhandled Errors", many):
+            with self.subTest(first=first[-20:]):
+                self.assertEqual(1, self.runner("x/vitest.mjs", self.VITEST, first)[0])
+                self.assertEqual(1, len(self.calls()))
+
+    def test_playwright_runs_the_red_test_again_alone(self) -> None:
+        red = "  1) [mocked] \u203a e2e\\plan.spec.ts:12:3 \u203a the plan \u203a opens \u2500\u2500\u2500\n"
+        command = ["{python}", "@playwright/test/cli.js", "test", "--project=mocked"]
+        code, out = self.runner("@playwright/test/cli.js", command, red + red)
+        self.assertEqual(0, code, out)
+        self.assertEqual("test e2e/plan.spec.ts:12 --project=mocked --workers=1", self.calls()[1])
+        self.assertEqual(["e2e/plan.spec.ts:12 the plan \u203a opens"], list(self.last_step()["green_alone"]))
+
+    GRADLE = ["{root}/gradlew.bat", "testDebugUnitTest", "--rerun", "--continue", "--console=plain"]
+
+    def gradle(self, more: str = "") -> tuple[int, str]:
+        self.write("gradlew.bat", f'@"{sys.executable}" "%~dp0gradle.py" %*\n')
+        report = '<testsuite><testcase name="syncs" classname="a.b.SyncTest"><failure/></testcase>'
+        report += '<testcase name="ok" classname="a.b.SyncTest"/></testsuite>'
+        self.write("core/data/build/test-results/testDebugUnitTest/TEST-a.b.SyncTest.xml", report)
+        return self.runner("gradle.py", self.GRADLE, "> Task :core:data:testDebugUnitTest FAILED\n" + more)
+
+    def test_gradle_runs_the_red_classes_again_alone(self) -> None:
+        code, out = self.gradle()
+        self.assertEqual(0, code, out)
+        want = ":core:data:testDebugUnitTest --rerun --tests a.b.SyncTest --continue --console=plain"
+        self.assertEqual(want, self.calls()[1])
+        self.assertIn(":core:data a.b.SyncTest.syncs", self.last_step()["green_alone"])
+
+    def test_a_gradle_task_that_is_no_test_stands(self) -> None:
+        self.assertEqual(1, self.gradle("> Task :app:compileDebugKotlin FAILED\n")[0])
+        self.assertEqual(1, len(self.calls()))
 
 
 class KnownFindings(GateCase):
@@ -397,6 +475,152 @@ skip_if_only = ["implementation/**", "*.md"]
         ):
             self.settings(body)
             self.assertEqual(2, self.gate()[0])
+
+
+class Quick(GateCase):
+    """``--quick``: the checks that are not tests, whole; of the tests those of the change and of the rows."""
+
+    git, work = PackageFilesOnly.git, PackageFilesOnly.work
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.pytest_suite(
+            more='[[step]]\nname = "lint"\ncommand = ["{python}", "-c", "print(1)"]\n'
+                 '[records]\nAB1 = "implementation/P/validation"\n',
+            test_store="from app.db import (\n    other,\n    store,\n)\ndef test_s(): assert store.X\n",
+            test_patched="def test_p(): assert 'app.db.store.X'\n",
+            test_view="import app.view\ndef test_v(): pass\n",
+            test_view_colours="def test_c(): pass\n",
+            test_named="def test_n(): pass\n",
+            test_other="import app.db.storehouse\ndef test_o(): pass\n",
+            test_package="def test_k(): pass\n",
+            test_listed="def test_l(): assert 0\n",
+        )
+        toml = (self.suite / "scripts/gate.toml").read_text("utf-8")
+        keys = 'test_timeout = 60\nskip_if_only = ["implementation/**"]\nlight = ["tests/test_package.py"]\n'
+        self.write("scripts/gate.toml", toml.replace("test_timeout = 60\n", keys))
+        self.write("tests/quarantine.txt", "tests/test_listed.py::test_l | a cause | ROW-1\n")
+        self.write("tests/conftest.py", "import sys; sys.path.insert(0, '.')\n")
+        for name in ("db/store", "db/other", "db/storehouse", "view", "db/__init__", "__init__"):
+            self.write(f"app/{name}.py", "X = 1\n")
+        self.write("implementation/P/batches/AB1-B02.md", "# Batch AB1-B02\n\n**Files:** `tests/test_named.py`, `tests/gone.py`\n")
+        self.write("implementation/P/BATCH_PLAN.md", "## Batch AB1-B01 \u2014 old\n\n**Primary rows:** `AB-V1-X-01`\n\n## Batch AB1-B03\n")
+        self.write("implementation/P/TASK_CHECKLIST.md", "| AB-V1-X-01 | todo | `tests/test_named.py` |\n| AB-V1-X-02 | todo | tests/test_other.py |\n")
+        self.write(".gitignore", ".tmp/\n__pycache__/\n")
+        self.git("init", "-q", "-b", "main")
+        self.work()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def ran(self, *args: str) -> set[str]:
+        """The test files of a quick gate that is green."""
+        code, out = self.gate("--quick", *args)
+        self.assertEqual(0, code, out)
+        self.assertIn("GATE GREEN  Small, quick tier", out)
+        tests, lint = self.record()["steps"]
+        self.assertEqual(("lint", "green", None), (lint["name"], lint["state"], lint.get("quick")))
+        self.assertTrue(tests["quick"])
+        return {Path(name).stem.removeprefix("test_") for name in tests.get("ran", [])}
+
+    def test_the_tests_of_a_touched_module_run_and_no_other(self) -> None:
+        self.work(app__db__store_py="X = 2\n")
+        self.assertEqual({"store", "patched"}, self.ran())
+        self.write("app/view.py", "X = 2\n")  # not committed
+        self.assertEqual({"store", "patched", "view", "view_colours"}, self.ran())
+
+    def test_a_touched_test_and_the_files_the_rows_name_run(self) -> None:
+        self.work(tests__test_other_py="def test_o(): assert 1\n")
+        self.assertEqual({"other"}, self.ran())
+        self.assertEqual({"other", "named"}, self.ran("AB1-B02"))
+        self.assertEqual({"other", "named"}, self.ran("AB1-B01"), "a batch in the old three files")
+
+    def test_package_files_run_the_light_list_and_nothing_changed_runs_none(self) -> None:
+        self.assertEqual(set(), self.ran())
+        self.work(implementation__P__STATE_md="s\n")
+        self.assertEqual({"package"}, self.ran())
+        self.work(app__view_py="X = 3\n")
+        self.assertEqual({"package", "view", "view_colours"}, self.ran())
+
+    def test_a_red_is_red_and_the_whole_gate_still_runs_all(self) -> None:
+        self.work(tests__test_other_py="def test_o(): assert 0\n")
+        self.assertEqual(1, self.gate("--quick")[0])
+        self.work(tests__test_other_py="def test_o(): pass\n")
+        self.assertEqual(0, self.gate()[0])
+        self.assertEqual((8, None), (self.record()["steps"][0]["files"], self.record()["steps"][0].get("quick")))
+        durations = self.suite / ".tmp/gate/pytest_durations.json"
+        self.assertEqual({"other"}, self.ran())
+        self.assertEqual(8, len(json.loads(durations.read_text("utf-8"))), "a quick run forgot the others' times")
+
+    def test_more_files_than_the_limit_are_said(self) -> None:
+        for n in range(45):
+            self.write(f"tests/test_many_{n}.py", "import app.view\ndef test_m(): pass\n")
+        self.work()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.work(app__view_py="X = 3\n")
+        ran = self.ran("--processes", "8")
+        self.assertEqual(40, len(ran))
+        self.assertLessEqual({"view", "view_colours"}, ran, "the module's own come first")
+        self.assertIn("40 of 47 files that touch the change", self.record()["steps"][0]["note"])
+
+    def test_a_record_of_a_batch_says_that_the_gate_was_quick(self) -> None:
+        self.assertEqual({"named"}, self.ran("AB1-B02", "--record", "AB1-B02"))
+        text = (self.suite / "implementation/P/validation/AB1-B02_gate.json").read_text("utf-8")
+        self.assertEqual("quick", json.loads(text)["tier"])
+
+    def test_what_a_quick_gate_does_not_take(self) -> None:
+        for args in (("--quick", "--full"), ("--quick", "AB1-B09"), ("--quick", "ZZ1-B01")):
+            self.assertEqual(2, self.gate(*args)[0], args)
+
+    def command(self, command: list[str], changed: str) -> str:
+        """The command a quick gate runs in the step's place after ``changed``; empty: left out."""
+        for name in ("x/vitest.mjs", "@playwright/test/cli.js", "gradle.py"):
+            self.write(name, "import sys; open('.tmp/ran', 'w').write(' '.join(sys.argv[1:]))\n")
+        self.write("gradlew.bat", f'@"{sys.executable}" "%~dp0gradle.py" %*\n')
+        self.settings(f"[[step]]\nname = 'web'\ncommand = {command!r}\n[records]\nAB1 = 'implementation/P/validation'\n")
+        self.write("core/data/build.gradle.kts", "")
+        self.work()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write(changed, "changed\n")
+        (self.suite / ".tmp/ran").unlink(missing_ok=True)
+        code, out = self.gate("--quick")
+        self.assertEqual(0, code, out)
+        self.write(changed, "")
+        ran = self.suite / ".tmp/ran"
+        return ran.read_text("utf-8") if ran.exists() else ""
+
+    def test_the_other_runners_run_the_part_of_the_change(self) -> None:
+        vitest = ["{python}", "x/vitest.mjs", "run", "--maxWorkers=8"]
+        self.assertEqual("related src/a.ts --run --passWithNoTests --maxWorkers=8", self.command(vitest, "src/a.ts"))
+        self.assertEqual("", self.command(vitest, "docs/a.md"))
+        playwright = ["{python}", "@playwright/test/cli.js", "test", "--project=mocked"]
+        self.assertEqual("test e2e/a.spec.ts --project=mocked --pass-with-no-tests", self.command(playwright, "e2e/a.spec.ts"))
+        self.assertEqual("", self.command(playwright, "src/b.ts"))
+        gradle = ["{root}/gradlew.bat", "testDebugUnitTest", "--rerun", "--continue"]
+        self.assertEqual(":core:data:testDebugUnitTest --rerun --continue", self.command(gradle, "core/data/src/A.kt"))
+        self.assertEqual("", self.command(gradle, "docs/b.md"))
+        self.assertEqual("testDebugUnitTest --rerun --continue", self.command(gradle, "settings.gradle.kts"))
+        assemble = ["{root}/gradlew.bat", ":app:assembleDebug"]
+        self.assertEqual(":app:assembleDebug", self.command(assemble, "docs/c.md"), "no test step: whole")
+
+    def test_a_red_of_a_quick_gate_s_other_runner_is_run_again_alone(self) -> None:
+        self.write("x/vitest.mjs", f"""
+            import sys
+            from pathlib import Path
+            calls = Path(".tmp/calls")
+            seen = calls.read_text() if calls.exists() else ""
+            calls.write_text(seen + " ".join(sys.argv[1:]) + "\\n")
+            print({RunnersUnderLoad.RED!r})
+            raise SystemExit(not seen)
+            """)
+        self.settings(f"[[step]]\nname = 'web'\ncommand = {RunnersUnderLoad.VITEST!r}\n")
+        self.work()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write("src/a.ts", "changed\n")
+        code, out = self.gate("--quick")
+        self.assertEqual(0, code, out)
+        first, second = (self.suite / ".tmp/calls").read_text("utf-8").splitlines()
+        self.assertTrue(first.startswith("related src/a.ts"), first)
+        self.assertEqual("run tests/a.test.tsx tests/b.test.ts --bail=0 --minWorkers=1 --maxWorkers=1", second)
+        self.assertEqual((True, 2), (self.last_step()["quick"], self.record()["red_in_crowd_green_alone"]))
 
 
 class CouldNotRun(GateCase):

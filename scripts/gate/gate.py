@@ -12,6 +12,8 @@ Started from a suite's folder; reads that suite's ``scripts/gate.toml``::
     python ../scripts/gate/gate.py --base <sha>     the commit the work began at; what differs from
                                                     it, or from origin/main, decides what is light
     python ../scripts/gate/gate.py --full           no step is light
+    python ../scripts/gate/gate.py --quick [<KEY>]  a session's gate before its commit: every check
+                                                    that is no test, and the tests of the change
 
 Every step runs even after a red one. At most 25 lines are printed; full logs, scratch and the
 record ``record.json`` lie under the suite's ``.tmp/gate/``. Exit code 0: green. 1: red. 2: could
@@ -53,6 +55,17 @@ work changed is all that differs from ``--base`` and from the last commit shared
 ``origin/main``, in commits, in the tree and untracked. Nothing changed, or no such commit to
 compare with: every step runs whole. So does a real-tier step, always.
 
+A red of Vitest, Playwright or Gradle (``gate_runners.py`` knows their output) is run once more
+alone too, the red files, tests or classes only. Such a test is reported as ``red in the crowd,
+green alone``; ``red_in_crowd_green_alone`` in the record counts them, by step and in all.
+
+``--quick`` leaves no check out that is no test. Of a pytest step it runs the changed test files,
+those named after a changed module and those that import or name one (``QUICK_FILES`` at most, its
+line says so), the test files the rows of the batch ``<KEY>`` name, and the light list when a file
+of ``skip_if_only`` changed. Vitest runs what is related to the changed files, Playwright the
+changed or named specs, Gradle the unit tests of the changed modules. It proves the change, not
+the suite: the complete gate runs after it, at the commit, by the driver.
+
 A list file has one line per entry, ``<id> | <group: the cause> | <owner row>``; ``#`` and blank
 lines are skipped. The quarantine needs all three fields. It is strict: a listed test that
 passes, is skipped or no longer exists is red until its line goes. A listed test proves nothing.
@@ -77,6 +90,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+import gate_runners
+
 HERE = Path(__file__).resolve().parent
 SETTINGS = "scripts/gate.toml"
 MAX_LINES = 25
@@ -86,6 +101,7 @@ LOAD_DAYS = 14
 UPSTREAM = "origin/main"
 LIGHT = "light (package files only)"
 LOAD_LIMIT = 3
+QUICK_FILES = 40  # of the pytest files that touch a change; what a session waits for
 GREEN, RED, NOT_RUN = "green", "red", "not run"
 EXIT = {GREEN: 0, RED: 1, NOT_RUN: 2}
 BAD = ("failed", "error", "ended")
@@ -337,6 +353,8 @@ class Context:
     python: str
     processes: int | None
     changed: Sequence[str] = ()
+    quick: bool = False
+    named: Sequence[str] = ()  # the files the rows of a quick gate's batch name
 
     def fill(self, value: str, scratch: Path) -> str:
         for token, text in (
@@ -358,6 +376,54 @@ class Context:
         return path.relative_to(self.root).as_posix()
 
 
+def log_load(context: Context, node: str, why: str, log: Path) -> str:
+    """Log one red that was green alone; the line about it, with how often within ``LOAD_DAYS``.
+
+    Its log is kept, since the next run clears the others.
+    """
+    path = context.folder / "green_alone.jsonl"
+    now = dt.datetime.now(dt.UTC)
+    with path.open("a", encoding="utf-8") as stream:
+        kept = context.folder / "green_alone" / f"{now:%Y%m%dT%H%M%S}-{log.name}"
+        kept.parent.mkdir(exist_ok=True)
+        shutil.copyfile(log, kept)
+        entry = {"at": now.isoformat(), "node": node, "why": why, "log": kept.name}
+        stream.write(json.dumps(entry) + "\n")
+    since = (now - dt.timedelta(days=LOAD_DAYS)).isoformat()
+    entries = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+    times = sum(e["node"] == node and e["at"] >= since for e in entries)
+    note = f"red in the crowd, green alone, {times} in {LOAD_DAYS} days"
+    if times >= LOAD_LIMIT:
+        note += ": put it on the list with an owner row"
+    return f"{note}: {node}" + (f" - {why}" if why else "")
+
+
+def run_reds_alone(result: Result, step: Mapping, context: Context, command: list[str], log: Path) -> None:
+    """The red tests a known runner named, once more and nothing beside them: green alone passes."""
+    runner = gate_runners.runner_of(command)
+    if runner is None:
+        return
+    lines = gate_runners.ANSI.sub("", log.read_text(encoding="utf-8", errors="replace")).splitlines()
+    failed = runner.failed(lines, context.root)
+    result.data["red"] = dict.fromkeys(failed, "")
+    if not failed or len(failed) > MAX_RERUNS:
+        return
+    second = log.with_name(f"{result.name}-alone.log")
+    second.unlink(missing_ok=True)
+    scratch = context.folder / "s" / result.name
+    env = context.environment(step, scratch)
+    code = run_logged(runner.alone(command, failed), second, context.root, env, step.get("timeout", 1800), False)
+    if code:
+        result.details.insert(0, f"{len(failed)} red alone too: {', '.join(sorted(failed))}")
+        return
+    if code is None:
+        result.details.insert(0, "the red tests, run again alone, met the step's limit")
+        return
+    result.state = GREEN
+    result.details = [log_load(context, node, "", log) for node in sorted(failed)]
+    result.data |= {"red": {}, "green_alone": dict.fromkeys(failed, ""), "red_in_crowd_green_alone": len(failed)}
+
+
 def command_step(step: Mapping, context: Context) -> Result:
     result = Result(step["name"])
     log = context.folder / f"{result.name}.log"
@@ -366,8 +432,17 @@ def command_step(step: Mapping, context: Context) -> Result:
     scratch = context.folder / "s" / result.name
     scratch.mkdir(parents=True, exist_ok=True)
     known = read_list(context.root / step["known"], need_owner=False) if "known" in step else None
+    command = [context.fill(part, scratch) for part in step["command"]]
+    whole = command
+    if context.quick and (runner := gate_runners.runner_of(command)):
+        command = runner.quick(command, context.changed, context.named, context.root)
+        result.data["quick"] = True
+        result.note = "quick: the tests of the change" if command else "quick: no test touches the change"
+        if not command:
+            result.state = GREEN
+            return result
     code = run_logged(
-        [context.fill(part, scratch) for part in step["command"]],
+        command,
         log,
         context.root,
         context.environment(step, scratch),
@@ -383,6 +458,8 @@ def command_step(step: Mapping, context: Context) -> Result:
     if known is None:
         result.state = GREEN if code == 0 else RED
         result.details = [] if code == 0 else tail
+        if code:
+            run_reds_alone(result, step, context, whole, log)
         return result
     pattern = re.compile(step["finding"])
     found = {m[1].strip().replace("\\", "/") for m in map(pattern.search, lines) if m}
@@ -427,6 +504,8 @@ class PytestStep:
         self.processes = context.processes or step.get("processes", 1)
         self.limit = step.get("timeout", 900)
         self.light = is_light(step, context.changed)
+        self.quick = context.quick and not self.light
+        self.quick_note = ""
         self.listed: dict[str, str] = {}
         if "quarantine" in step:
             path = context.root / step["quarantine"]
@@ -443,6 +522,22 @@ class PytestStep:
         path.write_text(json.dumps(data), encoding="utf-8")
         return path
 
+    def of_the_change(self, found: set[str]) -> set[str]:
+        """What a quick gate runs of ``found``: the tests that touch the change and those the rows name."""
+        context = self.context
+        texts = {f: (context.root / f).read_text(encoding="utf-8", errors="replace") for f in found}
+        first, then = gate_runners.touching(context.changed, texts)
+        room = max(0, QUICK_FILES - len(first))  # the changed ones and the module's own all run
+        chosen = {*first, *then[:room]}
+        chosen |= found & set(context.named)
+        patterns = self.step.get("skip_if_only", [])
+        if any(PurePosixPath(p).full_match(pattern) for p in context.changed for pattern in patterns):
+            chosen |= found & set(self.step.get("light", []))
+        self.quick_note = "quick"
+        if len(then) > room:
+            self.quick_note += f": {len(first) + room} of {len(first) + len(then)} files that touch the change"
+        return chosen
+
     def files(self) -> list[str]:
         root = self.context.root
         ignored = {(root / name).resolve() for name in self.step.get("ignore", [])}
@@ -454,6 +549,8 @@ class PytestStep:
             for file in [path] if path.is_file() else path.rglob("test_*.py"):
                 if not ignored & {file.resolve(), *file.resolve().parents}:
                     found.add(self.context.relative(file))
+        if self.quick:
+            found = self.of_the_change(found)
         durations = self._durations()
         size = {file: (root / file).stat().st_size for file in found}
         # Longest first; a file with no record goes before all, the largest first.
@@ -567,7 +664,12 @@ class PytestStep:
         result = Result(self.name, log=self.context.relative(self.logs))
         files = self.files()
         alone = set(self.step.get("alone", []))
-        if self.light:  # the others are not looked at, listed or not
+        if self.quick and not files:
+            result.state = GREEN
+            result.note = "quick: no test touches the change"
+            result.data = {"quick": True, "files": 0, "ran": []}
+            return result
+        if self.light or self.quick:  # the others are not looked at, listed or not
             alone &= set(files)
             self.listed = {n: why for n, why in self.listed.items() if n.split("::")[0] in files}
         if alone - set(files):
@@ -589,7 +691,7 @@ class PytestStep:
             load = {node: why for node, why in red.items() if node not in still}
             red = still
         durations = {run.file: round(run.seconds, 2) for run in runs}
-        if self.light:  # the next whole run still wants its longest files first
+        if self.light or self.quick:  # the next whole run still wants its longest files first
             durations = {**self._durations(), **durations}
         self.durations_file.write_text(json.dumps(durations, indent=0), encoding="utf-8")
         if self.processes > 1 and len(red) > MAX_RERUNS and not load:
@@ -600,41 +702,25 @@ class PytestStep:
         result.note = f"{', '.join(parts)}; {len(files)} files, {self.processes} processes"
         if self.light:
             result.note = f"{LIGHT}: {result.note}"
+        if self.quick:
+            result.note = f"{self.quick_note}; {result.note}"
         for node in sorted(red):
             log = slugs.get(node.split("::")[0], "")
             result.details.append(f"{node} - {red[node]}" + (f" [{log}.log]" if log else ""))
         for node in sorted(load):
-            times = self._log_load(node, load[node], slugs[node.split("::")[0]])
-            note = f"green alone, {times} in {LOAD_DAYS} days"
-            if times >= LOAD_LIMIT:
-                note += ": put it on the list with an owner row"
-            result.details.append(f"{note}: {node} - {load[node]}")
+            log = self.logs / f"{slugs[node.split('::')[0]]}.log"
+            result.details.append(log_load(self.context, node, load[node], log))
         result.data = {
             **counts,
             "files": len(files),
             "processes": self.processes,
             "red": red,
             "green_alone": load,
+            "red_in_crowd_green_alone": len(load),
             **({"light": True} if self.light else {}),
+            **({"quick": True, "ran": sorted(files)} if self.quick or self.context.quick else {}),
         }
         return result
-
-    def _log_load(self, node: str, why: str, slug: str) -> int:
-        """Log one red that was green alone; how often within the last ``LOAD_DAYS``.
-
-        Its pytest log is kept, since the next run clears the others.
-        """
-        path = self.context.folder / "green_alone.jsonl"
-        now = dt.datetime.now(dt.UTC)
-        with path.open("a", encoding="utf-8") as stream:
-            kept = self.context.folder / "green_alone" / f"{now:%Y%m%dT%H%M%S}-{slug}.log"
-            kept.parent.mkdir(exist_ok=True)
-            shutil.copyfile(self.logs / f"{slug}.log", kept)
-            entry = {"at": now.isoformat(), "node": node, "why": why, "log": kept.name}
-            stream.write(json.dumps(entry) + "\n")
-        since = (now - dt.timedelta(days=LOAD_DAYS)).isoformat()
-        entries = map(json.loads, path.read_text(encoding="utf-8").splitlines())
-        return sum(e["node"] == node and e["at"] >= since for e in entries)
 
 
 def run_step(step: Mapping, context: Context) -> Result:
@@ -733,8 +819,21 @@ def report(results: Sequence[Result], last: str) -> list[str]:
     return [*lines, last]
 
 
+def rows_files(root: Path, settings: Mapping, key: str) -> list[str]:
+    """The files the rows of batch ``key`` name."""
+    package = record_path(root, settings, key).parent.parent
+    found = gate_runners.named_files(root, package, key)
+    if found is None:
+        raise CouldNotRun(f"{package.relative_to(root).as_posix()} has no batch {key}")
+    return found
+
+
 def gate(root: Path, args: argparse.Namespace) -> int:
     settings = load_settings(root)
+    quick = args.quick is not None
+    if quick and args.full:
+        raise CouldNotRun("--quick and --full exclude each other")
+    named = rows_files(root, settings, args.quick) if args.quick else []
     steps = [*settings["step"], *real_steps(settings, args.real, args.locks)]
     batch_record = record_path(root, settings, args.record) if args.record else None
     folder = root / ".tmp" / "gate"
@@ -746,9 +845,10 @@ def gate(root: Path, args: argparse.Namespace) -> int:
             pin(mask)
             cores = f"{mask.bit_count()} performance-core"
         python = resolve_python(settings.get("python", [sys.executable]))
-        asks = not args.full and any("skip_if_only" in step for step in steps)
-        changed_paths = changed_since(root, args.base) if asks else []
-        context = Context(root, folder, python, args.processes, changed_paths)
+        asks = quick or (not args.full and any("skip_if_only" in step for step in steps))
+        base = args.base or ("HEAD" if quick else None)
+        changed_paths = changed_since(root, base) if asks else []
+        context = Context(root, folder, python, args.processes, changed_paths, quick, named)
         started = time.monotonic()
         at = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
         head = git(root, "rev-parse", "HEAD").strip()
@@ -768,7 +868,8 @@ def gate(root: Path, args: argparse.Namespace) -> int:
             "at": at,
             "head": head,
             "changed_paths": changed,
-            "tier": " + ".join(["machine", *args.real]),
+            "tier": " + ".join(["quick" if quick else "machine", *args.real]),
+            "red_in_crowd_green_alone": sum(r.data.get("red_in_crowd_green_alone", 0) for r in results),
             "cores": cores,
             "python": python,
             "seconds": round(seconds, 1),
@@ -808,6 +909,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--processes", type=int, metavar="N", help="to measure a count")
     parser.add_argument("--base", metavar="SHA", help="the commit the work began at")
     parser.add_argument("--full", action="store_true", help="no step is light")
+    parser.add_argument("--quick", nargs="?", const="", metavar="KEY", help="of the tests only the change's")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")

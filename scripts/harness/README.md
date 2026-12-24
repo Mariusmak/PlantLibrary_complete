@@ -71,8 +71,8 @@ Procedure for keeping it true: the `harness-upkeep` skill.
    through `claude --add-dir ..`, and a suite's own copy would win over it. A folder the superproject does
    not know (the Design Kit's four, `scratch-gate`) is the suite's own.
 4. *Run-batch commit contract* — the superproject's `.claude/skills/run-batch/SKILL.md` holds the
-   strings of the commit rule (the session commits by explicit path on a green gate, never
-   amends, never pushes) and none of the four retired strings of the proposed commit. The `.codex` copies
+   strings of the commit rule (the session commits by explicit path on a green quick gate, never
+   amends, never pushes; the complete gate is the driver's, or the session's own without one) and none of the four retired strings of the proposed commit. The `.codex` copies
    keep the frozen text; check 1 holds them.
 5. *Codex compare* — only with `--with-codex-compare`: the superproject's `.claude/skills` against
    `.codex/skills` and the agent stem pairing `.md`↔`.toml`, the retired ones left out. Off by default since the freeze; kept for an unfreeze.

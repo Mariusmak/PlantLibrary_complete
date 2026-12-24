@@ -13,8 +13,10 @@ step, and checks each step without a model.
 A lane takes the first open line of its suite's ``implementation/QUEUE.md`` whose ``requires`` are
 done and whose locks are free. After the session: it ended as a success; it asked nothing; the
 tree is clean and HEAD moved; the batch's rows are done, or held by a decision of this step; the
-gate exits 0. Then the line is marked, the suite's ``main`` pushed, the gitlink committed on
-``master`` and ``master`` pushed, in that order. A failed check resumes the same session once.
+report's findings have their form; the complete gate, which only the driver runs, exits 0. Then the
+line is marked and the batch's gate record written, the suite's ``main`` pushed, the gitlink committed
+on ``master`` and ``master`` pushed, in that order. A failed check resumes the same session once, a red
+gate up to twice, with the gate's output.
 
 Standard library only. It never resets, stashes, cleans, force-pushes or deletes a branch, and it
 touches no volume and no image. Everything it keeps is under ``.tmp/orchestrator/``.
@@ -74,6 +76,7 @@ STACK_TRIES = 3  # so often the driver stays up for a stack that does not start
 READY_S = 10.0
 NIGHTLY_H = 26.0  # `run` starts a nightly when the last whole one is older
 HEAVY_SUITE = "PyApp"  # its gate has a slot of its own, and takes the machine's lock
+GATE_RESUMES = 2  # how often a red complete gate goes back to the session that made the commit
 MACHINE_WAIT_S = 45 * 60.0  # PhotoViewer's gate takes 8 to 17 minutes
 AUTO_ANSWERS = 3  # so many questions of one step the driver answers itself
 # The stack runs from the Server's working tree: a Server step that did not end done keeps it.
@@ -298,6 +301,7 @@ class Run:
 @dataclass
 class Verdict:
     problem: str = ""
+    gate: str = ""  # the output file of the complete gate that was not green
     question: str = ""
     held: list[str] = field(default_factory=list)
 
@@ -902,6 +906,7 @@ class Driver:
             "session": str(uuid.uuid4()),
             "resumed": False,
             "cuts": 0,
+            "findings": True,  # its session has the run-batch that writes a `Findings:` block
         }
         if line.kind == "batch":
             step["rows"] = suites.batch_rows(repo, line.key)
@@ -1053,13 +1058,26 @@ class Driver:
             if not verdict.problem:
                 step["held"] = verdict.held
                 return self.finish(suite)
-            if step["resumed"]:
-                return self.fail(suite, verdict.problem)
-            self.log(f"{step['id']} check {verdict.problem}; the session is resumed once")
+            if verdict.gate:
+                # The complete gate is the driver's alone, so its red is news to the session. It gets another
+                # one back only when it has committed something against the last.
+                at = head(self.cfg.repo(suite))
+                reds = step.get("gate_reds", 0)
+                if reds >= GATE_RESUMES or at == step.get("red_at"):
+                    return self.fail(suite, verdict.problem)
+                step.update(gate_reds=reds + 1, red_at=at)
+                output = Path(verdict.gate)
+                said = output.read_text(encoding="utf-8", errors="replace").strip()
+                say = template("gate", commit=at[:7], key=step["key"], output=said, path=output.as_posix())
+            else:
+                if step["resumed"]:
+                    return self.fail(suite, verdict.problem)
+                step["resumed"] = True
+                say = template("resume", problem=verdict.problem)
+            self.log(f"{step['id']} check {verdict.problem}; the session is resumed")
             self.lock_again(suite)
-            step["resumed"] = True
             self.save()
-            run = self.launch(suite, template("resume", problem=verdict.problem), resume=True)
+            run = self.launch(suite, say, resume=True)
 
     def launch(self, suite: str, prompt: str, resume: bool) -> Run:
         """Start a ``claude`` process that outlives this driver, and wait for it."""
@@ -1169,6 +1187,11 @@ class Driver:
         question = self.cfg.repo(suite) / QUESTION
         if question.is_file():
             return Verdict(question=question.read_text(encoding="utf-8", errors="replace").strip() or "?")
+        step = self.lane(suite)["step"]
+        if step["kind"] == "batch" and step.get("findings"):
+            if wrong := bad_findings(str(run.result.get("result") or ""), step["key"]):
+                text = f"f: {len(wrong)} line(s) of the report's `Findings:` block have not the form of run-batch §6: "
+                return Verdict(f"{text}{' // '.join(wrong[:3])[:600]}. End the report with the whole block again")
         return self.verify_work(suite)
 
     def verify_work(self, suite: str) -> Verdict:
@@ -1192,9 +1215,11 @@ class Driver:
             return Verdict(f"d: {'; '.join(problems[:6])}")
         # the session has ended and its tree is in order: the gate needs none of the locks
         self.release(step["id"], keep=KEEPS.get(suite, ""))
-        code, last = self.gate(suite, step["id"], step["base"])
+        code, last, output = self.gate(suite, step["id"], step["base"])
         if code:
-            return Verdict(f"e: python ../scripts/gate/gate.py exited {code}: {last}")
+            return Verdict(f"e: python ../scripts/gate/gate.py exited {code}: {last}", gate=str(output))
+        step["gate_record"] = str(output.with_name(output.name.replace(".gate.txt", ".record.json")))
+        shutil.copyfile(repo / ".tmp" / "gate" / "record.json", step["gate_record"])
         return Verdict(held=held)
 
     def verify_files(self, suite: str) -> tuple[list[str], list[str]]:
@@ -1250,9 +1275,9 @@ class Driver:
                     problems.append(f"{suites.QUEUE}: {ident} can never start: {why}")
         return problems, held
 
-    def gate(self, suite: str, name: str, base: str) -> tuple[int, str]:
+    def gate(self, suite: str, name: str, base: str) -> tuple[int, str, Path]:
         """The suite's machine tier, run by the driver itself; what differs from ``base`` may make a
-        step light. Its output stays, each run's in a file of its own, and a red one's record."""
+        step light. Its output stays, each run's in the file that is returned, and a red one's record."""
         heavy = suite == HEAVY_SUITE
         who = f"PlantLibrary driver: gate {suite} {name}"
         machine = machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, self.log)
@@ -1274,7 +1299,8 @@ class Driver:
         out = (done.stdout or "") + (done.stderr or "")
         path = self.cfg.scratch / "runs" / f"{name}_{dt.datetime.now():%m%d-%H%M%S-%f}"[:-3]
         path.parent.mkdir(parents=True, exist_ok=True)
-        Path(f"{path}.gate.txt").write_text(out, encoding="utf-8")
+        output = Path(f"{path}.gate.txt")
+        output.write_text(out, encoding="utf-8")
         self.table(
             "gates.tsv", ("at", "suite", "id", "exit", "seconds"), (now(), suite, name, done.returncode, seconds)
         )
@@ -1286,7 +1312,7 @@ class Driver:
             tests = red_tests(json.loads(record.read_text(encoding="utf-8")))
             more = f" and {len(tests) - 5} more" if len(tests) > 5 else ""
             last += f"; red: {', '.join(tests[:5])}{more}" if tests else ""
-        return done.returncode, last
+        return done.returncode, last, output
 
     # ---- how a step ends
 
@@ -1301,12 +1327,31 @@ class Driver:
         if line.state != "done":
             sha = head(repo, short=True)
             suites.set_status(repo / suites.QUEUE, step["id"], f"done {sha}")
-            git(repo, "commit", "-q", "-m", f"{SUBJECT}{step['id']} done at {sha}", "--", suites.QUEUE)
+            paths = [suites.QUEUE, *self.write_record(suite)]
+            git(repo, "add", "--", *paths)
+            git(repo, "commit", "-q", "-m", f"{SUBJECT}{step['id']} done at {sha}", "--", *paths)
             held = f"; left open: {', '.join(step['held'])}" if step.get("held") else ""
             self.log(f"{step['id']} done at {sha}{held}")
         self.publish(suite, step["id"])
         lane["step"] = None
         self.save()
+
+    def write_record(self, suite: str) -> list[str]:
+        """A batch's evidence, ``validation/<KEY>_gate.json``: the record of the complete gate at its commit.
+        One that the session committed itself, for a real-tier step or by an older text, is kept inside."""
+        step = self.lane(suite)["step"]
+        repo = self.cfg.repo(suite)
+        source = Path(step.get("gate_record") or "")
+        if step["kind"] != "batch" or not source.is_file():
+            return []
+        path = f"{suites.packages(repo)[step['key'].rsplit('-B', 1)[0]]}/validation/{step['key']}_gate.json"
+        record = {**json.loads(source.read_text(encoding="utf-8")), "key": step["key"]}
+        if git(repo, "diff", "--name-only", "--diff-filter=AM", f"{step['base']}..HEAD", "--", path).strip():
+            with contextlib.suppress(ValueError):
+                record["session_record"] = json.loads(git(repo, "show", f"HEAD:{path}"))
+        (repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (repo / path).write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return [path]
 
     def fail(self, suite: str, why: str) -> None:
         step = self.lane(suite)["step"]
@@ -1335,7 +1380,7 @@ class Driver:
         self.log(f"{step['id']} started: re-pin to design {step['note'].split()[0]}, no session, {suite}")
         version = step["note"].split()[0]
         done = repin.apply(repo, self.cfg.root / CONTRACTS, version, step["id"], self.cfg.scratch)
-        code, last = self.gate(suite, step["id"], step["base"])
+        code, last, _ = self.gate(suite, step["id"], step["base"])
         if code:
             raise DriveError(f"the re-pin is in the tree, not committed: the gate exited {code}: {last}")
         paths = changed_paths(repo)
@@ -1530,7 +1575,7 @@ class Driver:
         if step["phase"] == "waiting" and step.get("question_id"):
             self.answered_question(step["question_id"], line.id)
         say = template("answer", answer=item["text"], id=step.get("question_id") or line.id)
-        step.update(phase="ready", do="resume", resumed=False, check="", say=say)
+        step.update(phase="ready", do="resume", resumed=False, gate_reds=0, red_at="", check="", say=say)
         said = said or "your answer is taken"
         self.log(f"{line.id}: {said}; the session goes on when the lane starts")
 
@@ -1560,6 +1605,48 @@ def red_tests(record: dict[str, Any]) -> list[str]:
         if step.get("state") == "red":
             found += [*step.get("red", {}), *step.get("new", []), *step.get("gone", [])] or [step["name"]]
     return found
+
+
+FINDING = re.compile(
+    r"F-(?P<batch>[A-Z0-9]+-B[0-9.]+)-\d{2,} \| (?P<suite>[A-Za-z]+) \| P[0-3] \| [^|\s][^|]* \| \S.*"
+)
+OWNERS = ("PyApp", "Server", "AndroidApp", "Dashboard", "SharedContracts", "Workspace", "superproject")
+
+
+REPORT_FIELDS = tuple(
+    f"{name}:"
+    for name in "Batch Rows Changed Validation Gate Review Commit Notes Failure Next".split() + ["For review", "Needs you"]
+)
+
+
+def bad_findings(report: str, key: str) -> list[str]:
+    """The lines of a report's ``Findings:`` block that have not the form
+    ``F-<batch>-<nn> | suite | P0-P3 | one sentence | place``. No block, or ``none``: no findings.
+    The block ends at ``none``, at a code fence, at the report's next field, and at a blank line
+    that no further ``F-`` line follows; so the prose after a report is no finding."""
+    rows = [row.strip() for row in report.splitlines()]
+    starts = [n for n, row in enumerate(rows) if re.fullmatch(r"[#*\s]*Findings:[*\s]*(none\.?)?", row)]
+    wrong, seen, blank = [], False, False
+    if not starts or "none" in rows[starts[-1]]:
+        return []
+    for row in rows[starts[-1] + 1 :]:
+        if row.startswith("```"):
+            if seen:
+                break
+            continue
+        row = re.sub(r"^[-*] +", "", row).strip("*`").strip()
+        blank = blank or not row
+        if not row:
+            continue
+        if row.lower() in ("none", "none.", "-") or row.startswith(REPORT_FIELDS):
+            break
+        if seen and blank and not row.startswith("F-"):
+            break
+        seen, blank = True, False
+        found = FINDING.fullmatch(row)
+        if not found or found["batch"].split(".")[0] != key.split(".")[0] or found["suite"] not in OWNERS:
+            wrong.append(row)
+    return wrong
 
 
 def parse_result(text: str) -> dict[str, Any]:

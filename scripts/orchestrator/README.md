@@ -69,6 +69,10 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
 - **The four locks** belong to a session. When it has ended and its tree and files are in order, the driver gives them back and
   only then runs the gate; `STACK` of a Server step stays until the step is done. A red check takes them again before the session
   goes on, and no new step gets one it waits for.
+- **One complete gate a step, the driver's.** The session runs `gate.py --quick <KEY>` and commits (`run-batch` §6). A red
+  complete gate goes back into the same session with its output (`templates/gate.txt`), at most twice, and the second time
+  only after a new commit. A green one's record becomes `validation/<KEY>_gate.json` in the commit that marks the queue line;
+  a record the session committed (a real-tier step, or a text from before 2026-12-24) is kept in it as `session_record`.
 - **Two gate slots:** the PyApp's, and one for all other suites. The gate gets `--base`, the commit the step began at: a gate step
   with `skip_if_only` is light when the step changed package files only (head of `scripts/gate/gate.py`). The nightly runs `--full`.
 - **The machine's lock** (`machine_lock.py`, its head is the format): the PyApp's gate, and in the nightly also a gate with an
@@ -99,7 +103,7 @@ shared ones, and no suite holds a copy (`scripts/harness/check_harness_parity.py
 `state.json` (the step each lane stands at), `log.md`, `costs.tsv` (one line per run; a resumed session reports its cost so
 far, so a session's cost is its highest line),
 `gates.tsv` (the driver's own gate runs), `runs/` (each session's prompt and result; each gate run's output as
-`<ID>_<time>.gate.txt`, a red one's record beside it as `.gate.json`), `questions/`, `locks/`, `limits.log`. A step's status
+`<ID>_<time>.gate.txt`, beside it a red one's record as `.gate.json`, a green one's as `.record.json`), `questions/`, `locks/`, `limits.log`. A step's status
 in `QUEUE.md` is `todo`, `done <sha>` or `skip`; that it runs, waits or failed stands in `state.json` only, so a step makes
 one commit in its suite, not three.
 
@@ -107,6 +111,8 @@ one commit in its suite, not three.
 
 - **A row that is not done** ends a batch only when a decision file of the same step names it, or when it was `gated` or
   `deferred` before and still is.
+- **Findings:** a batch's report may end with `Findings:` lines (`run-batch` §6). A line without the form is a failed check;
+  a report without the block is not. They are read, not yet collected anywhere (`SUP-4`).
 - **`requires`:** the id of a queue line is met when the line is `done`, whatever rows it left open. Where one row matters,
   the line requires the row. A repeat is a line of its own: `PY1-B10` does not wait for `PY1-B10.2`.
 - **A circle:** `dry-run` ends with the lines that no order of steps can start; a plan act that adds one fails its check.
