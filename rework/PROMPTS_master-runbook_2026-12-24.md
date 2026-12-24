@@ -731,7 +731,7 @@ Nothing here stops a lane. Each line says what it unlocks.
 | `SUP-2` | skills from one place | built 2026-12-24 on `driver/sup-2-3` (this commit); the suites' part is `scripts/layout/skills_home.py`, run on clones only: done when it was applied to the six suites at a border |
 | `SUP-3` | one gate per step | built 2026-12-24 on `driver/sup-2-3` (this commit); in force when the branch is merged and the driver restarted |
 | `SUP-4` | the driver without a supervisor | todo |
-| `SUP-5` | reviewer agent, evidence store | todo |
+| `SUP-5` | reviewer agent, evidence store | built 2026-12-24 on `driver/sup-5` (this commit); in force when the branch is merged and the driver restarted; the nightly draws a client once its capture command exists (`WDM1-B50`, the batches of `PYDM1-P03` and `ADM1-P03`) |
 | `SUP-6` | what no gate sees | todo |
 | `SUP-7` | the move script and its rehearsal | todo |
 | `SUP-8` | the flip | todo |

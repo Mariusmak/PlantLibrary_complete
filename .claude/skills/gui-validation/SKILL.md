@@ -181,6 +181,22 @@ window's content directly (e.g., window-content capture) over a
 full-screen-region capture, both for evidence hygiene and because
 full-screen capture can be unreliable on remote/virtual sessions.
 
+**What is filed, and where** (`run-batch` §4.8). Take the pictures and logs of a
+run into the suite's `.tmp/capture/<ROW-ID>/`, then make the set with
+`python ../scripts/orchestrator/evidence.py file ...`: git gets the contact
+sheet and the manifest with size and SHA-256 of each file, the pack holds the
+verdict, the full files go to the evidence store that `PLANTLIBRARY_EVIDENCE`
+names, under `<suite>/<ROW-ID>-<yyyymmdd>-<nn>/`. No full picture is committed.
+A picture that only shows how a page looks needs no window: use the suite's
+capture command once it has one.
+
+**Never the operator's data.** The application under test runs on a generated,
+fixture or seeded library in a folder of this run, never on the operator's
+library, account, photos or settings; confirm the library's path before the
+first picture. A picture that shows the operator's data or another program's
+window all the same is not filed and not described in detail: say that it
+happened, and take it again.
+
 ## 12. Failure classification
 
 Classify every unexpected result into one category before deciding what to

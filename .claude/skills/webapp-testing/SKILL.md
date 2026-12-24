@@ -25,6 +25,23 @@ existing setup:
   server + the existing e2e config; only reach for `with_server.py` if you
   need one-off ad hoc automation outside the e2e suite.
 
+### Pictures of a page
+
+- **How a page looks** is `npm run capture -- --row <ROW-ID>` once `package.json` has that script
+  (planned as `WDM1-B50`, `DM-DEC-77`): every page and state from fixtures, without stack or lock.
+  `--only "<regex>"` chooses pictures by name. It proves looks, never that data was read or saved:
+  that stays with the live specs.
+- **A capture set in git is the contact sheet (`sheet.jpg`), `manifest.json` with size and SHA-256 of
+  each file, and the verdict in the row's pack**, in `validation/evidence/<ROW-ID>-<yyyymmdd>-<nn>/` of the
+  row's package. The full pictures go to the evidence store, `$PLANTLIBRARY_EVIDENCE/Dashboard/` and the
+  same folder name; without the variable they stay under `.tmp/capture/` and the manifest says so. No
+  full picture is committed (`run-batch` §4.8).
+- **Pictures a live spec takes** go into `.tmp/capture/<ROW-ID>/` and are filed with
+  `python ../scripts/orchestrator/evidence.py file ...`; its head is the form of the manifest, key by key.
+  The capture command writes the same keys, and `evidence.py check <folder>` holds both to them.
+- **Never the operator's data:** fixtures, or the seeded test garden on the dev stack; never the
+  operator's account, garden, photos or own browser profile.
+
 **Helper Scripts Available**:
 - `scripts/with_server.py` - Manages server lifecycle (supports multiple servers)
 

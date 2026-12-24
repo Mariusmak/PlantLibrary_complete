@@ -29,6 +29,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import drive
+import evidence
 import machine_lock
 import nightly
 import suites
@@ -226,6 +227,7 @@ class DriverCase(unittest.TestCase):
         url = f"http://127.0.0.1:{server.server_port}"
         env = {"CLAUDE_DOUBLE": str(self.plan), "GIT_TRACE": str(trace), "DOCKER_RIG": str(self.base)}
         env |= {"STACK_BASE_URL": url, "STACK_ISSUER": url, machine_lock.VARIABLE: str(self.base / "machine")}
+        env |= {evidence.VARIABLE: str(self.base / "evidence")}
         patched = mock.patch.dict(os.environ, env)
         patched.start()
         self.addCleanup(patched.stop)

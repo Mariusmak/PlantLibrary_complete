@@ -46,6 +46,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.modules.setdefault("drive", sys.modules[__name__])  # nightly.py imports this module, also as a script
+import evidence
 import machine_lock
 import repin
 import suites
@@ -244,8 +245,10 @@ def claude_version(command: Sequence[str]) -> tuple[int, ...] | None:
 
 
 def child_environment() -> dict[str, str]:
-    """Without the variables of a Claude session the driver itself was started from."""
+    """Without the variables of a Claude session the driver itself was started from, and with the
+    evidence store's: every session, gate and nightly gets its environment here."""
     env = dict(os.environ)
+    evidence.announce(env)
     if "CLAUDECODE" in env:
         for name in list(env):
             session = name.startswith(("CLAUDE_CODE_", "CLAUDE_AGENT_SDK")) and "GIT_BASH" not in name

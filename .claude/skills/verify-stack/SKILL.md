@@ -143,6 +143,9 @@ the diff is the convergence evidence.
    its evidence.
 4. **Capture**: evidence files named `<ROW-ID>_<flow>_<timestamp>.<ext>`
    into the run folder; `after` snapshots following each mutating scenario.
+   Pictures, UI dumps and logs are not committed: they are filed as a capture
+   set (`run-batch` §4.8), sheet and manifest in git, the files in the
+   evidence store. The JSON snapshots stay in the run folder.
 5. **On failure**: record the exact command/screen + error, log a gap
    (`MVP_VALIDATION_GAP_LOG.md` conventions: next `VGAP-NNN`, or the V1
    package's register), mark the scenario `fail` or `pass-with-gap`, and

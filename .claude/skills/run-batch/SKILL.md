@@ -5,8 +5,9 @@ user-invocable: true
 argument-hint: "[suite-or-package-path] [batch-key]"
 ---
 
-<!-- run-batch skill version: 2.1.0-pl (2026-12-24, master runbook step SUP-3: the session runs the quick gate,
-     the driver the one complete gate; the report ends with `Findings:`). 2.0.0-pl (2026-12-22) replaced the
+<!-- run-batch skill version: 2.2.0-pl (2026-12-24, master runbook step SUP-5: a capture set in git is sheet,
+     manifest and verdict, §4.8, and `gui-reviewer` looks at it, §6.1). 2.1.0-pl (2026-12-24, SUP-3: the session
+     runs the quick gate, the driver the one complete gate; the report ends with `Findings:`). 2.0.0-pl (2026-12-22) replaced the
      unversioned text of master rework step B1-1.
      Basis: the operator's answers Q-C2-817, -819, -820, -822 to -825
      (rework/REGISTER_operator-questions_2026-10-13.md) and section 7 of
@@ -101,8 +102,19 @@ process: narrow reads, direct edits, compact output.
    its length (the maximum is 3,600,000 ms).
 7. Long output goes to a file under the suite's `.tmp/`; search it, quote at most 20 lines.
 8. **What still gets written evidence:** a walkthrough on a real screen, device or stack (the
-   pack its skill describes, `validation/<BATCH-KEY>_<slug>.md` with its screenshots), and a
+   pack its skill describes, `validation/<BATCH-KEY>_<slug>.md` with its capture set), and a
    row whose done-when is a measurement or a document (where the row says). Nothing else.
+   - **A capture set in git is three things:** the contact sheet, the manifest with size and
+     SHA-256 of each file, and the verdict in words (in the pack). The full files, pictures, UI
+     dumps and logs, go to the evidence store, `$PLANTLIBRARY_EVIDENCE/<suite>/<row>-<yyyymmdd>-<nn>/`.
+     What git holds today stays; no new full picture is committed, whatever an older row says.
+   - The suite's capture command writes such a set (`--row <ROW-ID>`). Without one, or for pictures
+     of a real window, device or stack: take them into `.tmp/capture/<ROW-ID>/`, then `python
+     ../scripts/orchestrator/evidence.py file --row <ROW-ID> --from .tmp/capture/<ROW-ID> --out
+     implementation/<Package>/validation/evidence --data <generated|fixture|seeded>`; its head is
+     the form of the manifest, its `check <folder>` holds any set to it.
+   - **Never a picture of the operator's data:** generated, fixture or seeded data only, never the
+     operator's library, account, photos or desktop. Such a picture is not filed; say so in the report.
 
 ## 5. Route, and decide
 
@@ -126,6 +138,12 @@ process: narrow reads, direct edits, compact output.
    finding. No second pass: the gate checks the fixes. If you cannot spawn one, read `git
    diff` against the same criteria yourself. A diff of documents, tests or package files only
    gets no reviewer.
+   - **A batch that filed a capture set** has it looked at, once: give `gui-reviewer` the set's
+     folder, the page contracts (`design/contracts/pages/<platform>/`), the suite and the batch key.
+     A finding inside the batch's rows is fixed and its picture taken again; every other one
+     becomes a line of the report's `Findings:`, numbered on. Its verdict goes into the pack in a
+     few lines. If you cannot spawn one, look at the pictures yourself by the rules of
+     `.claude/agents/gui-reviewer.md` in the superproject. An operator's sign-off it does not replace.
 2. **Write the records first,** so that the gate reads the tree you commit, each file with its
    own line endings:
    - the rows' statuses, only this batch's lines. Partial work is `needs-reverify` with a

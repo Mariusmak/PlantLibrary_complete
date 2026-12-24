@@ -17,8 +17,8 @@ It plays what the test put down for the queue line it is started for (``-n <ID>`
     exit      int                  the exit code (default 0)
 
 Each call is recorded in ``calls/``: its arguments, its prompt, the locks held while it ran, when
-it began and ended, and whether it saw the variables of a parent session. ``--version`` prints the
-file ``version`` (default 2.1.400).
+it began and ended, the evidence store it was told, and whether it saw the variables of a parent
+session. ``--version`` prints the file ``version`` (default 2.1.400).
 """
 
 from __future__ import annotations
@@ -68,6 +68,7 @@ def main(argv: list[str]) -> int:
         "cwd": Path.cwd().name,
         "locks": sorted(p.name for p in locks.glob("*")) if locks.is_dir() else [],
         "nested": "CLAUDECODE" in os.environ,
+        "evidence": os.environ.get("PLANTLIBRARY_EVIDENCE"),
         "began": began,
     }
     record = plan / "calls" / f"{began}-{ident}.json"
