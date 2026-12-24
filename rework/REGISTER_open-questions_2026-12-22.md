@@ -16,7 +16,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-835` | PYDM1-B51 is finished but not committed, because the gate was red twice on a known flaky test: how shall it go on? | (a) run the gate once more while no other suite's session is working, and commit if it is green (recommended); (b) first repair the flake (PY-V1-TEST-01, planned by the queue line PY1-P01), then gate and commit this batch. | PyApp, `PYDM1-B51` | 2026-12-24 |
+| — | none is open | | | |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
