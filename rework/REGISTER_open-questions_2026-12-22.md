@@ -16,7 +16,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-839` | Does the operator accept the AndroidApp's design migration on the report `implementation/Design_Migration_V1/validation/Final_Acceptance_Checklist.md`? | (a) recommended: accept, with the four named points open until `ADM1-B46` has built them; (b) not yet: `ADM1-B46` first, then the three gates that still fail are read again and you are asked again; (c) accept as it is, and the four points are not repaired (`ADM1-B46` is dropped). | AndroidApp, `ADM1-B23.2` | 2026-12-24 |
+| — | none is open | | | |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
