@@ -16,7 +16,6 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-836` | PYDM1-B51 is committed at cee0c91 with a green gate, but the driver's gate on that commit was red on another known flaky test: how shall the step end? | (a) close PYDM1-B51 at cee0c91, and move the repair of both flakes to the front of the PyApp lane, before PYDM1-B52 (recommended); (b) let the driver run its gate once more on cee0c91 and repair the flakes later. | PyApp, `PYDM1-B51` | 2026-12-24 |
 | `Q-C2-837` | Do you accept the AndroidApp's design migration on the report `implementation/Design_Migration_V1/validation/Final_Acceptance_Checklist.md`? | (a) not yet: ADM1-B45 repairs the points below, then the failed gates are read again and you are asked again (recommended); (b) accept with the named points open: the four main faults count as deviations you approve, and ADM1-B45 still runs; (c) accept. | AndroidApp, `ADM1-B23` | 2026-12-24 |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
