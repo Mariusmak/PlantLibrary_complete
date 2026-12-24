@@ -23,5 +23,5 @@ tools. The driver runs it at the task's last commit, then pushes.
 
 | Status | Id | Kind | Model | Effort | Locks | Requires | Note |
 |---|---|---|---|---|---|---|---|
-| todo | SUP-6 | task | opus | high | - | SUP-5 | rework/PROMPTS_master-runbook_2026-12-24.md "SUP-6"; restart the driver after it |
+| done 56202a7 | SUP-6 | task | opus | high | - | SUP-5 | rework/PROMPTS_master-runbook_2026-12-24.md "SUP-6"; restart the driver after it |
 | todo | SUP-8 | task | opus | high | ALONE | SUP-5, SUP-6, PY1-P11* | rework/PROMPTS_master-runbook_2026-12-24.md "SUP-8"; the flip, about three hours; the driver stays up and holds every lane |
