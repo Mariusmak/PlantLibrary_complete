@@ -733,7 +733,7 @@ Nothing here stops a lane. Each line says what it unlocks.
 | `SUP-4` | the driver without a supervisor | todo |
 | `SUP-5` | reviewer agent, evidence store | todo |
 | `SUP-6` | what no gate sees | todo |
-| `SUP-7` | the move script and its rehearsal | todo |
+| `SUP-7` | the move script and its rehearsal | done 2026-12-24 (this commit), `EVIDENCE_restructure-rehearsal_2026-12-24.md`; its section 5 lists what `SUP-8` edits by hand |
 | `SUP-8` | the flip | todo |
 | Wave 0 lines | section 6 | in the suites' queues: a line's status there is the truth |
 | Waves 1 to 5 | section 6 | queued when their condition holds |
