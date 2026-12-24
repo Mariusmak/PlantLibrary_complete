@@ -5,9 +5,13 @@ It plays what the test put down for the queue line it is started for (``-n <ID>`
 
     write     {path: text}         files of the suite, written
     replace   {path: [old, new]}   text replaced in a file of the suite
+    delete    [path]               files of the suite, deleted
     commit    subject              ``git add -A`` and a commit
+    lose      [path]               files of the suite, deleted after the commit
     question  text                 .tmp/orchestrator/question.md
     until     name                 wait until the test puts down the file <name>
+    tools     [[tool, command]]    asks the hooks of its --settings about each, as Claude Code does
+                                   before it runs one; runs none, and records each exit and answer
     result    text                 the result's text
     subtype   text                 the result's subtype (default "success")
     exit      int                  the exit code (default 0)
@@ -29,6 +33,19 @@ from pathlib import Path
 
 def git(*args: str) -> None:
     subprocess.run(["git", *args], check=True, capture_output=True)
+
+
+def ask_hooks(argv: list[str], tool: str, command: str) -> list[object]:
+    settings = json.loads(Path(argv[argv.index("--settings") + 1]).read_text("utf-8"))
+    call = {"tool_name": tool, "tool_input": {"command": command}, "cwd": str(Path.cwd())}
+    for entry in settings["hooks"]["PreToolUse"]:
+        if tool in entry["matcher"].split("|"):
+            for hook in entry["hooks"]:
+                asked = [hook["command"], *hook["args"]]
+                done = subprocess.run(asked, input=json.dumps(call), capture_output=True, text=True)
+                if done.returncode:
+                    return [done.returncode, done.stderr]
+    return [0, ""]
 
 
 def main(argv: list[str]) -> int:
@@ -60,6 +77,8 @@ def main(argv: list[str]) -> int:
     if "until" in action:
         while not (plan / action["until"]).is_file():
             time.sleep(0.05)
+    if "tools" in action:
+        call["tools"] = [ask_hooks(argv, *each) for each in action["tools"]]
     for name, text in action.get("write", {}).items():
         path = Path(name)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -69,9 +88,13 @@ def main(argv: list[str]) -> int:
         text = path.read_bytes().decode("utf-8")
         assert old in text, f"{old!r} is not in {name}"
         path.write_bytes(text.replace(old, new).encode("utf-8"))
+    for name in action.get("delete", []):
+        Path(name).unlink()
     if "commit" in action:
         git("add", "-A")
         git("commit", "-q", "-m", action["commit"])
+    for name in action.get("lose", []):
+        Path(name).unlink()
     if "question" in action:
         question = Path(".tmp/orchestrator/question.md")
         question.parent.mkdir(parents=True, exist_ok=True)

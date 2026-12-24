@@ -7,11 +7,13 @@ for the ``claude`` executable (``claude_double.py``). No model, no network.
 from __future__ import annotations
 
 import contextlib
+import http.server
 import io
 import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -19,6 +21,7 @@ import textwrap
 import threading
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -26,6 +29,8 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import drive
+import machine_lock
+import nightly
 import suites
 
 SUPER = HERE.parents[1]
@@ -89,6 +94,36 @@ python check.py
 
 ## Outcome
 """
+
+
+DOCKER = """
+import os, sys
+from pathlib import Path
+base = Path(os.environ["DOCKER_RIG"])
+with open(base / "docker.calls", "a") as f:
+    print(*sys.argv[1:], file=f)
+if (base / "docker.broken").is_file():
+    sys.exit(1)
+if "up" in sys.argv:
+    (base / "stack.down").unlink(missing_ok=True)
+"""
+
+
+def health_server(down: Path) -> http.server.ThreadingHTTPServer:
+    """In place of the stack: ready, unless the file is there."""
+
+    class Health(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(503 if down.is_file() else 200)
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Health)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 def text(raw: str, **values: str) -> str:
@@ -184,9 +219,17 @@ class DriverCase(unittest.TestCase):
         self.plan = self.base / "double"
         self.plan.mkdir()
         trace = self.base / "git.trace"
-        patched = mock.patch.dict(os.environ, {"CLAUDE_DOUBLE": str(self.plan), "GIT_TRACE": str(trace)})
+        (self.base / "docker.py").write_text(text(DOCKER), "utf-8")
+        server = health_server(self.base / "stack.down")
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = f"http://127.0.0.1:{server.server_port}"
+        env = {"CLAUDE_DOUBLE": str(self.plan), "GIT_TRACE": str(trace), "DOCKER_RIG": str(self.base)}
+        env |= {"STACK_BASE_URL": url, "STACK_ISSUER": url, machine_lock.VARIABLE: str(self.base / "machine")}
+        patched = mock.patch.dict(os.environ, env)
         patched.start()
         self.addCleanup(patched.stop)
+        self.enterContext(mock.patch.object(drive, "READY_S", 1.0))
         self.addCleanup(self.nothing_forbidden, trace)
 
     def nothing_forbidden(self, trace: Path) -> None:
@@ -223,6 +266,9 @@ class DriverCase(unittest.TestCase):
 
     def arguments(self, *args: str) -> list[str]:
         fast = ["--poll", "0.2", "--limit-wait", "0.1"]
+        if "run" in args:  # never the machine's docker, and a nightly only where a test wants one
+            args = (*args, "--docker", json.dumps([sys.executable, "-B", str(self.base / "docker.py")]))
+            args = tuple(a for a in args if a != "--nights") if "--nights" in args else (*args, "--no-nightly")
         return ["--root", str(self.root), "--claude", json.dumps(DOUBLE), *fast, *args]
 
     def drive(self, *args: str) -> tuple[int, str]:
@@ -230,6 +276,19 @@ class DriverCase(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = drive.main(self.arguments(*args))
         return code, out.getvalue()
+
+    def beside(self, *args: str) -> tuple[threading.Thread, list[tuple[int, str]]]:
+        """The driver in a thread; its result is in the list when the thread has ended."""
+        results: list[tuple[int, str]] = []
+        thread = threading.Thread(target=lambda: results.append(self.drive(*args)))
+        thread.start()
+        return thread, results
+
+    def wait_until(self, holds: Callable[[], Any], seconds: float = 60) -> None:
+        end = time.monotonic() + seconds
+        while not holds():
+            self.assertLess(time.monotonic(), end, "waited too long")
+            time.sleep(0.05)
 
     def calls(self, ident: str = "") -> list[dict[str, Any]]:
         found = [json.loads(p.read_text("utf-8")) for p in sorted((self.plan / "calls").glob("*.json"))]
@@ -277,7 +336,7 @@ class OneStep(DriverCase):
         given = dict(zip(call["argv"][1::2], call["argv"][2::2], strict=False))
         self.assertEqual(given["--model"], "claude-opus-5-6")
         self.assertEqual((given["--effort"], given["--permission-mode"]), ("high", "auto"))
-        self.assertTrue(given["--settings"].endswith("settings.json"))
+        self.assertTrue(given["--settings"].endswith("settings.driver.json"))
         self.assertFalse(call["nested"], "the child saw the parent session's variables")
         log = git(self.repo("PyApp"), "log", "--format=%s", "-3").splitlines()
         self.assertRegex(log[0], r"^drive: PY1-B01 done at [0-9a-f]{7}$")
@@ -365,7 +424,7 @@ class OneStep(DriverCase):
         self.queue(PyApp=[line("PY1-B01")])
         (self.plan / "version").write_text("2.1.201")
         self.drive("run")
-        self.assertIn("need 2.1.280 or newer", self.step("PyApp")["check"])
+        self.assertIn("need 2.1.357 or newer", self.step("PyApp")["check"])
         self.assertEqual(self.calls(), [])
 
 
@@ -533,12 +592,6 @@ class Lanes(DriverCase):
         self.drive("run", "--max-steps", "1", "--lanes", "PyApp")
         self.assertEqual([c["id"] for c in self.calls()], ["PY1-B02", "PY1-B01"])
 
-    def wait_until(self, holds: Any, seconds: float = 60) -> None:
-        end = time.monotonic() + seconds
-        while not holds():
-            self.assertLess(time.monotonic(), end, "waited too long")
-            time.sleep(0.05)
-
 
 class Operator(DriverCase):
     def test_a_question_and_its_answer(self) -> None:
@@ -573,14 +626,14 @@ class Operator(DriverCase):
         results: list[tuple[int, str]] = []
         thread = threading.Thread(target=lambda: results.append(self.drive("run")))
         thread.start()
-        Lanes.wait_until(self, lambda: (self.step("PyApp") or {}).get("phase") == "waiting")  # type: ignore[arg-type]
+        self.wait_until(lambda: (self.step("PyApp") or {}).get("phase") == "waiting")
         told = subprocess.run(
             [sys.executable, "-B", str(HERE / "drive.py"), *self.arguments("answer", "PY1-B01", "yes")],
             capture_output=True,
             text=True,
         )
         self.assertIn("The running driver takes it up", told.stdout)
-        Lanes.wait_until(self, lambda: self.calls("PY1-B02"))  # type: ignore[arg-type]
+        self.wait_until(lambda: self.calls("PY1-B02"))
         self.drive("pause")
         (self.plan / "go").write_text("")
         thread.join(60)
@@ -645,7 +698,7 @@ class Restart(DriverCase):
         self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")])
         self.acts("PY1-B01", finished("PY-V1-R-01", until="go"))
         first = self.driver()
-        Lanes.wait_until(self, lambda: self.calls() and (self.step("PyApp") or {}).get("pid"))  # type: ignore[arg-type]
+        self.wait_until(lambda: self.calls() and (self.step("PyApp") or {}).get("pid"))
         self.assertIn("another driver runs", self.drive("run")[1])
         first.kill()
         first.communicate()
@@ -662,7 +715,7 @@ class Restart(DriverCase):
         self.queue(PyApp=[line("PY1-B01")])
         self.acts("PY1-B01", {"until": "never"}, finished("PY-V1-R-01"))
         first = self.driver()
-        Lanes.wait_until(self, lambda: self.calls() and (self.step("PyApp") or {}).get("pid"))  # type: ignore[arg-type]
+        self.wait_until(lambda: self.calls() and (self.step("PyApp") or {}).get("pid"))
         first.kill()
         first.communicate()
         step = self.step("PyApp") or {}
@@ -671,6 +724,482 @@ class Restart(DriverCase):
         self.assertEqual(code, 0, out)
         self.assertIn("This session was cut off", self.calls()[1]["prompt"])
         self.assertIn(step["session"], self.calls()[1]["argv"])
+
+
+class Safety(DriverCase):
+    """What a session must not do, and what the driver sees of it afterwards."""
+
+    def test_the_sessions_settings_refuse_a_loose_delete(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        asked = [
+            ["Bash", 'find . -name "*.db*" -delete'],
+            ["Bash", 'rm -rf "$X/"'],
+            ["PowerShell", "Remove-Item -Recurse $x"],
+            ["Bash", "rm -rf .tmp/p/run-1"],
+            ["PowerShell", "Remove-Item -Recurse .tmp\\p\\run-1"],
+        ]
+        self.acts("PY1-B01", finished("PY-V1-R-01", tools=asked))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        answers = self.calls()[0]["tools"]
+        self.assertEqual([exit_code for exit_code, _ in answers], [2, 2, 2, 0, 0])
+        self.assertIn("rm -rf .tmp/<batch>/<folder>", answers[0][1])
+
+    def test_the_drivers_deny_list_is_the_interactive_one_and_more(self) -> None:
+        mine, ours = (
+            json.loads(path.read_text("utf-8"))
+            for path in (SUPER / ".claude/settings.json", drive.TEMPLATES / "settings.driver.json")
+        )
+        self.assertEqual(mine["env"], ours["env"])
+        listed = set(ours["permissions"]["deny"])
+        self.assertLessEqual(set(mine["permissions"]["deny"]), listed)
+        self.assertNotIn("Bash(git push*)", mine["permissions"]["deny"])
+        for rule in ("git push*", "git commit --amend*", "git clean*", "docker volume rm*", "docker compose down -v*"):
+            self.assertLessEqual({f"Bash({rule})", f"PowerShell({rule})"}, listed)
+
+    def test_no_session_starts_behind_a_guard_that_does_not_work(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        with mock.patch.object(drive, "GUARD", self.base / "gone.py"):
+            self.drive("run")
+        self.assertEqual(self.calls(), [])
+        self.assertIn("the guard of the sessions does not work", self.step("PyApp")["check"])
+
+    def test_empty_files_that_go_or_come_are_changes_and_line_endings_are_not(self) -> None:
+        repo = self.repo("PyApp")
+        for name, body in {"empty.py": b"", "gone.py": b"x\n", "lines.py": b"a\nb\n"}.items():
+            (repo / name).write_bytes(body)
+        self.commit("PyApp", "files")
+        (repo / "lines.py").write_bytes(b"a\r\nb\r\n")
+        self.assertEqual(drive.changed_paths(repo), [])
+        (repo / "empty.py").unlink()
+        (repo / "gone.py").unlink()
+        (repo / "new.py").write_bytes(b"")
+        git(repo, "add", "new.py")
+        (repo / "loose.py").write_bytes(b"")
+        self.assertEqual(drive.changed_paths(repo), ["empty.py", "gone.py", "loose.py", "new.py"])
+
+    def test_a_tracked_file_that_a_session_deleted_fails_the_check(self) -> None:
+        for name in ("empty.py", "old.py"):
+            (self.repo("PyApp") / name).write_bytes(b"")
+        self.queue(PyApp=[line("PY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01", delete=["old.py"], lose=["empty.py"]), {"write": {"empty.py": ""}})
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("c: 1 path(s) are not committed: empty.py; 1 of them are deleted: empty.py", self.calls()[1]["prompt"])
+        self.assertIn("PY1-B01 deleted 1 tracked file(s) in its commits: old.py", out)
+
+
+class Errors(DriverCase):
+    def test_a_git_error_in_one_suite_leaves_the_others_alone(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")], Server=[line("SV1-B01")], Workspace=[line("SY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.acts("SY1-B01", finished("SY-V1-R-01"))
+        real = drive.git
+
+        def broken(repo: Path, *args: str) -> str:
+            if repo.name.endswith("Server") and args[:2] == ("rev-parse", "--abbrev-ref"):
+                raise drive.GitError("git rev-parse in PlantLibrary_Server: no answer")
+            return real(repo, *args)
+
+        with mock.patch.object(drive, "git", broken):
+            code, out = self.drive("run")
+        self.assertEqual(code, 1)
+        self.assert_published("PyApp")
+        self.assert_published("Workspace")
+        self.assertEqual(out.count("Server: GitError: git rev-parse in PlantLibrary_Server: no answer; tried again"), 1)
+        self.assertEqual(out.count("the same error at 10 polls"), 1)
+        self.assertEqual((self.step("Server"), self.locks()), (None, []))
+
+    def test_an_error_that_passes_costs_nothing(self) -> None:
+        self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        real, failures = drive.Driver.new_step, iter([drive.GitError("a moment"), drive.GitError("a moment")])
+
+        def shaky(driver: drive.Driver, x: suites.Line) -> dict[str, Any]:
+            for error in failures:
+                raise error
+            return real(driver, x)
+
+        with mock.patch.object(drive.Driver, "new_step", shaky):
+            code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assert_published("PyApp")
+
+    def test_a_broken_message_is_set_aside_and_a_failing_one_is_tried_again(self) -> None:
+        self.queue(PyApp=[line("PY1-O01", "operator", note="look")], Workspace=[line("SY1-O01", "operator", note="look")])
+        inbox = self.root / drive.SCRATCH / "inbox"
+        inbox.mkdir(parents=True)
+        (inbox / "1.json").write_text("{", "utf-8")
+        (inbox / "2.json").write_text('{"verb": "sing", "id": "PY1-O01"}', "utf-8")
+        for name, ident in (("3", "PY1-O01"), ("4", "SY1-O01")):
+            (inbox / f"{name}.json").write_text(json.dumps({"verb": "ack", "id": ident}), "utf-8")
+        real, failures = drive.Driver.on_ack, iter([drive.GitError("a moment")])
+
+        def shaky(driver: drive.Driver, x: suites.Line, item: dict[str, Any]) -> None:
+            for error in failures:
+                raise error
+            real(driver, x, item)
+
+        with mock.patch.object(drive.Driver, "on_ack", shaky):
+            code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(sorted(p.name for p in inbox.iterdir()), ["1.bad", "2.bad"])
+        self.assertRegex(self.statuses("PyApp")["PY1-O01"], "^done ")
+        self.assertRegex(self.statuses("Workspace")["SY1-O01"], "^done ")
+
+    def test_a_remote_that_never_answers_is_left_after_the_limit(self) -> None:
+        with socket.create_server(("127.0.0.1", 0)) as silent, mock.patch.object(drive, "NET_S", 1.0):
+            began = time.monotonic()
+            done = drive.git_run(self.repo("PyApp"), "fetch", f"http://127.0.0.1:{silent.getsockname()[1]}/x", "main")
+        self.assertEqual((done.returncode, drive.last_line(done)), (124, "no end after 1 s"))
+        self.assertLess(time.monotonic() - began, 15)
+
+    def test_a_lane_with_a_standing_problem_is_fetched_once_in_five_minutes(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")], Workspace=[line("SY1-B01")])
+        (self.repo("Workspace") / "left.txt").write_text("somebody's")
+        self.acts("PY1-B01", finished("PY-V1-R-01", until="go"))
+        thread, results = self.beside("run")
+        self.wait_until(self.calls)
+        time.sleep(1.5)  # some polls
+        (self.plan / "go").write_text("")
+        thread.join(60)
+        self.assertIn("Workspace starts nothing", results[0][1])
+        trace = (self.base / "git.trace").read_text("utf-8", errors="replace")
+        self.assertEqual(trace.count("built-in: git fetch --quiet origin main"), 2)
+
+
+HOLD = """
+import sys, time
+from pathlib import Path
+here = Path("../.tmp/gates")
+here.mkdir(parents=True, exist_ok=True)
+(here / Path.cwd().name).touch()
+while Path("../.tmp/hold").exists():
+    time.sleep(0.05)
+(here / Path.cwd().name).unlink()
+flag = Path(".tmp/red")
+print("a red test" if flag.is_file() else "all green")
+sys.exit(flag.is_file())
+"""
+
+
+class Gates(DriverCase):
+    def slow_gates(self) -> Path:
+        """Each gate marks that it runs, and runs until the file goes."""
+        for suite in SUITES:
+            (self.repo(suite) / "check.py").write_bytes(text(HOLD).encode())
+        hold = self.root / ".tmp" / "hold"
+        hold.parent.mkdir(exist_ok=True)
+        hold.write_text("")
+        return hold
+
+    def at_the_gate(self) -> set[str]:
+        return {p.name.removeprefix("PlantLibrary_") for p in (self.root / ".tmp/gates").glob("*")}
+
+    def test_a_step_gives_its_locks_back_before_its_gate(self) -> None:
+        hold = self.slow_gates()
+        self.queue(PyApp=[line("PY1-B01", locks="STACK, SCREEN")], Workspace=[line("SY1-B01", locks="STACK")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.acts("SY1-B01", finished("SY-V1-R-01"))
+        thread, results = self.beside("run")
+        self.wait_until(lambda: self.at_the_gate() == {"PyApp", "Workspace"})  # both sessions ended, both under STACK
+        self.assertEqual([c["locks"] for c in self.calls()], [["SCREEN", "STACK"], ["STACK"]])
+        self.assertIn("PY1-B01 has ended: the screen is yours again", self.scratch("log.md"))
+        hold.unlink()
+        thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+
+    def test_a_server_step_keeps_the_stack_through_its_gate(self) -> None:
+        hold = self.slow_gates()
+        self.queue(Server=[line("SV1-B01", locks="STACK, DESKTOP")], PyApp=[line("PY1-B01", locks="STACK")])
+        self.acts("SV1-B01", finished("SV-V1-R-01"))
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        (self.root / drive.SCRATCH).mkdir(parents=True, exist_ok=True)
+        state = {"lanes": {"PyApp": {"step": None, "last": "2"}, "Server": {"step": None, "last": "1"}}}
+        (self.root / drive.SCRATCH / "state.json").write_text(json.dumps(state), "utf-8")
+        thread, results = self.beside("run")
+        self.wait_until(lambda: self.at_the_gate() == {"Server"})
+        time.sleep(1)
+        self.assertEqual((self.locks(), self.calls("PY1-B01")), (["STACK"], []))
+        hold.unlink()
+        thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+
+    def test_the_short_suites_share_a_slot_beside_the_pyapp(self) -> None:
+        hold = self.slow_gates()
+        self.queue(PyApp=[line("PY1-B01")], Server=[line("SV1-B01")], Workspace=[line("SY1-B01")])
+        for ident, row in (("PY1-B01", "PY-V1-R-01"), ("SV1-B01", "SV-V1-R-01"), ("SY1-B01", "SY-V1-R-01")):
+            self.acts(ident, finished(row))
+        thread, results = self.beside("run")
+        self.wait_until(lambda: len(self.at_the_gate()) == 2)
+        time.sleep(1)
+        self.assertEqual(len(self.at_the_gate()), 2)
+        self.assertIn("PyApp", self.at_the_gate())
+        hold.unlink()
+        thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+
+    def test_a_red_check_takes_the_locks_again_and_waits_for_them(self) -> None:
+        self.queue(PyApp=[line("PY1-B01", locks="STACK")], Workspace=[line("SY1-B01", locks="STACK")])
+        hold = self.slow_gates()
+        self.commit("PyApp", "slow gates")
+        self.commit("Workspace", "slow gates")
+        green = {"replace": {"check.py": ['".tmp/red"', '".tmp/no"']}, "commit": "green"}
+        self.acts("PY1-B01", finished("PY-V1-R-01", write={".tmp/red": ""}), green)
+        self.acts("SY1-B01", finished("SY-V1-R-01", until="go"))
+        thread, results = self.beside("run")
+        self.wait_until(lambda: self.calls("SY1-B01"))  # it has STACK, while the PyApp's gate runs
+        hold.unlink()
+        self.wait_until(lambda: "PY1-B01 waits to have its locks again: STACK" in self.scratch("log.md"))
+        self.assertEqual(len(self.calls("PY1-B01")), 1)
+        (self.plan / "go").write_text("")
+        thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+        self.assertEqual([c["locks"] for c in self.calls("PY1-B01")], [["STACK"], ["STACK"]])
+        self.assertGreater(self.calls("PY1-B01")[1]["began"], self.calls("SY1-B01")[0]["ended"])
+
+    def test_a_red_gate_leaves_its_output_and_names_its_test(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        green = {"replace": {"check.py": ['".tmp/red"', '".tmp/no"']}, "commit": "green"}
+        self.acts("PY1-B01", finished("PY-V1-R-01", write={".tmp/red": ""}), green)
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        runs = self.root / drive.SCRATCH / "runs"
+        red, passed = sorted(runs.glob("PY1-B01_*.gate.txt"))
+        self.assertIn("GATE RED", red.read_text("utf-8"))
+        self.assertIn("GATE GREEN", passed.read_text("utf-8"))
+        [record] = runs.glob("*.gate.json")
+        self.assertEqual((json.loads(record.read_text("utf-8"))["verdict"], record.name[:-5]), ("red", red.name[:-4]))
+        self.assertRegex(self.scratch("log.md"), r"exited 1: .*; red: check")
+        steps = [
+            {"name": "pytest", "state": "red", "red": {"tests/a.py::b": "why"}},
+            {"name": "format", "state": "red", "new": ["x.py"], "gone": []},
+            {"name": "tsc", "state": "red"},
+            {"name": "fine", "state": "green"},
+        ]
+        self.assertEqual(drive.red_tests({"steps": steps}), ["tests/a.py::b", "x.py", "tsc"])
+
+    def test_a_step_of_package_files_has_a_light_gate_and_another_has_not(self) -> None:
+        settings = self.repo("PyApp") / "scripts/gate.toml"
+        settings.write_text(settings.read_text("utf-8") + 'skip_if_only = ["implementation/**"]\n', "utf-8")
+        self.queue(PyApp=[line("PY1-B01"), line("PY1-B02")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.acts("PY1-B02", finished("PY-V1-R-02", write={"x.py": "x = 1\n"}))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        runs = self.root / drive.SCRATCH / "runs"
+        light, whole = (next(runs.glob(f"{ident}_*.gate.txt")).read_text("utf-8") for ident in ("PY1-B01", "PY1-B02"))
+        self.assertIn("light (package files only)", light)
+        self.assertNotIn("light", whole)
+
+    def test_the_pyapps_gate_waits_for_the_machine(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")], Workspace=[line("SY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.acts("SY1-B01", finished("SY-V1-R-01"))
+        with machine_lock.held(machine_lock.HEAVY, "PhotoViewer: gate", 0, print) as mine:
+            self.assertTrue(mine)
+            thread, results = self.beside("run")
+            self.wait_until(lambda: "waits for the machine's lock 'heavy': PhotoViewer: gate" in self.scratch("log.md"))
+            self.wait_until(lambda: "SY1-B01 done" in self.scratch("log.md"))
+            self.assertNotIn("PY1-B01 done", self.scratch("log.md"))
+        thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+        self.assertIsNone(machine_lock.holder(machine_lock.HEAVY))
+
+
+class Recommended(DriverCase):
+    def test_a_recommended_question_is_answered_at_once_and_a_sign_off_waits(self) -> None:
+        self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")], Workspace=[line("SY1-B01")])
+        self.acts("PY1-B01", {"question": "Which colour?\nOptions: (a) recommended: green; (b) blue\n"}, finished("PY-V1-R-01"))
+        self.acts("SY1-B01", {"question": "Is it good? [sign-off]\nOptions: (a) recommended: yes; (b) no\n"})
+        code, out = self.drive("run", "--answer-recommended")
+        self.assertEqual(code, 1)
+        first, second = self.calls("PY1-B01")
+        self.assertIn("(a), the recommended option, taken by the driver under the operator's standing instruction", second["prompt"])
+        self.assertIn("record it as a decision for review: recommended: green", second["prompt"])
+        self.assertIn("--resume", second["argv"])
+        self.assertEqual(second["locks"], ["DESKTOP"])
+        self.assert_published("PyApp")
+        self.assertEqual((self.step("Workspace")["phase"], len(self.calls("SY1-B01"))), ("waiting", 1))
+        log = self.scratch("log.md")
+        self.assertIn("PY1-B01: answered by the driver as recommended: recommended: green", log)
+        self.assertEqual(log.count("SY1-B01: its question stays yours: it is marked [sign-off]"), 1)
+
+    def test_without_the_option_every_question_waits(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        self.acts("PY1-B01", {"question": "Which?\nOptions: (a) recommended: green; (b) blue\n"})
+        self.drive("run")
+        self.assertEqual(self.step("PyApp")["phase"], "waiting")
+
+    def test_a_question_of_an_older_driver_is_taken_and_the_fourth_of_a_step_waits(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        ask = {"question": "Which?\nOptions: (a) recommended: green; (b) blue\n"}
+        self.acts("PY1-B01", *[ask] * 6)
+        self.drive("run")
+        path = self.root / drive.SCRATCH / "state.json"
+        self.assertNotRegex(path.read_text("utf-8"), '"(auto|kept)"')  # as the driver before this one writes it
+        self.drive("run", "--answer-recommended")
+        self.assertEqual(len(self.calls()), 4)
+        self.assertIn("the driver has answered 3 questions of this step already", self.scratch("log.md"))
+        self.assertEqual(self.drive("answer", "PY1-B01", "blue")[0], 0)
+
+    def test_what_the_driver_never_answers(self) -> None:
+        def kept(question: str, options: str = "(a) recommended: yes; (b) no") -> str:
+            return drive.recommended(f"# {question}\nOptions: {options}\n\nMore: data, money, docker volume.\n")[1]
+
+        self.assertEqual(kept("Which colour?"), "")
+        self.assertEqual(kept("Which colour?", "(a) green, as today (recommended) - (b) blue"), "")
+        for mark in ("sign-off", "data", "money", "publish", "volume", "Sign-Off"):
+            self.assertIn("marked", kept(f"Which colour? [{mark}]"))
+        for question in (
+            "Do you accept the design migration?",
+            "Shall the report be signed off?",
+            "May the old photos be deleted?",
+            "May tests/x.db be restored?",
+            "Is 5 EUR a month fine?",
+            "Shall the app be uploaded to the store?",
+            "May the docker volume go?",
+            "Which password shall the test user have?",
+        ):
+            self.assertIn("sounds like", kept(question), question)
+        self.assertIn("sounds like", kept("How?", "(a) recommended: keep it; (b) overwrite the library"))
+        self.assertIn("not marked", kept("Which?", "(a) green; (b) blue (recommended)"))
+        self.assertIn("not marked", kept("Which?", "(a) not recommended: green; (b) blue"))
+        self.assertIn("not marked", kept("Which?", "see below"))
+        self.assertIn("act of yours", kept("When?", "(a) recommended: answer go when you leave; (b) later"))
+        self.assertTrue(drive.recommended("")[1])
+
+
+class TheStack(DriverCase):
+    def test_a_stack_step_starts_after_the_containers_are_up(self) -> None:
+        (self.base / "stack.down").write_text("")
+        self.queue(PyApp=[line("PY1-B01", locks="STACK")], Workspace=[line("SY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.acts("SY1-B01", finished("SY-V1-R-01"))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        ran = (self.base / "docker.calls").read_text("utf-8")
+        self.assertIn("up -d --no-recreate --no-build --pull never", ran)
+        verbs = [row.split("deploy/docker-compose.oidc.yml ")[1].split()[0] for row in ran.splitlines()]
+        self.assertEqual(verbs, ["up", "restart", "exec"])
+        order = ["does not answer: its containers are started", "PY1-B01: the stack is up", "PY1-B01 started"]
+        self.assertEqual(sorted(order, key=out.index), order)
+
+    def test_a_stack_that_answers_is_left_alone(self) -> None:
+        self.queue(PyApp=[line("PY1-B01", locks="STACK")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.assertEqual(self.drive("run")[0], 0)
+        self.assertFalse((self.base / "docker.calls").exists())
+
+    def test_a_stack_that_does_not_start_starts_no_step(self) -> None:
+        (self.base / "stack.down").write_text("")
+        (self.base / "docker.broken").write_text("")
+        self.queue(PyApp=[line("PY1-B01", locks="STACK"), line("PY1-B02")])
+        self.acts("PY1-B02", finished("PY-V1-R-02"))
+        with mock.patch.multiple(drive, READY_S=0.0, STACK_RETRY_S=1.0):
+            code, out = self.drive("run")
+        self.assertEqual((code, [c["id"] for c in self.calls()]), (1, ["PY1-B02"]))  # what needs no stack goes on
+        self.assertEqual(out.count("PY1-B01 is not started, the stack does not answer: docker compose up exited 1"), 3)
+        self.assertEqual((self.step("PyApp"), self.locks()), (None, []))
+        (self.base / "docker.broken").unlink()
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.assertEqual(self.drive("run")[0], 0)
+
+    def test_a_parked_server_step_waits_between_its_tries(self) -> None:
+        self.queue(Server=[line("SV1-B01", locks="STACK")])
+        self.acts("SV1-B01", {"question": "Which?"}, finished("SV-V1-R-01"))
+        self.drive("run")
+        self.drive("answer", "SV1-B01", "this")
+        (self.base / "stack.down").write_text("")
+        (self.base / "docker.broken").write_text("")
+        with mock.patch.multiple(drive, READY_S=0.0, STACK_RETRY_S=2.0, STACK_TRIES=2):
+            out = self.drive("run")[1]
+        self.assertEqual(out.count("SV1-B01 is not started"), 2)
+        self.assertEqual((self.step("Server")["phase"], self.locks()), ("ready", ["STACK"]))
+        (self.base / "docker.broken").unlink()
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("this", self.calls()[1]["prompt"])
+
+    def test_a_restart_of_the_machine_is_survived_before_and_in_a_session(self) -> None:
+        """The driver died while the stack was starting; and a session died with the stack."""
+        self.queue(PyApp=[line("PY1-B01", locks="STACK")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        with mock.patch.object(drive.Driver, "work"):  # begun, and nothing more
+            driver = drive.Driver(drive.Config(self.root, poll_s=0.1))
+            driver.dispatch(None, [], [])
+        self.assertEqual((self.step("PyApp")["phase"], self.locks()), ("running", ["STACK"]))
+        (self.base / "stack.down").write_text("")
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        [call] = self.calls()
+        self.assertIn("--session-id", call["argv"])
+        self.assertIn("up -d", (self.base / "docker.calls").read_text("utf-8"))
+
+    def test_a_cut_session_goes_on_only_when_the_stack_is_back(self) -> None:
+        self.queue(PyApp=[line("PY1-B01", locks="STACK")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        with mock.patch.object(drive.Driver, "work"):
+            drive.Driver(drive.Config(self.root, poll_s=0.1)).dispatch(None, [], [])
+        path = self.root / drive.SCRATCH / "state.json"
+        state = json.loads(path.read_text("utf-8"))
+        step = state["lanes"]["PyApp"]["step"]
+        del step["run_before"]  # as the driver before this one wrote it
+        step.update(run="gone", pid=999999, created=1, begun=time.time())
+        path.write_text(json.dumps(state), "utf-8")
+        for name in ("stack.down", "docker.broken"):
+            (self.base / name).write_text("")
+        with mock.patch.multiple(drive, READY_S=0.0, STACK_RETRY_S=1.0):
+            self.drive("run")
+        self.assertEqual((self.calls(), self.step("PyApp")["cuts"], self.step("PyApp")["phase"]), ([], 0, "ready"))
+        (self.base / "docker.broken").unlink()
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertIn("This session was cut off", self.calls()[0]["prompt"])
+
+    def test_the_stack_is_not_started_from_a_server_tree_in_work(self) -> None:
+        (self.base / "stack.down").write_text("")
+        (self.repo("Server") / "half.py").write_text("x")
+        self.queue(PyApp=[line("PY1-B01", locks="STACK")])
+        with mock.patch.multiple(drive, READY_S=0.0, STACK_TRIES=1):
+            out = self.drive("run")[1]
+        self.assertIn("the Server's tree has 1 changed path(s), first half.py", out)
+        self.assertFalse((self.base / "docker.calls").exists())
+
+
+class ItsNightly(DriverCase):
+    def night(self, *args: str, other: Any = ("",)) -> tuple[int, str]:
+        with mock.patch.object(nightly, "other_gate", side_effect=[*other, *[""] * 9]):
+            return self.drive("run", "--nights", *args)
+
+    def test_a_nightly_that_is_due_starts_when_no_lane_is_busy(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        code, out = self.night(other=["another gate runs: x", ""])  # PhotoViewer's gate: the lanes go on meanwhile
+        self.assertEqual(code, 0, out)
+        order = ["a nightly is due and does not start: another gate runs", "PY1-B01 started", "it starts now"]
+        self.assertEqual(sorted(order, key=out.index), order)
+        self.assertRegex(self.scratch("nightly/summary.md"), r"^Nightly .* 0 not run")
+        self.assertEqual(self.locks(), [])
+        folder = self.root / drive.SCRATCH / "nightly"
+        nights = lambda: len([p for p in folder.iterdir() if p.is_dir()])  # noqa: E731
+        self.night()
+        self.assertEqual(nights(), 1, "a night of today is enough")
+        old = time.time() - 27 * 3600
+        os.utime(folder / "last.json", (old, old))
+        self.night("--lanes", "PyApp")
+        self.drive("run")
+        self.assertEqual(nights(), 1, "a run of some lanes only, or --no-nightly, starts none")
+        self.night()
+        self.assertEqual(nights(), 2)
+
+    def test_it_waits_while_a_lock_is_held(self) -> None:
+        path = self.root / drive.SCRATCH / "locks" / "DESKTOP"
+        path.parent.mkdir(parents=True)
+        path.write_text("mine")
+        out = self.night()[1]
+        self.assertIn("a nightly is due and does not start: DESKTOP is held by mine", out)
+        self.assertEqual(self.scratch("nightly/summary.md"), "")
 
 
 class DryRun(DriverCase):

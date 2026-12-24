@@ -40,8 +40,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import machine_lock
 import suites
 from drive import (
+    HEAVY_SUITE,
+    MACHINE_WAIT_S,
     DriveError,
     DriverLock,
     branch,
@@ -129,6 +132,29 @@ def busy(cfg: Any, held: Mapping[str, str]) -> list[str]:
     return found
 
 
+def other_gate() -> str:
+    """What the automatic nightly must not run beside: a heavy run of another project on this
+    machine. By the machine's lock, and by the process list for a project that does not take it."""
+    if held := machine_lock.holder(machine_lock.HEAVY):
+        return f"the machine is taken by {held.get('holder')}"
+    query = "Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | ForEach-Object { $_.CommandLine }"
+    try:
+        done = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", query],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            stdin=subprocess.DEVNULL,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"the process list cannot be read: {type(error).__name__}"
+    if done.returncode:
+        return f"the process list cannot be read: exit {done.returncode}"
+    running = [row.strip() for row in done.stdout.splitlines() if re.search(r"(?:^|[\\/\s\"'])gate\.py\b", row)]
+    return f"another gate runs: {running[0][:160]}" if running else ""
+
+
 # ---------------------------------------------------------------------------------- the stack
 
 
@@ -165,10 +191,12 @@ def answers(url: str, seconds: float) -> bool:
         time.sleep(1)
 
 
-def bring_up_stack(server: Path, values: Mapping[str, str], docker: Sequence[str], log: Path) -> str:
-    """``verify-stack``'s ``up``, with the API and the worker started anew so that they run the
-    pinned commit. No image is built or pulled, no volume touched, nothing seeded. Returns why the
-    stack cannot be used; empty when it can."""
+def start_containers(
+    server: Path, values: Mapping[str, str], docker: Sequence[str], log: Path, migrate: bool = True
+) -> str:
+    """The stack's containers up, the API and the worker started anew so that they run the Server's
+    tree, the database at its newest migration. No image is built or pulled, no container replaced,
+    no volume touched. Returns why the stack cannot be used; empty when it can."""
 
     def compose(*args: str) -> str:
         with log.open("a", encoding="utf-8") as out:
@@ -188,17 +216,24 @@ def bring_up_stack(server: Path, values: Mapping[str, str], docker: Sequence[str
         return f"docker compose {args[0]} exited {done.returncode} (see {log.name})" if done.returncode else ""
 
     base, issuer = values["PLANTLIBRARY_STACK_SERVER_URL"], values["PLANTLIBRARY_STACK_OIDC_ISSUER"]
-    problem = compose("up", "-d", "--no-build", "--pull", "never") or compose("restart", "api", "worker")
-    if problem:
+    up = ("up", "-d", "--no-recreate", "--no-build", "--pull", "never")
+    if problem := compose(*up) or compose("restart", "api", "worker"):
         return problem
     if not answers(f"{base}/api/v1/health", 120):
         return "the API does not answer"
-    if problem := compose("exec", "-T", "api", "alembic", "upgrade", "head"):
+    if migrate and (problem := compose("exec", "-T", "api", "alembic", "upgrade", "head")):
         return problem
     if not answers(f"{base}/api/v1/health/ready", 90):
         return "the API is not ready"
-    if not answers(issuer, 120):
-        return "Keycloak does not answer"
+    return "" if answers(issuer, 120) else "Keycloak does not answer"
+
+
+def bring_up_stack(server: Path, values: Mapping[str, str], docker: Sequence[str], log: Path) -> str:
+    """``verify-stack``'s ``up``: the containers, and a look that the test user and the seed are there.
+    Nothing is seeded. Returns why the stack cannot be used; empty when it can."""
+    if problem := start_containers(server, values, docker, log):
+        return problem
+    base, issuer = values["PLANTLIBRARY_STACK_SERVER_URL"], values["PLANTLIBRARY_STACK_OIDC_ISSUER"]
     try:
         grant = {
             "grant_type": "password",
@@ -268,27 +303,31 @@ def run_suite(
     screen = any("SCREEN" in step.get("locks", []) for step in steps)
     record = repo / ".tmp" / "gate" / "record.json"
     record.unlink(missing_ok=True)
-    command = [sys.executable, "-B", str(cfg.root / "scripts" / "gate" / "gate.py")]
+    command = [sys.executable, "-B", str(cfg.root / "scripts" / "gate" / "gate.py"), "--full"]
+    heavy = run.suite == HEAVY_SUITE or any("EMULATOR" in step.get("locks", []) for step in steps)
+    who = f"PlantLibrary nightly: gate {run.suite}"
+    machine = machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, say) if heavy else contextlib.nullcontext()
     command += ["--real", *names, "--locks", *suites.LOCKS] if names else []
     say(f"nightly: {run.suite} at {run.pin[:7]}, machine tier{''.join(f' + {name}' for name in names)}")
-    if screen:
-        say("SCREEN  the nightly takes the real screen now: keep off mouse and keyboard")
-    started = time.monotonic()
-    try:
-        # a file, not a pipe: a Gradle daemon that stays up would hold a pipe open
-        with (folder / f"{run.suite}.txt").open("wb") as out:
-            done = subprocess.run(
-                command,
-                cwd=repo,
-                env={**child_environment(), **values},
-                stdin=subprocess.DEVNULL,
-                stdout=out,
-                stderr=subprocess.STDOUT,
-            )
-    finally:
+    with machine:
         if screen:
-            say("SCREEN  the nightly has left the screen: it is yours again")
-    run.seconds = time.monotonic() - started
+            say("SCREEN  the nightly takes the real screen now: keep off mouse and keyboard")
+        started = time.monotonic()
+        try:
+            # a file, not a pipe: a Gradle daemon that stays up would hold a pipe open
+            with (folder / f"{run.suite}.txt").open("wb") as out:
+                done = subprocess.run(
+                    command,
+                    cwd=repo,
+                    env={**child_environment(), **values},
+                    stdin=subprocess.DEVNULL,
+                    stdout=out,
+                    stderr=subprocess.STDOUT,
+                )
+        finally:
+            if screen:
+                say("SCREEN  the nightly has left the screen: it is yours again")
+        run.seconds = time.monotonic() - started
     if not record.is_file():
         said = (folder / f"{run.suite}.txt").read_text(encoding="utf-8", errors="replace").strip().splitlines()
         run.why = f"the gate exited {done.returncode}: {said[-1][:200] if said else 'no output'}"
