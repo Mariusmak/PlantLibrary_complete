@@ -1,7 +1,7 @@
 # What the nightly already knows of the things no gate sees: nightly_watch.py compares its counts with these
 # and never writes here. One table a line of the summary; a name with its number. More is WORSE, less is
 # better: then the number here goes down. The form is that of watch.toml in a night's folder, to copy from.
-# Taken 2026-12-24 (SUP-6). A number that goes up here needs its reason in the commit.
+# Taken from the night of 2026-12-24, 20:25 (SUP-6). A number that goes up here needs its reason in the commit.
 
 # Red in a fresh clone and green in the working tree.
 [clean]
@@ -17,15 +17,9 @@
 
 [guards]
 
-# The Server is ahead until the contract wave SC1-B25; "info" is the version alone, which differs by design.
+# "info" is the version alone, which differs by design. Before the contract wave SC1-B25 there were six more.
 [contracts]
-"/api/v1/gardens/{garden_id}/media/{image_id}/complete" = 1
-"/api/v1/gardens/{garden_id}/sync/pull" = 1
 "info" = 1
-"schema GardenCreate" = 1
-"schema PlantInstanceCreate" = 1
-"schema PlantInstanceUpdate" = 1
-"schema SyncPushRequest" = 1
 
 [design]
 "AndroidApp" = 2
@@ -37,4 +31,4 @@
 
 # mypy on app/ without the override in pyproject.toml, whose comment still says 344: to watch, no gate.
 [types]
-"errors" = 468
+"errors" = 469

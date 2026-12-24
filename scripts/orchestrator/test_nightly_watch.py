@@ -8,9 +8,9 @@ here: what stands for one is a script that the watch starts as it would start th
 from __future__ import annotations
 
 import json
+import re
 import sys
 import unittest
-from pathlib import Path
 from unittest import mock
 
 import test_drive
@@ -50,27 +50,32 @@ class Look(test_drive.DriverCase):
         path.write_text(body, "utf-8")
 
     def run_of(self, suite: str) -> nightly.SuiteRun:
-        return nightly.SuiteRun(suite, git(self.repo(suite), "rev-parse", "HEAD"))
+        return nightly.SuiteRun(suite, git(self.repo(suite), "rev-parse", "HEAD"), state="green")
 
     def test_a_file_that_git_ignores_is_missed_in_the_clean_checkout(self) -> None:
         self.put("Server", "check.py", text(NEEDS))
         self.commit("Server", "it needs a file that is not in git")
         self.put("Server", ".tmp/local", "")
-        [line] = self.look("clean")
+        nights = tuple(self.run_of(suite) for suite in test_drive.SUITES)
+        [line] = self.look("clean", runs=nights)
         self.assertEqual(line, "Red only in a clean checkout: 1, no baseline yet")
         kept = json.loads((self.folder / "watch.json").read_text("utf-8"))["clean"]
         self.assertEqual(kept["found"], {"Server check a.B > needs a local file": 1})
         self.assertEqual(list((self.root / clean_checkout.FOLDER).glob("*")), [])
         # the night's own numbers are the next baseline, as they stand
         self.known = self.folder / "watch.toml"
-        self.assertEqual(self.look("clean"), ["Red only in a clean checkout: 1, baseline 1"])
+        self.assertEqual(self.look("clean", runs=nights), ["Red only in a clean checkout: 1, baseline 1"])
+        # a tree that gave no verdict is said: the red may be the commit's own
+        nights[1].state = "not run"
+        [line] = self.look("clean", runs=nights)
+        self.assertIn("baseline 1 (no verdict from the working tree of Server to compare with)", line)
 
     def test_what_is_red_in_the_tree_too_is_the_gates_own(self) -> None:
         self.put("Server", "check.py", text(NEEDS))
         self.commit("Server", "red everywhere")
         run = self.run_of("Server")
         run.reds = {"Server check a.B > needs a local file": "red"}
-        self.assertEqual(self.look("clean", runs=(run,)), ["Red only in a clean checkout: 0, no baseline yet"])
+        self.assertIn("Red only in a clean checkout: 0, no baseline yet", self.look("clean", runs=(run,))[0])
 
     def test_the_contracts_copy_is_compared_part_by_part(self) -> None:
         base = "info:\n  version: 1\npaths:\n  /a:\n    get: {}\n  /b:\n    get: {}\ncomponents:\n  schemas:\n    A:\n      x: 1\n"
@@ -141,6 +146,8 @@ class Lines(unittest.TestCase):
         self.assertEqual(in_line("T", {"a": 3}, {"a": 2, "b": 1}), "T: 3, baseline 3; WORSE: a 3 (2); better, lower the baseline: b 0 (1)")
         many = in_line("T", {f"a rather long name of a test {n:03}": 1 for n in range(90)}, {})
         self.assertTrue(len(many) <= nightly_watch.LINE and "and 86 more" in many, many)
+        long = in_line("T", {f"a.spec.ts > {'x' * 400} {n}": 1 for n in range(9)}, {}, "said beside")
+        self.assertTrue(len(long) <= nightly_watch.LINE and "(said beside)" in long and re.search(r"and [5-8] more$", long), long)
 
     def test_the_fake_guard_proves_itself(self) -> None:
         sys.path.insert(0, str(test_drive.SUPER / "scripts" / "harness"))

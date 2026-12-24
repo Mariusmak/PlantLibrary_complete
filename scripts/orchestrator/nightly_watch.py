@@ -50,6 +50,7 @@ CLIENTS = ("AndroidApp", "Dashboard", "PyApp")
 FAKES = ["{python}", "-B", "scripts/harness/check_fake_classes.py"]
 LINE = 290  # NOW.md cuts at 300
 SHOWN = 4
+NAME = 60  # of one name in a line; whole in watch.json
 
 Counts = dict[str, int]
 
@@ -68,6 +69,7 @@ class Night:
     say: Callable[[str], None]
     pins: dict[str, str] = field(default_factory=dict)
     notes: dict[str, list[str]] = field(default_factory=dict)
+    asides: dict[str, str] = field(default_factory=dict)  # what a line has to say beside its number
     place: Path | None = None  # the clean checkout
 
     def repo(self, suite: str) -> Path:
@@ -124,6 +126,9 @@ def clean(night: Night) -> Counts:
         clean_checkout.prepare(night.place.parent / kit, night.folder / f"clean_{kit}.install.txt")
     found: Counts = {}
     seen = {run.suite: run.reds for run in night.runs}
+    judged = {run.suite for run in night.runs if run.state != "not run"}
+    if unjudged := sorted(night.pins.keys() - judged):  # then a red here may be one of the commit, not of the clone
+        night.asides["clean"] = f"no verdict from the working tree of {', '.join(unjudged)} to compare with"
 
     def one(suite: str) -> None:
         repo = night.clone(suite)
@@ -307,22 +312,31 @@ def read_baseline(path: Path) -> dict[str, Counts]:
     return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def in_line(title: str, found: Counts, known: Counts | None) -> str:
+def short(name: str) -> str:
+    return name if len(name) <= NAME else f"{name[: NAME // 2 - 2]}...{name[-NAME // 2 + 1 :]}"
+
+
+def in_line(title: str, found: Counts, known: Counts | None, aside: str = "") -> str:
     """The number, its baseline, and what differs from it."""
     total = sum(found.values())
+    aside = f" ({aside})" if aside else ""
     if known is None:
-        return f"{title}: {total}, no baseline yet"
+        return f"{title}: {total}, no baseline yet{aside}"
     names = sorted(found.keys() | known.keys())
-    worse = [f"{n} {found[n]} ({known.get(n, 0)})" for n in names if found.get(n, 0) > known.get(n, 0)]
-    better = [f"{n} {found.get(n, 0)} ({known[n]})" for n in names if found.get(n, 0) < known.get(n, 0)]
-    text = f"{title}: {total}, baseline {sum(known.values())}"
+    worse = [f"{short(n)} {found[n]} ({known.get(n, 0)})" for n in names if found.get(n, 0) > known.get(n, 0)]
+    better = [f"{short(n)} {found.get(n, 0)} ({known[n]})" for n in names if found.get(n, 0) < known.get(n, 0)]
+    text = f"{title}: {total}, baseline {sum(known.values())}{aside}"
     if not worse and not better and 1 < len(found) <= SHOWN:
         text += f" ({', '.join(f'{name} {found[name]}' for name in sorted(found))})"
-    for word, changed in (("WORSE", worse), ("better, lower the baseline", better)):
-        if changed:
-            more = f" and {len(changed) - SHOWN} more" if len(changed) > SHOWN else ""
-            text += f"; {word}: {', '.join(changed[:SHOWN])}{more}"
-    return text if len(text) <= LINE else f"{text[: LINE - 4]} ..."
+    for shown in range(SHOWN, 0, -1):  # as many names as the line holds
+        full = text
+        for word, changed in (("WORSE", worse), ("better, lower the baseline", better)):
+            if changed:
+                more = f" and {len(changed) - shown} more" if len(changed) > shown else ""
+                full += f"; {word}: {', '.join(changed[:shown])}{more}"
+        if len(full) <= LINE:
+            return full
+    return f"{full[: LINE - 4]} ..."
 
 
 def in_toml(found: Mapping[str, Counts]) -> str:
@@ -346,7 +360,7 @@ def look(driver: Any, runs: Sequence[Any], folder: Path, baseline: Path | None =
         started = time.monotonic()
         try:
             found[key] = watch(night)
-            lines[key] = in_line(title, found[key], known.get(key))
+            lines[key] = in_line(title, found[key], known.get(key), night.asides.get(key, ""))
         except NotLooked as why:
             lines[key] = f"{title}: NOT looked at: {why}"[:LINE]
         except Exception as error:  # a watch that breaks costs its own line

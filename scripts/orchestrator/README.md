@@ -96,7 +96,7 @@ build, axe on the Dashboard's mocked pages (`axe/`), the superproject's guards a
 the design versions each client lies behind, the tests red beside others and green alone, the PyApp's type errors. One line each
 with its number and its baseline, `nightly_watch.toml`, kept by hand: `WORSE` names what is more than there, `better` says that the
 number may go down. The night's folder has the reasons (`watch.json`), its numbers in the baseline's form (`watch.toml`) and each log. These lines
-report: no gate, no push and no exit code depends on them. They add about fifteen minutes.
+report: no gate, no push and no exit code depends on them. They add about eleven minutes.
 
 **`run` starts it by itself** when the last whole night is older than 26 hours, no lane is busy and no lock is held; not in a
 run limited by `--lanes`, `--only` or `--max-steps`, not with `--no-nightly`, and not beside another project's gate (the
@@ -135,10 +135,11 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   with `skip_if_only` is light when the step changed package files only (head of `scripts/gate/gate.py`). The nightly runs `--full`.
 - **A contract step meets its consumers before the push** (`consumers.py`): when a step of SharedContracts changed a file that another suite
   reads there, the driver puts the PyApp, the Dashboard and the AndroidApp, each at the commit `master` records, into a clean
-  checkout under `.tmp/clean/` beside the new contracts and runs `consumers/<Suite>.toml`: about two minutes. Red, and green with the
+  checkout under `.tmp/clean/` beside the new contracts and runs `consumers/<Suite>.toml`: two minutes, eight when something is red on a busy machine. Red, and green with the
   contracts before the step: nothing is pushed and the session goes on with the output (`templates/consumers.txt`), at most twice, as with
   a red gate. Red before as well: `log.md` says so and the step goes on. A break that is meant needs a decision file of the step with the mark `[breaks <Suite>]`;
-  it is pushed, and stands under "decided in your name". A check that cannot run (no network for `npm ci`) fails the step: `close <ID> --at <sha>` tries it again.
+  it is pushed, and stands under "decided in your name". A check that cannot run (no network for `npm ci`) fails the step: `close <ID> --at <sha>` tries it again. Not covered: the device
+  tests of the AndroidApp. Replayed over `SC1-B25` (contract 1.10.0), it names the 71 client tests of the PyApp that the push had turned red.
 - **The machine's lock** (`machine_lock.py`, its head is the format): the PyApp's gate, and in the nightly also a gate with an
   emulator, waits up to 45 minutes for another project's heavy run, says so, and then goes on without it. Folder:
   `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not covered: a gate that a session runs itself.
