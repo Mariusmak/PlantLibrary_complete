@@ -9,6 +9,9 @@ Started from a suite's folder; reads that suite's ``scripts/gate.toml``::
                                                     steps; --locks says which resource locks
                                                     the caller holds
     python ../scripts/gate/gate.py --processes <n>  another process count, to measure one
+    python ../scripts/gate/gate.py --base <sha>     the commit the work began at; what differs from
+                                                    it, or from origin/main, decides what is light
+    python ../scripts/gate/gate.py --full           no step is light
 
 Every step runs even after a red one. At most 25 lines are printed; full logs, scratch and the
 record ``record.json`` lie under the suite's ``.tmp/gate/``. Exit code 0: green. 1: red. 2: could
@@ -43,6 +46,13 @@ so that only the load differs. Green alone passes, and the first run's log is ke
 ``.tmp/gate/green_alone/``; the third time within 14 days the line says that the test belongs on
 the list.
 
+``skip_if_only`` is a list of path patterns (``*`` stops at a ``/``, ``**`` does not). When every
+path the work changed matches one, the step is light: a pytest step runs the files of its ``light``
+list only, any other step is left out, and its line says ``light (package files only)``. What the
+work changed is all that differs from ``--base`` and from the last commit shared with
+``origin/main``, in commits, in the tree and untracked. Nothing changed, or no such commit to
+compare with: every step runs whole. So does a real-tier step, always.
+
 A list file has one line per entry, ``<id> | <group: the cause> | <owner row>``; ``#`` and blank
 lines are skipped. The quarantine needs all three fields. It is strict: a listed test that
 passes, is skipped or no longer exists is red until its line goes. A listed test proves nothing.
@@ -65,7 +75,7 @@ import tomllib
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
 SETTINGS = "scripts/gate.toml"
@@ -73,6 +83,8 @@ MAX_LINES = 25
 MAX_DETAIL = 15
 MAX_RERUNS = 10  # more reds than this are no load effect
 LOAD_DAYS = 14
+UPSTREAM = "origin/main"
+LIGHT = "light (package files only)"
 LOAD_LIMIT = 3
 GREEN, RED, NOT_RUN = "green", "red", "not run"
 EXIT = {GREEN: 0, RED: 1, NOT_RUN: 2}
@@ -235,6 +247,44 @@ def git(root: Path, *args: str) -> str:
     return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else ""
 
 
+def git_paths(root: Path, *args: str) -> list[str]:
+    """The entries of a ``-z`` listing. A git that fails must not read as "nothing changed"."""
+    done = subprocess.run(["git", "--no-optional-locks", *args], cwd=root, capture_output=True)
+    if done.returncode:
+        raise CouldNotRun(f"git {args[0]}: {done.stderr.decode('utf-8', 'replace').strip()[:200]}")
+    return [entry for entry in done.stdout.decode("utf-8", "replace").split("\0") if entry]
+
+
+def changed_since(root: Path, base: str | None) -> list[str]:
+    """What the work changed: against ``base`` and against ``UPSTREAM``, so that neither a commit
+    that was pushed nor one before ``base`` is missed. Empty when there is nothing to compare."""
+    if base and not git(root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"):
+        raise CouldNotRun(f"--base {base} is no commit here")
+    shared = git(root, "merge-base", "HEAD", UPSTREAM).strip()
+    bases = [commit for commit in (base, shared) if commit]
+    if not bases:
+        return []
+    paths: set[str] = set()
+    for commit in bases:
+        paths.update(git_paths(root, "diff", "--name-only", "--no-renames", "-z", commit, "HEAD"))
+    # In the tree: a file that differs in its line endings only is no change.
+    diff = ("diff", "--no-renames", "-z")
+    for entry in git_paths(root, *diff, "--ignore-cr-at-eol", "--numstat", "HEAD"):
+        added, removed, path = entry.split("\t", 2)
+        if (added, removed) != ("0", "0"):
+            paths.add(path)
+    paths.update(git_paths(root, *diff, "--name-only", "--diff-filter=ADT", "HEAD"))
+    paths.update(git_paths(root, "ls-files", "-z", "-o", "--exclude-standard"))
+    return sorted(paths)
+
+
+def is_light(step: Mapping, changed: Sequence[str]) -> bool:
+    patterns = step.get("skip_if_only", [])
+    return bool(changed) and all(
+        any(PurePosixPath(path).full_match(pattern) for pattern in patterns) for path in changed
+    )
+
+
 def tree_state(root: Path) -> str:
     """Head, status and content of the working tree: a run must not change it."""
     parts = [
@@ -286,6 +336,7 @@ class Context:
     folder: Path
     python: str
     processes: int | None
+    changed: Sequence[str] = ()
 
     def fill(self, value: str, scratch: Path) -> str:
         for token, text in (
@@ -375,6 +426,7 @@ class PytestStep:
         self.scratch = context.folder / "s" / self.name
         self.processes = context.processes or step.get("processes", 1)
         self.limit = step.get("timeout", 900)
+        self.light = is_light(step, context.changed)
         self.listed: dict[str, str] = {}
         if "quarantine" in step:
             path = context.root / step["quarantine"]
@@ -395,20 +447,23 @@ class PytestStep:
         root = self.context.root
         ignored = {(root / name).resolve() for name in self.step.get("ignore", [])}
         found: set[str] = set()
-        for name in self.step["paths"]:
+        for name in self.step["light"] if self.light else self.step["paths"]:
             path = root / name
             if not path.exists():
                 raise CouldNotRun(f"{self.name}: {name} does not exist")
             for file in [path] if path.is_file() else path.rglob("test_*.py"):
                 if not ignored & {file.resolve(), *file.resolve().parents}:
                     found.add(self.context.relative(file))
-        try:
-            durations = json.loads(self.durations_file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            durations = {}
+        durations = self._durations()
         size = {file: (root / file).stat().st_size for file in found}
         # Longest first; a file with no record goes before all, the largest first.
         return sorted(found, key=lambda f: (-durations.get(f, 1e9), -size[f], f))
+
+    def _durations(self) -> dict[str, float]:
+        try:
+            return json.loads(self.durations_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
 
     def run_file(self, file: str, slug: str) -> FileRun:
         """The file in one process; again without what ran when a test ended the process."""
@@ -512,6 +567,9 @@ class PytestStep:
         result = Result(self.name, log=self.context.relative(self.logs))
         files = self.files()
         alone = set(self.step.get("alone", []))
+        if self.light:  # the others are not looked at, listed or not
+            alone &= set(files)
+            self.listed = {n: why for n, why in self.listed.items() if n.split("::")[0] in files}
         if alone - set(files):
             raise CouldNotRun(f"{self.name}: alone names {', '.join(alone - set(files))}")
         files.sort(key=lambda file: file in alone)
@@ -531,6 +589,8 @@ class PytestStep:
             load = {node: why for node, why in red.items() if node not in still}
             red = still
         durations = {run.file: round(run.seconds, 2) for run in runs}
+        if self.light:  # the next whole run still wants its longest files first
+            durations = {**self._durations(), **durations}
         self.durations_file.write_text(json.dumps(durations, indent=0), encoding="utf-8")
         if self.processes > 1 and len(red) > MAX_RERUNS and not load:
             result.details.append(f"more than {MAX_RERUNS} reds: none was run again alone")
@@ -538,6 +598,8 @@ class PytestStep:
         parts = [f"{n} {word}" for word, n in counts.items()]
         parts += [f"{len(red)} red"] if red else []
         result.note = f"{', '.join(parts)}; {len(files)} files, {self.processes} processes"
+        if self.light:
+            result.note = f"{LIGHT}: {result.note}"
         for node in sorted(red):
             log = slugs.get(node.split("::")[0], "")
             result.details.append(f"{node} - {red[node]}" + (f" [{log}.log]" if log else ""))
@@ -553,6 +615,7 @@ class PytestStep:
             "processes": self.processes,
             "red": red,
             "green_alone": load,
+            **({"light": True} if self.light else {}),
         }
         return result
 
@@ -577,7 +640,9 @@ class PytestStep:
 def run_step(step: Mapping, context: Context) -> Result:
     started = time.monotonic()
     try:
-        if step.get("kind") == "pytest":
+        if is_light(step, context.changed) and not step.get("light"):
+            result = Result(step["name"], GREEN, note=f"{LIGHT}: left out", data={"light": True})
+        elif step.get("kind") == "pytest":
             result = PytestStep(step, context).run()
         else:
             result = command_step(step, context)
@@ -602,6 +667,10 @@ def load_settings(root: Path) -> dict:
             missing |= {"finding"} - step.keys() if "known" in step else set()
             if missing:
                 raise CouldNotRun(f"{SETTINGS}: a step without {', '.join(sorted(missing))}")
+            if "light" in step and (step.get("kind") != "pytest" or "skip_if_only" not in step):
+                raise CouldNotRun(f"{SETTINGS}: light belongs to a pytest step with skip_if_only")
+        if any("skip_if_only" in step for step in settings.get("real", [])):
+            raise CouldNotRun(f"{SETTINGS}: a real-tier step is never light")
     except (tomllib.TOMLDecodeError, KeyError) as error:
         raise CouldNotRun(f"{SETTINGS}: {error}") from error
     return settings
@@ -677,7 +746,9 @@ def gate(root: Path, args: argparse.Namespace) -> int:
             pin(mask)
             cores = f"{mask.bit_count()} performance-core"
         python = resolve_python(settings.get("python", [sys.executable]))
-        context = Context(root, folder, python, args.processes)
+        asks = not args.full and any("skip_if_only" in step for step in steps)
+        changed_paths = changed_since(root, args.base) if asks else []
+        context = Context(root, folder, python, args.processes, changed_paths)
         started = time.monotonic()
         at = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
         head = git(root, "rev-parse", "HEAD").strip()
@@ -735,6 +806,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--real", nargs="+", default=[], metavar="NAME")
     parser.add_argument("--locks", nargs="+", default=[], metavar="LOCK")
     parser.add_argument("--processes", type=int, metavar="N", help="to measure a count")
+    parser.add_argument("--base", metavar="SHA", help="the commit the work began at")
+    parser.add_argument("--full", action="store_true", help="no step is light")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")

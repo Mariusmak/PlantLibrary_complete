@@ -10,6 +10,7 @@ import contextlib
 import http.server
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -141,10 +142,17 @@ class Nights(NightlyCase):
         self.assertIn("PlantLibrary_PyApp real DESKTOP EMULATOR SCREEN STACK True", seen)
         calls = (self.base / "docker.txt").read_text("utf-8").splitlines()
         self.assertEqual([row.split()[1] for row in calls], ["up", "restart", "exec"])
-        self.assertIn("--no-build --pull never", calls[0])
+        self.assertIn("--no-recreate --no-build --pull never", calls[0])
         for path in (self.root / drive.SCRATCH).rglob("*"):
             if path.is_file():
                 self.assertNotIn("Pw-123", path.read_text("utf-8", errors="replace"), path.name)
+
+    def test_no_step_is_light_at_night(self) -> None:
+        gate = self.repo("Server") / "scripts/gate.toml"
+        gate.write_text(gate.read_text("utf-8") + 'skip_if_only = ["implementation/**", "scripts/**"]\n', "utf-8")
+        self.commit("Server", "only such files, and not pushed", push=False)
+        self.night("--suites", "Server")
+        self.assertIn("PlantLibrary_Server", (self.root / ".tmp/seen.txt").read_text("utf-8"))
 
     def test_a_stack_that_is_down_costs_its_steps_only(self) -> None:
         down = self.base / "docker.txt.down"
@@ -240,6 +248,21 @@ class BesideTheDriver(NightlyCase):
 
 
 class Reading(unittest.TestCase):
+    def test_another_gate_is_seen_in_the_process_list(self) -> None:
+        def said(*rows: str, code: int = 0) -> str:
+            done = subprocess.CompletedProcess([], code, "\n".join(rows), "")
+            with mock.patch.object(nightly.machine_lock, "holder", return_value=None), mock.patch.object(
+                nightly.subprocess, "run", return_value=done
+            ):
+                return nightly.other_gate()
+
+        self.assertIn("another gate runs", said("C:\\p\\python.exe scripts/gate.py --slow"))
+        self.assertIn("another gate runs", said("python.exe G:\\x\\scripts\\gate.py"))
+        self.assertEqual(said("python.exe scripts/orchestrator/drive.py run", "python.exe -m pytest -p gate_pytest", ""), "")
+        self.assertIn("cannot be read", said(code=1))
+        with mock.patch.object(nightly.machine_lock, "holder", return_value={"holder": "PhotoViewer"}):
+            self.assertEqual(nightly.other_gate(), "the machine is taken by PhotoViewer")
+
     def test_the_red_tests_of_each_runner(self) -> None:
         rows = {
             "  2) [live] › e2e\\live\\walk.spec.ts:40:1 › a page ────────": "[live] › e2e/live/walk.spec.ts › a page",

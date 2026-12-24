@@ -2,7 +2,7 @@
 step, and checks each step without a model.
 
     python scripts/orchestrator/drive.py dry-run [ID]      what each lane would start, and why the next waits
-    python scripts/orchestrator/drive.py run [--max-steps N] [--lanes A,B] [--only ID,ID]
+    python scripts/orchestrator/drive.py run [--max-steps N] [--lanes A,B] [--only ID,ID] [--answer-recommended] [--no-nightly]
     python scripts/orchestrator/drive.py status
     python scripts/orchestrator/drive.py pause             running steps finish, none starts; `run` goes on
     python scripts/orchestrator/drive.py answer ID "TEXT"  the answer to a step's question
@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import ctypes
 import datetime as dt
 import json
 import os
@@ -39,19 +38,21 @@ import time
 import traceback
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from ctypes import wintypes
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.modules.setdefault("drive", sys.modules[__name__])  # nightly.py imports this module, also as a script
+import machine_lock
 import repin
 import suites
+from machine_lock import process_started
 from suites import Line, QueueError
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = Path(__file__).resolve().parent / "templates"
+GUARD = Path(__file__).resolve().parent / "hooks" / "guard_delete.py"
 SCRATCH = ".tmp/orchestrator"
 QUESTION = f"{SCRATCH}/question.md"  # in the suite: where a session leaves its question
 QUESTIONS_PAGE = "rework/REGISTER_open-questions_2026-12-22.md"
@@ -59,12 +60,22 @@ REMOTE, MAIN, MASTER = "origin", "main", "master"
 SUBJECT = "drive: "  # every commit of the driver begins so
 CONTRACTS = "PlantLibrary_SharedContracts"
 
-MIN_VERSION = (2, 1, 280)  # the first Claude Code that runs the models of suites.MODELS
+MIN_VERSION = (2, 1, 357)  # the Claude Code in which the guard's hook was seen to refuse (2026-12-24)
 MAX_TURNS = 500  # of 307 sessions of the old orchestrator the longest had 487
 TIMEOUT_S = 3 * 3600.0  # the longest took 103 minutes
 LIMIT_WAIT_S = 30 * 60.0
 LIMIT_TRIES = 48
 POLL_S = 20.0
+NET_S = 120.0  # one fetch or push
+FETCH_S = 5 * 60.0  # a lane is fetched at most this often
+ERROR_POLLS = 10  # the same error at so many polls in a row no longer keeps the driver up
+STACK_RETRY_S = 5 * 60.0
+STACK_TRIES = 3  # so often the driver stays up for a stack that does not start
+READY_S = 10.0
+NIGHTLY_H = 26.0  # `run` starts a nightly when the last whole one is older
+HEAVY_SUITE = "PyApp"  # its gate has a slot of its own, and takes the machine's lock
+MACHINE_WAIT_S = 45 * 60.0  # PhotoViewer's gate takes 8 to 17 minutes
+AUTO_ANSWERS = 3  # so many questions of one step the driver answers itself
 # The stack runs from the Server's working tree: a Server step that did not end done keeps it.
 KEEPS = {"Server": "STACK"}
 LIMIT_TEXT = re.compile(
@@ -78,6 +89,14 @@ COSTS = (
 
 class DriveError(Exception):
     """A stop: a repository, a file or the machine is not as the driver needs it."""
+
+
+class GitError(DriveError):
+    """A git command failed: perhaps for a moment only."""
+
+
+class NoStack(DriveError):
+    """The step was not started: the stack it needs does not answer."""
 
 
 def now() -> str:
@@ -105,7 +124,30 @@ def read_state(cfg: Config) -> dict[str, Any]:
 # --------------------------------------------------------------------------------------- git
 
 
+def git_net(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """A fetch or a push: it opens no sign-in window, and it ends."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    pipes: dict[str, Any] = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.PIPE}
+    process = subprocess.Popen(
+        ["git", *args], cwd=repo, env=env, text=True, encoding="utf-8", errors="replace", **pipes
+    )
+    try:
+        out, err = process.communicate(timeout=NET_S)
+    except subprocess.TimeoutExpired:
+        end_tree(process.pid)  # git alone would leave its helper, and the helper the pipe
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.communicate(timeout=10)
+        return subprocess.CompletedProcess(process.args, 124, "", f"no end after {NET_S:g} s")
+    return subprocess.CompletedProcess(process.args, process.returncode, out, err)
+
+
+def end_tree(pid: int) -> None:
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
+
+
 def git_run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    if args[0] in ("fetch", "push"):
+        return git_net(repo, *args)
     return subprocess.run(
         ["git", *args],
         cwd=repo,
@@ -126,7 +168,7 @@ def last_line(done: subprocess.CompletedProcess[str]) -> str:
 def git(repo: Path, *args: str) -> str:
     done = git_run(repo, *args)
     if done.returncode:
-        raise DriveError(f"git {' '.join(args[:2])} in {repo.name}: {last_line(done)}")
+        raise GitError(f"git {' '.join(args[:2])} in {repo.name}: {last_line(done)}")
     return done.stdout.strip("\n")
 
 
@@ -144,8 +186,15 @@ def changed_paths(repo: Path) -> list[str]:
     diff = git(repo, "diff", "--ignore-cr-at-eol", "--no-renames", "--numstat", "-z", "HEAD")
     entries = [entry.split("\t", 2) for entry in diff.split("\0") if entry]
     paths = [e[2] for e in entries if len(e) == 3 and e[:2] != ["0", "0"]]
+    # an empty file that is new or gone counts 0 and 0 as well
+    paths += tree_paths(repo, "ADT")
     paths += [p for p in git(repo, "ls-files", "-z", "-o", "--exclude-standard").split("\0") if p]
     return sorted(set(paths))
+
+
+def tree_paths(repo: Path, status: str, against: str = "HEAD") -> list[str]:
+    found = git(repo, "diff", "--no-renames", "--name-only", f"--diff-filter={status}", "-z", against)
+    return [path for path in found.split("\0") if path]
 
 
 def commits(repo: Path, span: str) -> list[tuple[str, str]]:
@@ -158,32 +207,6 @@ def foreign(found: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------------------------- processes
-
-
-def process_started(pid: int) -> int | None:
-    """When a live process was created, or None when no process has the id. The pair of id and time
-    names one process for good: Windows gives an id again."""
-    if os.name != "nt":
-        return None
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.OpenProcess.restype = wintypes.HANDLE
-    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
-    kernel.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
-    kernel.GetProcessTimes.argtypes = [wintypes.HANDLE, *[ctypes.POINTER(wintypes.FILETIME)] * 4]
-    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-    handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
-    if not handle:
-        return None
-    try:
-        code = wintypes.DWORD()
-        times = [wintypes.FILETIME() for _ in range(4)]
-        if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value != 259:  # STILL_ACTIVE
-            return None
-        if not kernel.GetProcessTimes(handle, *[ctypes.byref(t) for t in times]):
-            return None
-        return (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
-    finally:
-        kernel.CloseHandle(handle)
 
 
 def find_claude() -> list[str]:
@@ -238,6 +261,7 @@ class Config:
     timeout_s: float = TIMEOUT_S
     limit_wait_s: float = LIMIT_WAIT_S
     poll_s: float = POLL_S
+    docker: list[str] = field(default_factory=lambda: ["docker"])
 
     @property
     def scratch(self) -> Path:
@@ -485,10 +509,68 @@ def session_arguments(cfg: Config, line_id: str, model: str, effort: str, sessio
         *["-n", line_id],
         *["--model", suites.MODELS[model], "--effort", effort],
         *["--permission-mode", "auto", "--max-turns", str(MAX_TURNS), "--output-format", "json"],
-        # a suite has no settings of its own: the deny list and the timeouts are the superproject's
-        *["--settings", str(cfg.root / ".claude" / "settings.json")],
+        # a suite has no settings of its own: the deny list, the guard and the timeouts are the driver's
+        *["--settings", str(cfg.scratch / "settings.driver.json")],
         *["--strict-mcp-config", "--mcp-config", str(cfg.scratch / "mcp-empty.json")],
     ]
+
+
+def write_settings(cfg: Config) -> None:
+    """The settings of every session, with this machine's paths, and proof that their guard works:
+    a hook that cannot start would let everything through."""
+    text = (TEMPLATES / "settings.driver.json").read_text(encoding="utf-8")
+    python = Path(getattr(sys, "_base_executable", sys.executable))  # a virtual environment's is slower
+    paths = {"python": python, "guard": GUARD, "root": cfg.root}
+    text = string.Template(text).substitute({name: path.as_posix() for name, path in paths.items()})
+    hook = json.loads(text)["hooks"]["PreToolUse"][0]["hooks"][0]
+    for command, want in (('rm -rf "$NOT_SET/"', 2), ("git status", 0)):
+        call = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cfg.root)}
+        done = subprocess.run(
+            [hook["command"], *hook["args"]], input=json.dumps(call), capture_output=True, text=True, timeout=60
+        )
+        if done.returncode != want:
+            raise DriveError(f"the guard of the sessions does not work: exit {done.returncode} for {command}")
+    path = cfg.scratch / "settings.driver.json"
+    if not path.is_file() or path.read_text(encoding="utf-8") != text:
+        fresh = path.with_name(f"settings.{uuid.uuid4().hex}.new")
+        fresh.write_text(text, encoding="utf-8")
+        patient(lambda: os.replace(fresh, path))
+
+
+# --------------------------------------------------------------------- the operator's standing word
+
+KEPT = "sign-off|data|money|publish|volume"
+# What such a question sounds like when its session forgot the mark. Too wide costs a wait, no more.
+SOUNDS = {
+    "sign-off": r"\bsign\w*[- ]?offs?\b|\baccept\w*|\bapprov\w*",
+    "data": r"\bdata\b|\bdelet\w*|\beras\w*|\boverwrit\w*|\brestor\w*|\bbackups?\b|\bpersonal\b",
+    "money": r"\bmoney\b|\bpay(s|ing|ments?)?\b|\bpric\w*|\bbuy\w*|\bpurchas\w*|\bsubscri\w*|\blicen[cs]\w*|\b(usd|eur)\b|[€$] ?\d",
+    "publish": r"\bpublish\w*|\breleas\w*|\bupload\w*|\bpush\w*|\bdeploy\w*",
+    "volume": r"\bvolumes?\b|\bdocker\b",
+    "security": r"\bpasswords?\b|\bcredentials?\b|\bsecrets?\b|\bsecurity\b",
+}
+RECOMMENDED = (
+    "(a), the recommended option, taken by the driver under the operator's standing instruction of 2026-12-24; "
+    "record it as a decision for review: {option}"
+)
+
+
+def recommended(question: str) -> tuple[str, str]:
+    """``(the option to take, "")``, or ``("", why the question stays the operator's)``."""
+    rows = [" ".join(row.lstrip("# ").split()) for row in question.splitlines() if row.strip()]
+    options = next((row for row in rows if row.lower().startswith("options:")), "")
+    asked = f"{rows[0] if rows else ''}\n{options}"
+    if marks := re.findall(rf"\[({KEPT})\]", asked, re.I):
+        return "", f"it is marked [{marks[0].lower()}]"
+    for kind, sound in SOUNDS.items():
+        if found := re.search(sound, asked, re.I):
+            return "", f"{found[0]!r} in it sounds like a {kind} question"
+    first = re.match(r"options:\s*\(a\)\s*(.*?)[\s;,.–—-]*(?=\(b\)|$)", options, re.I)
+    if not first or not re.search(r"^recommended\b|\(recommended\)", first[1], re.I):
+        return "", "its first option is not marked as recommended"
+    if re.search(r"\b(operator|you|your)\b", first[1], re.I):
+        return "", "its recommended option is an act of yours"
+    return first[1], ""
 
 
 # ------------------------------------------------------------------------------------- driver
@@ -498,11 +580,20 @@ class Driver:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.mutex = threading.RLock()  # the state, the log and the locks
-        self.gates = threading.Lock()  # the driver's own gate runs, one at a time
+        # the driver's own gate runs: the long one has a slot, all others share a second
+        self.gates = {True: threading.Lock(), False: threading.Lock()}
         self.master = threading.RLock()  # the superproject's index and remote
         self.wake = threading.Event()
         self.threads: dict[str, threading.Thread] = {}
         self.said: dict[str, str] = {}
+        self.wanted: dict[str, list[str]] = {}  # a step at work that waits to have its locks again
+        self.errors: dict[str, tuple[str, int]] = {}  # lane -> its error, at how many polls in a row
+        self.retry = False  # something of this poll is worth another one, though nothing runs
+        self.fetched: dict[str, tuple[float, str]] = {}  # lane -> when, and what went wrong
+        self.no_stack: tuple[float, int, str] | None = None  # when, the tries, why
+        self.answers = False  # --answer-recommended
+        self.nights = False  # `run` may start the nightly itself
+        self.night_tried = self.night_held = 0.0
         self.state: dict[str, Any] = read_state(cfg)
 
     # ---- the scratch
@@ -566,6 +657,8 @@ class Driver:
             held = self.held()
             if any(held.get(name, ident) != ident for name in names):
                 return False
+            if "SCREEN" in names and "SCREEN" not in held:
+                self.log(f"SCREEN  {ident} takes the real screen now: keep off mouse and keyboard")
             for name in names:
                 if name not in held:
                     path = self.cfg.scratch / "locks" / name
@@ -580,6 +673,34 @@ class Driver:
                 path = self.cfg.scratch / "locks" / name
                 if name != keep and path.is_file() and path.read_text(encoding="utf-8") == f"drive {ident}\n":
                     path.unlink()
+                    if name == "SCREEN":
+                        self.log(f"SCREEN  {ident} has ended: the screen is yours again")
+
+    def spoken_for(self) -> dict[str, str]:
+        """The locks a new step cannot have: held ones, those a step at work waits to have again, and
+        the stack while it does not answer."""
+        found = {name: f"{ident}, which goes on first" for ident, names in self.wanted.items() for name in names}
+        if why := self.stack_away():
+            found["STACK"] = why
+        return found | self.held()
+
+    def stack_away(self) -> str:
+        """Why no step tries the stack at this moment."""
+        if self.no_stack and time.monotonic() - self.no_stack[0] < STACK_RETRY_S:
+            return f"nobody: the stack does not answer ({self.no_stack[2]})"
+        return ""
+
+    def lock_again(self, suite: str) -> None:
+        """No session runs without its step's locks. They were given back for the gate."""
+        step = self.lane(suite)["step"]
+        try:
+            while not self.take(step["id"], step["locks"]):
+                if step["id"] not in self.wanted:
+                    self.log(f"{step['id']} waits to have its locks again: {', '.join(step['locks'])}")
+                    self.wanted[step["id"]] = step["locks"]
+                time.sleep(self.cfg.poll_s)
+        finally:
+            self.wanted.pop(step["id"], None)
 
     # ---- run
 
@@ -589,23 +710,90 @@ class Driver:
         if unknown:
             raise DriveError(f"no lane {unknown[0]}; the lanes are {', '.join(self.cfg.suites())}")
         self.recover()
+        self.nights = self.nights and max_steps is None and not lanes and not only
         started = 0
         while True:
             self.threads = {suite: t for suite, t in self.threads.items() if t.is_alive()}
-            self.take_inbox()
+            self.retry = False
             paused = (self.cfg.scratch / "pause").is_file()
-            if paused:
-                self.once("pause", "paused: the running steps finish, none starts")
-            else:
-                left = None if max_steps is None else max_steps - started
-                started += self.dispatch(left, lanes, only)
-            if not self.threads and (paused or not nightly.runs(self.cfg)):
+            night = ""
+            try:
+                self.take_inbox()
+                if paused:
+                    self.once("pause", "paused: the running steps finish, none starts")
+                else:
+                    if self.nights and not self.threads:
+                        self.start_nightly()
+                    night = nightly.runs(self.cfg)
+                    left = None if max_steps is None else max_steps - started
+                    started += self.dispatch(left, lanes, only)
+                self.errors.pop("the driver", None)
+            except Exception as error:  # what no lane of its own has, e.g. the superproject's git
+                self.trouble("the driver", error)
+            if self.no_stack and not paused and (max_steps is None or started < max_steps):
+                at, tries, _ = self.no_stack
+                self.retry |= tries < STACK_TRIES and time.monotonic() - at < 1.5 * STACK_RETRY_S
+            if not self.threads and not self.retry and (paused or not (night or nightly.runs(self.cfg))):
                 break
             self.wake.wait(self.cfg.poll_s)
             self.wake.clear()
         with self.master:
-            self.push_master()
+            try:
+                self.push_master()
+            except DriveError as error:
+                self.log(f"master is not pushed: {error}")
         return self.standing()
+
+    def trouble(self, where: str, error: Exception) -> None:
+        """An error on the main loop stops nothing but its own lane: said once, tried at each poll."""
+        text = f"{type(error).__name__}: {error}"
+        old, polls = self.errors.get(where, ("", 0))
+        polls = polls + 1 if text == old else 1
+        self.errors[where] = (text, polls)
+        if polls == 1:
+            self.log(f"{where}: {text}; tried again at each poll")
+        elif polls == ERROR_POLLS:
+            self.log(f"{where}: the same error at {polls} polls: the driver no longer stays up for it: {text}")
+        self.retry |= polls < ERROR_POLLS
+
+    def start_nightly(self) -> None:
+        """No lane is busy: when the last whole night is too long ago, start one beside this driver.
+        It holds the lanes itself, as one that the operator starts."""
+        last = self.cfg.scratch / nightly.FOLDER / "last.json"
+        age = NIGHTLY_H * 3600
+        if nightly.runs(self.cfg) or (last.is_file() and time.time() - last.stat().st_mtime < age):
+            return
+        now_s = time.monotonic()
+        if self.night_tried and now_s - self.night_tried < age:
+            return
+        why = "; ".join(f"{name} is held by {by}" for name, by in self.held().items())
+        if not why and (other := nightly.other_gate()):
+            why = other
+            self.night_held = self.night_held or now_s
+            self.retry = now_s - self.night_held < 3600  # it ends within the hour, or it is not waited for
+        self.once("night due", f"a nightly is due and does not start: {why}" if why else "")
+        if why:
+            return
+        self.night_tried, self.night_held = now_s, 0.0
+        self.log("a nightly is due and no lane is busy: it starts now (switch it off: run --no-nightly)")
+        folder = self.cfg.scratch / nightly.FOLDER
+        folder.mkdir(parents=True, exist_ok=True)
+        command = [sys.executable, "-B", str(Path(__file__).resolve()), "--root", str(self.cfg.root)]
+        command += ["nightly", "--wait", "0", "--docker", json.dumps(self.cfg.docker)]
+        with (folder / "started_by_run.txt").open("wb") as out:
+            process = subprocess.Popen(
+                command,
+                cwd=self.cfg.root,
+                env=child_environment(),
+                stdin=subprocess.DEVNULL,
+                stdout=out,
+                stderr=subprocess.STDOUT,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            )
+        end = time.monotonic() + 60
+        while process.poll() is None and not nightly.runs(self.cfg) and time.monotonic() < end:
+            time.sleep(0.1)
 
     def recover(self) -> None:
         """Take up what a driver that stopped had running; free the locks no step holds."""
@@ -618,7 +806,9 @@ class Driver:
         for suite, lane in self.state["lanes"].items():
             step = lane.get("step")
             if step and step["phase"] == "running":
-                if step["do"] in ("start", "resume"):
+                # a step whose session was not launched yet (its stack was starting) begins as it would have
+                waits = "run_before" in step and step["run_before"] == step.get("run")
+                if step["do"] in ("start", "resume") and not waits:
                     step["do"] = "adopt"
                 self.log(f"{step['id']} was running when the driver stopped; taken up again")
                 self.begin(suite)
@@ -635,26 +825,64 @@ class Driver:
         for suite in view.order():
             if suite in self.threads or (lanes and suite not in lanes) or left == started:
                 continue
-            self.once(f"queue {suite}", f"{suite}: {view.errors[suite]}" if suite in view.errors else "")
-            step = self.lane(suite)["step"]
-            if step and step["phase"] == "ready":
-                if not self.take(step["id"], step["locks"] if step["do"] == "resume" else ()):
-                    self.once(suite, f"{step['id']} waits for its locks: {', '.join(step['locks'])}")
-                    continue
-            elif step:
-                continue  # waiting or failed: the lane stands
-            else:
-                line, _ = view.pick(suite, self.held(), only)
-                if line is None:
-                    continue
-                problems = self.lane_problems(suite)
-                self.once(suite, f"{suite} starts nothing: {'; '.join(problems)}" if problems else "")
-                if problems or nightly.runs(self.cfg) or not self.take(line.id, line.locks):
-                    continue
-                self.lane(suite)["step"] = self.new_step(line)
-            self.begin(suite)
-            started += 1
+            try:
+                started += self.start(suite, view, only)
+                self.errors.pop(suite, None)
+            except Exception as error:  # this lane's alone: the others go on
+                self.trouble(suite, error)
         return started
+
+    def start(self, suite: str, view: View, only: Sequence[str]) -> int:
+        """One lane at one poll. Returns 1 when its step was started."""
+        self.once(f"queue {suite}", f"{suite}: {view.errors[suite]}" if suite in view.errors else "")
+        lane = self.lane(suite)
+        step = lane["step"]
+        if step and step["phase"] == "waiting" and self.answers:
+            self.answer_recommended(suite, view)
+        if step and step["phase"] == "ready":
+            names = step["locks"] if step["do"] in ("resume", "adopt") else []
+            if "STACK" in names and self.stack_away():
+                return 0  # a Server step holds the lock itself, and waits all the same
+            free = all(by == step["id"] for name, by in self.spoken_for().items() if name in names)
+            if not free or not self.take(step["id"], names):
+                self.once(suite, f"{step['id']} waits for its locks: {', '.join(step['locks'])}")
+                return 0
+        elif step:
+            return 0  # waiting or failed: the lane stands
+        else:
+            line, _ = view.pick(suite, self.spoken_for(), only)
+            if line is None:
+                return 0
+            problems = self.lane_problems(suite)
+            self.once(suite, f"{suite} starts nothing: {'; '.join(problems)}" if problems else "")
+            if problems or nightly.runs(self.cfg) or not self.take(line.id, line.locks):
+                return 0
+            try:
+                lane["step"] = self.new_step(line)
+            except Exception:
+                self.release(line.id)
+                raise
+        self.begin(suite)
+        return 1
+
+    def answer_recommended(self, suite: str, view: View) -> None:
+        """The operator's standing word: a question that is not theirs alone gets its first option."""
+        step = self.lane(suite)["step"]
+        if step.get("kept"):
+            return
+        path = self.cfg.scratch / "questions" / f"{step['id']}.md"
+        option, kept = recommended(path.read_text(encoding="utf-8") if path.is_file() else "")
+        if step.get("auto", 0) >= AUTO_ANSWERS:
+            kept = f"the driver has answered {AUTO_ANSWERS} questions of this step already"
+        if kept:
+            step["kept"] = kept
+            self.save()
+            self.log(f"{step['id']}: its question stays yours: {kept}")
+            return
+        step["auto"] = step.get("auto", 0) + 1
+        item = {"text": RECOMMENDED.format(option=option)}
+        self.on_answer(view.find(step["id"]), item, f"answered by the driver as recommended: {option[:200]}")
+        self.save()
 
     def new_step(self, line: Line) -> dict[str, Any]:
         repo = self.cfg.repo(line.suite)
@@ -681,7 +909,7 @@ class Driver:
 
     def begin(self, suite: str) -> None:
         step = self.lane(suite)["step"]
-        step["phase"] = "running"
+        step.update(phase="running", run_before=step.get("run"))
         self.save()
         thread = threading.Thread(target=self.work, args=(suite,), name=suite, daemon=True)
         self.threads[suite] = thread
@@ -699,9 +927,13 @@ class Driver:
         if (repo / QUESTION).is_file():
             problems.append(f"{QUESTION} is there from another session: read it, remove it")
         if not offline:
-            fetched = git_run(repo, "fetch", "--quiet", REMOTE, MAIN)
-            if fetched.returncode:
-                return [*problems, f"git fetch failed: {last_line(fetched)}"]
+            at, wrong = self.fetched.get(suite, (0.0, ""))
+            if not at or time.monotonic() - at > FETCH_S:
+                fetched = git_run(repo, "fetch", "--quiet", REMOTE, MAIN)
+                wrong = last_line(fetched) if fetched.returncode else ""
+                self.fetched[suite] = (time.monotonic(), wrong)
+            if wrong:
+                return [*problems, f"git fetch failed: {wrong}"]
         behind = commits(repo, f"HEAD..{REMOTE}/{MAIN}")
         if behind:
             problems.append(f"{MAIN} is {len(behind)} commit(s) behind {REMOTE}")
@@ -720,7 +952,8 @@ class Driver:
             step = self.lane(suite)["step"]
             line, passed = view.pick(suite, self.held())
             if step:
-                text = f"{step['id']} {step['phase']}: {step.get('check') or 'its question is open'}"
+                open_question = f"its question is open{': ' + step['kept'] if step.get('kept') else ''}"
+                text = f"{step['id']} {step['phase']}: {step.get('check') or open_question}"
             elif suite in view.errors:
                 text = view.errors[suite]
             elif line is not None:
@@ -740,9 +973,6 @@ class Driver:
         """A lane's thread: one step from its start to its end."""
         lane = self.lane(suite)
         step = lane["step"]
-        screen = "SCREEN" in step["locks"] and step["do"] not in ("close", "publish")
-        if screen:
-            self.log(f"SCREEN  {step['id']} takes the real screen now: keep off mouse and keyboard")
         try:
             if step["do"] == "publish":
                 self.finish(suite)
@@ -752,6 +982,15 @@ class Driver:
                 self.repin(suite)
             else:
                 self.session(suite)
+        except NoStack as error:
+            tries = self.no_stack[1] + 1 if self.no_stack else 1
+            self.no_stack = (time.monotonic(), tries, str(error))
+            again = f"tried again in {STACK_RETRY_S / 60:.0f} min"
+            self.log(f"{step['id']} is not started, the stack does not answer: {error}; {again}")
+            if step["do"] == "start":
+                lane["step"] = None
+            else:
+                step["phase"] = "ready"
         except Exception as error:  # the lane stops where it is and says why; the others go on
             if not isinstance(error, (DriveError, QueueError, repin.RepinError)):
                 trace = self.cfg.scratch / "runs" / f"{step['id']}.error.txt"
@@ -759,15 +998,32 @@ class Driver:
                 trace.write_text(traceback.format_exc(), encoding="utf-8")
             self.fail(suite, f"{type(error).__name__}: {error}")
         finally:
-            if screen:
-                self.log(f"SCREEN  {step['id']} has ended: the screen is yours again")
             self.release(step["id"], keep=KEEPS.get(suite, "") if lane["step"] else "")
             lane["last"] = now()
             self.save()
             self.wake.set()
 
+    def need_stack(self, suite: str) -> None:
+        """The stack answers, or its containers are started now. Raises when neither helps."""
+        step = self.lane(suite)["step"]
+        server = self.cfg.repo("Server")
+        values = nightly.stack_environment(server)
+        if not nightly.answers(f"{values['PLANTLIBRARY_STACK_SERVER_URL']}/api/v1/health/ready", READY_S):
+            self.log(f"{step['id']} needs the stack and it does not answer: its containers are started")
+            changed = changed_paths(server)
+            if changed and suite != "Server":  # it would run, and migrate to, half of somebody's work
+                raise NoStack(f"the Server's tree has {len(changed)} changed path(s), first {changed[0]}")
+            log = self.cfg.scratch / "runs" / f"{step['id']}.stack.txt"
+            log.parent.mkdir(parents=True, exist_ok=True)
+            if why := nightly.start_containers(server, values, self.cfg.docker, log, migrate=not changed):
+                raise NoStack(why)
+            self.log(f"{step['id']}: the stack is up")
+        self.no_stack = None
+
     def session(self, suite: str) -> None:
         step = self.lane(suite)["step"]
+        if "STACK" in step["locks"] and step["do"] in ("start", "resume"):
+            self.need_stack(suite)
         if step["do"] == "start":
             line = self.view().find(step["id"])
             self.log(f"{step['id']} started: {step['kind']} on {step['model']}/{step['effort']}, {suite}")
@@ -781,6 +1037,8 @@ class Driver:
             self.record_cost(suite, run)
             run = self.wait_out_limit(suite, run)
             if not run.result and not run.timed_out and run.exit_code is None:
+                if "STACK" in step["locks"]:
+                    self.need_stack(suite)  # what ended the session, a restart say, may have ended the stack
                 step["cuts"] += 1
                 if step["cuts"] > 2:
                     return self.fail(suite, "the session was cut off three times")
@@ -795,14 +1053,16 @@ class Driver:
                 return self.finish(suite)
             if step["resumed"]:
                 return self.fail(suite, verdict.problem)
+            self.log(f"{step['id']} check {verdict.problem}; the session is resumed once")
+            self.lock_again(suite)
             step["resumed"] = True
             self.save()
-            self.log(f"{step['id']} check {verdict.problem}; the session is resumed once")
             run = self.launch(suite, template("resume", problem=verdict.problem), resume=True)
 
     def launch(self, suite: str, prompt: str, resume: bool) -> Run:
         """Start a ``claude`` process that outlives this driver, and wait for it."""
         step = self.lane(suite)["step"]
+        self.lock_again(suite)
         command = self.cfg.claude_command or find_claude()
         version = claude_version(command)
         if version is None or version < MIN_VERSION:
@@ -810,6 +1070,7 @@ class Driver:
             raise DriveError(f"{command[0]} is version {version}; the models need {need} or newer")
         runs = self.cfg.scratch / "runs"
         runs.mkdir(parents=True, exist_ok=True)
+        write_settings(self.cfg)
         (self.cfg.scratch / "mcp-empty.json").write_text('{"mcpServers": {}}\n', encoding="utf-8")
         name = f"{step['id']}_{dt.datetime.now():%m%d-%H%M%S-%f}"[:-3]
         (runs / f"{name}.prompt.txt").write_bytes(prompt.encode("utf-8"))
@@ -854,7 +1115,7 @@ class Driver:
                 time.sleep(min(2.0, self.cfg.poll_s))
             if time.time() - begun > self.cfg.timeout_s:
                 timed_out = True
-                subprocess.run(["taskkill", "/F", "/T", "/PID", str(step["pid"])], capture_output=True)
+                end_tree(step["pid"])
                 if process is not None:
                     process.wait(60)
                 break
@@ -916,13 +1177,20 @@ class Driver:
             return Verdict(f"c: the branch is {branch(repo)}, not {MAIN}")
         changed = changed_paths(repo)
         if changed:
-            return Verdict(f"c: {len(changed)} path(s) are not committed: {', '.join(changed[:5])}")
+            gone = tree_paths(repo, "D")
+            text = f"c: {len(changed)} path(s) are not committed: {', '.join(changed[:5])}"
+            if gone:
+                text += f"; {len(gone)} of them are deleted: {', '.join(gone[:5])}. One that was not meant to go comes "
+                text += "back with `git checkout-index -- <path>`, which overwrites nothing"
+            return Verdict(text)
         if not foreign(commits(repo, f"{step['base']}..HEAD")):
             return Verdict("c: HEAD did not move: the step made no commit")
         problems, held = self.verify_files(suite)
         if problems:
             return Verdict(f"d: {'; '.join(problems[:6])}")
-        code, last = self.gate(suite, step["id"])
+        # the session has ended and its tree is in order: the gate needs none of the locks
+        self.release(step["id"], keep=KEEPS.get(suite, ""))
+        code, last = self.gate(suite, step["id"], step["base"])
         if code:
             return Verdict(f"e: python ../scripts/gate/gate.py exited {code}: {last}")
         return Verdict(held=held)
@@ -936,6 +1204,10 @@ class Driver:
         held: list[str] = []
         touched = git(repo, "diff", "--name-status", "--no-renames", f"{step['base']}..HEAD", "--", "implementation")
         files = {path: status for status, path in (row.split("\t", 1) for row in touched.splitlines())}
+        removed = git(repo, "diff", "--name-only", "--find-renames", "--diff-filter=D", "-z", f"{step['base']}..HEAD")
+        product = [path for path in removed.split("\0") if path and not path.startswith("implementation/")]
+        if product:
+            self.log(f"{step['id']} deleted {len(product)} tracked file(s) in its commits: {', '.join(product[:5])}")
         if step["kind"] == "batch":
             decisions = [
                 path
@@ -976,12 +1248,18 @@ class Driver:
                     problems.append(f"{suites.QUEUE}: {ident} can never start: {why}")
         return problems, held
 
-    def gate(self, suite: str, name: str) -> tuple[int, str]:
-        """The suite's machine tier, run by the driver itself."""
-        with self.gates:
+    def gate(self, suite: str, name: str, base: str) -> tuple[int, str]:
+        """The suite's machine tier, run by the driver itself; what differs from ``base`` may make a
+        step light. Its output stays, each run's in a file of its own, and a red one's record."""
+        heavy = suite == HEAVY_SUITE
+        who = f"PlantLibrary driver: gate {suite} {name}"
+        machine = machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, self.log)
+        record = self.cfg.repo(suite) / ".tmp" / "gate" / "record.json"
+        with self.gates[heavy], machine if heavy else contextlib.nullcontext():
+            before = record.stat().st_mtime_ns if record.is_file() else 0
             started = time.monotonic()
             done = subprocess.run(
-                [sys.executable, "-B", str(self.cfg.root / "scripts" / "gate" / "gate.py")],
+                [sys.executable, "-B", str(self.cfg.root / "scripts" / "gate" / "gate.py"), "--base", base],
                 cwd=self.cfg.repo(suite),
                 env=child_environment(),
                 capture_output=True,
@@ -992,15 +1270,21 @@ class Driver:
             )
         seconds = f"{time.monotonic() - started:.0f}"
         out = (done.stdout or "") + (done.stderr or "")
-        path = self.cfg.scratch / "runs" / f"{name}.gate.txt"
+        path = self.cfg.scratch / "runs" / f"{name}_{dt.datetime.now():%m%d-%H%M%S-%f}"[:-3]
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(out, encoding="utf-8")
+        Path(f"{path}.gate.txt").write_text(out, encoding="utf-8")
         self.table(
             "gates.tsv", ("at", "suite", "id", "exit", "seconds"), (now(), suite, name, done.returncode, seconds)
         )
         said = [row.strip() for row in out.splitlines() if row.strip()]
         red = [row for row in said if row.startswith(("FAIL", "----", "GATE"))]
-        return done.returncode, " / ".join((red or said)[:4])[:600] or "no output"
+        last = " / ".join((red or said)[:4])[:600] or "no output"
+        if done.returncode and record.is_file() and record.stat().st_mtime_ns != before:
+            shutil.copyfile(record, f"{path}.gate.json")
+            tests = red_tests(json.loads(record.read_text(encoding="utf-8")))
+            more = f" and {len(tests) - 5} more" if len(tests) > 5 else ""
+            last += f"; red: {', '.join(tests[:5])}{more}" if tests else ""
+        return done.returncode, last
 
     # ---- how a step ends
 
@@ -1035,6 +1319,7 @@ class Driver:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(question + "\n", encoding="utf-8")
         (self.cfg.repo(suite) / QUESTION).unlink()
+        step.pop("kept", None)
         step.update(phase="waiting", check="", question=question.splitlines()[0].lstrip("# ")[:200])
         self.save()
         step["question_id"] = self.open_question(suite, step["id"], question)
@@ -1048,7 +1333,7 @@ class Driver:
         self.log(f"{step['id']} started: re-pin to design {step['note'].split()[0]}, no session, {suite}")
         version = step["note"].split()[0]
         done = repin.apply(repo, self.cfg.root / CONTRACTS, version, step["id"], self.cfg.scratch)
-        code, last = self.gate(suite, step["id"])
+        code, last = self.gate(suite, step["id"], step["base"])
         if code:
             raise DriveError(f"the re-pin is in the tree, not committed: the gate exited {code}: {last}")
         paths = changed_paths(repo)
@@ -1183,16 +1468,37 @@ class Driver:
 
     def take_inbox(self) -> None:
         for path in sorted((self.cfg.scratch / "inbox").glob("*.json")):
-            item = json.loads(path.read_text(encoding="utf-8"))
+            topic = f"inbox/{path.name}"
             try:
-                line = self.view().find(item["id"])
-                if line.suite in self.threads:
-                    continue  # a session or a gate is at work there: at the lane's next idle moment
-                getattr(self, f"on_{item['verb']}")(line, item)
-            except (DriveError, QueueError) as error:
-                self.log(f"{item['verb']} {item['id']} was not done: {error}")
-            path.unlink(missing_ok=True)
-            self.save()
+                done = self.take_message(path)
+            except GitError as error:  # perhaps for a moment only: the message stays
+                self.trouble(topic, error)
+                done = self.errors[topic][1] >= ERROR_POLLS
+                if done:
+                    path.replace(path.with_suffix(".bad"))
+            except Exception as error:
+                self.log(f"{topic} cannot be read and is set aside as .bad: {type(error).__name__}: {error}")
+                path.replace(path.with_suffix(".bad"))
+                done = True
+            if done:
+                self.errors.pop(topic, None)
+                self.save()
+
+    def take_message(self, path: Path) -> bool:
+        """Do what the operator said, and delete the message. False: not yet."""
+        item = json.loads(patient(lambda: path.read_text(encoding="utf-8")))
+        does = {"ack": self.on_ack, "answer": self.on_answer, "close": self.on_close}[item["verb"]]
+        try:
+            line = self.view().find(item["id"])
+            if line.suite in self.threads:
+                return False  # a session or a gate is at work there: at the lane's next idle moment
+            does(line, item)
+        except GitError:
+            raise
+        except (DriveError, QueueError) as error:
+            self.log(f"{item['verb']} {item['id']} was not done: {error}")
+        path.unlink(missing_ok=True)
+        return True
 
     def on_ack(self, line: Line, item: dict[str, Any]) -> None:
         lane = self.lane(line.suite)
@@ -1215,7 +1521,7 @@ class Driver:
         if ours:
             self.publish(line.suite, line.id)
 
-    def on_answer(self, line: Line, item: dict[str, Any]) -> None:
+    def on_answer(self, line: Line, item: dict[str, Any], said: str = "") -> None:
         step = self.lane(line.suite)["step"]
         if not step or step["id"] != line.id or step["phase"] not in ("waiting", "failed"):
             raise DriveError(f"{line.id} waits for no answer")
@@ -1223,7 +1529,8 @@ class Driver:
             self.answered_question(step["question_id"], line.id)
         say = template("answer", answer=item["text"], id=step.get("question_id") or line.id)
         step.update(phase="ready", do="resume", resumed=False, check="", say=say)
-        self.log(f"{line.id}: your answer is taken; the session goes on when the lane starts")
+        said = said or "your answer is taken"
+        self.log(f"{line.id}: {said}; the session goes on when the lane starts")
 
     def on_close(self, line: Line, item: dict[str, Any]) -> None:
         lane = self.lane(line.suite)
@@ -1242,6 +1549,15 @@ class Driver:
         elif step.get("question_id") and step["phase"] == "waiting":
             self.answered_question(step["question_id"], line.id)
         step.update(phase="ready", do="close", at=sha[:7], check="")
+
+
+def red_tests(record: dict[str, Any]) -> list[str]:
+    """What a gate's record calls red: the tests, the findings, or the step when it names neither."""
+    found: list[str] = []
+    for step in record.get("steps", []):
+        if step.get("state") == "red":
+            found += [*step.get("red", {}), *step.get("new", []), *step.get("gone", [])] or [step["name"]]
+    return found
 
 
 def parse_result(text: str) -> dict[str, Any]:
@@ -1264,6 +1580,7 @@ def cmd_run(cfg: Config, args: argparse.Namespace) -> int:
     if not lock.acquire():
         raise DriveError(f"another driver runs: {lock.path}")
     driver = Driver(cfg)
+    driver.answers, driver.nights = args.answer_recommended, not args.no_nightly
     try:
         return driver.run(args.max_steps, names(args.lanes), names(args.only))
     except KeyboardInterrupt:
@@ -1333,7 +1650,7 @@ def cmd_nightly(cfg: Config, args: argparse.Namespace) -> int:
         print(nightly.task_command(cfg.root))
         return 0
     try:
-        return nightly.nightly(Driver(cfg), args.wait, names(args.suites), args.docker or ["docker"])
+        return nightly.nightly(Driver(cfg), args.wait, names(args.suites), cfg.docker)
     except (DriveError, QueueError) as error:
         print(f"STOP  {error}")
         return 2  # 1 says that something is newly red
@@ -1470,6 +1787,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     run.add_argument("--only", metavar="ID,ID", help="only these queue lines; what they require still counts")
     dry = verbs.add_parser("dry-run", help="print what each lane would start; start nothing")
     dry.add_argument("id", nargs="?", help="one line: its command and its prompt")
+    run.add_argument(
+        "--answer-recommended",
+        action="store_true",
+        help="take a question's recommended first option at once; one of sign-off, data, money, publishing or a volume waits",
+    )
+    run.add_argument(
+        "--no-nightly", action="store_true", help=f"start no nightly, however long ago the last one is ({NIGHTLY_H:g} h)"
+    )
+    run.add_argument("--docker", type=json.loads, help=argparse.SUPPRESS)  # the tests' stand-in
     verbs.add_parser("status", help="where each lane stands, what waits for you, the costs")
     verbs.add_parser("pause", help="the running steps finish, none starts")
     answer = verbs.add_parser("answer", help="answer a step's question; its session goes on")
@@ -1490,6 +1816,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     cfg = Config(args.root.resolve(), args.claude, args.timeout, args.limit_wait, args.poll)
+    cfg.docker = getattr(args, "docker", None) or cfg.docker
     does = {"run": cmd_run, "dry-run": cmd_dry_run, "status": cmd_status, "pause": cmd_pause, "nightly": cmd_nightly}
     try:
         return does.get(args.verb, cmd_message)(cfg, args)

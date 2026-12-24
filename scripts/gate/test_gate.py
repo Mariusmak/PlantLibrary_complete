@@ -300,6 +300,105 @@ class KnownFindings(GateCase):
         self.assertEqual((1, True), (code, "gone, remove its line: a/two.py" in out))
 
 
+class PackageFilesOnly(GateCase):
+    """``skip_if_only``: a step is light when the work changed nothing else."""
+
+    LIGHT = """
+[[step]]
+name = "other"
+command = ["{python}", "-c", "print(1)"]
+skip_if_only = ["implementation/**", "*.md"]
+"""
+
+    def git(self, *args: str) -> str:
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false"]
+        done = subprocess.run(["git", *who, *args], cwd=self.suite, check=True, capture_output=True, text=True)
+        return done.stdout.strip()
+
+    def work(self, **files: str) -> str:
+        for name, body in files.items():
+            self.write(name.replace("__", "/").replace("_md", ".md").replace("_py", ".py"), body)
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x")
+        return self.git("rev-parse", "HEAD")
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.pytest_suite(
+            test_package="def test_p(): pass\n",
+            test_app="def test_a(): pass\n",
+            test_listed="def test_l(): assert 0\n",
+            more='',
+        )
+        toml = (self.suite / "scripts/gate.toml").read_text("utf-8")
+        keys = 'skip_if_only = ["implementation/**", "*.md"]\nlight = ["tests/test_package.py"]\n'
+        keys += 'alone = ["tests/test_app.py"]\n'
+        self.write("scripts/gate.toml", toml.replace("test_timeout = 60\n", "test_timeout = 60\n" + keys) + self.LIGHT)
+        self.write("tests/quarantine.txt", "tests/test_listed.py::test_l | a cause | ROW-1\n")
+        self.write(".gitignore", ".tmp/\n__pycache__/\n")
+        self.git("init", "-q", "-b", "main")
+        self.base = self.work(app_py="x = 1\n", implementation__a_md="a\n")
+        self.git("update-ref", "refs/remotes/origin/main", self.base)
+
+    def light(self, *args: str) -> bool:
+        code, out = self.gate(*args)
+        self.assertEqual(0, code, out)
+        steps = self.record()["steps"]
+        self.assertEqual([1 if steps[0].get("light") else 3], [steps[0]["files"]])
+        self.assertEqual(steps[0].get("light"), steps[1].get("light"))
+        self.assertEqual(bool(steps[0].get("light")), "light (package files only)" in out)
+        return bool(steps[0].get("light"))
+
+    def test_package_files_run_the_light_list_and_a_product_file_runs_all(self) -> None:
+        self.assertFalse(self.light(), "nothing changed: a whole run")
+        self.work(implementation__p__b_md="b\n", README_md="r\n")
+        self.assertTrue(self.light())
+        self.assertTrue(self.light("--base", self.base))
+        self.assertFalse(self.light("--full"))
+        durations = json.loads((self.suite / ".tmp/gate/pytest_durations.json").read_text("utf-8"))
+        self.assertEqual(3, len(durations))
+        self.assertTrue(self.light())
+        durations = json.loads((self.suite / ".tmp/gate/pytest_durations.json").read_text("utf-8"))
+        self.assertEqual(3, len(durations), "a light run forgot the other files' times")
+        self.work(app_py="x = 2\n")
+        self.assertFalse(self.light())
+
+    def test_what_is_not_committed_counts_and_line_endings_do_not(self) -> None:
+        self.work(implementation__b_md="b\n")
+        (self.suite / "app.py").write_bytes(b"x = 1\r\n")
+        self.assertTrue(self.light())
+        (self.suite / "app.py").write_bytes(b"x = 3\n")
+        self.assertFalse(self.light())
+        (self.suite / "app.py").write_bytes(b"x = 1\n")
+        self.write("new.py", "")
+        self.assertFalse(self.light())
+
+    def test_neither_a_push_nor_a_late_base_hides_a_product_commit(self) -> None:
+        self.git("rm", "-q", "app.py")
+        self.git("commit", "-qm", "moved away")
+        late = self.git("rev-parse", "HEAD")
+        self.work(implementation__b_md="b\n")
+        self.assertFalse(self.light("--base", late), "origin/main still lacks the first commit")
+        self.git("update-ref", "refs/remotes/origin/main", late)
+        self.assertTrue(self.light())
+        self.assertFalse(self.light("--base", self.base), "it was pushed, and is the step's all the same")
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        self.assertFalse(self.light(), "nothing to compare with")
+        self.assertEqual(2, self.gate("--base", "no-such-commit")[0])
+
+    def test_a_folder_below_is_no_root_file(self) -> None:
+        self.work(docs__a_md="a\n")
+        self.assertFalse(self.light())
+
+    def test_wrong_settings_do_not_run(self) -> None:
+        for body in (
+            "[[step]]\nname = 'a'\ncommand = ['x']\nskip_if_only = ['a']\nlight = ['b']\n",
+            "[[step]]\nname = 'a'\ncommand = ['x']\n[[real]]\nname = 'b'\ncommand = ['x']\nskip_if_only = ['a']\n",
+        ):
+            self.settings(body)
+            self.assertEqual(2, self.gate()[0])
+
+
 class CouldNotRun(GateCase):
     def test_what_has_no_verdict_ends_with_2(self) -> None:
         self.assertEqual(2, self.gate()[0], "no settings file")
