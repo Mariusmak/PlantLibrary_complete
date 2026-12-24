@@ -100,6 +100,7 @@ governance and are listed there for a veto.
 | R-19 ◆ | The driver answers a question with its recommended option by itself, except questions marked data, money, publish, volume or sign-off |
 | R-20 ◆ | "Re-enrich" names at the button that plant text goes to an AI service when AI gap fill is on, and asks once per library; off by default as today |
 | R-21 ◆ | A tick on "Water" on the phone records a watering event, with undo |
+| R-22 | The operator's own word, 2026-12-24: the frost and heat warning is built, and a rough place, such as the city, may be sent to a weather service. Never the exact place, never anything about the plants or the person. How: only the Server asks the service, never a phone or a browser; the place is a town picked by the user, kept and sent rounded to 0.1 degree (about 10 km); off until a town is picked; a service without cost and without a key |
 
 ## 4. The order of work
 
@@ -508,6 +509,11 @@ set by its plan act under session rule 1.
   ```
   | todo | SV2-P02 | plan | opus | high | - | SV1-P05 | Plan into System_V2_Implementation the findings of priority P2 that no row owns (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_server_contracts.md and the Server lines of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/01_unowned_findings.md), at most six rows a batch; a finding that a done row already repaired is struck with its commit; SV-22 as one upkeep batch. Risk M. |
   ```
+- **`SV2-P03`** (wave 3). Queue when: `SC2-P04` and `SV1-P05` are done.
+
+  ```
+  | todo | SV2-P03 | plan | opus | high | - | SV1-P05, SC2-P04 | Plan into System_V2_Implementation the Server's share of the frost and heat warning (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F4, line 10; decision R-22 of rework/PROMPTS_master-runbook_2026-12-24.md in the superproject; contract SC2-P04): the garden's place and thresholds; a job that asks the chosen weather service once per place and a few times a day, keeps the answer, respects the request limit and shows an old forecast with its time when the service is silent; the rule that turns a forecast into warnings and names the outdoor plants concerned, by their hardiness where it is known; removing the place deletes it and its forecasts. A test shows that a request carries the rounded place and nothing else. The service is a process boundary: recorded answers in tests, one real request as evidence with a made-up garden in a large town. Risk H. |
+  ```
 - **`SVGP2-P01`** (wave 4).
 
   ```
@@ -550,6 +556,11 @@ set by its plan act under session rule 1.
 
   ```
   | todo | SC2-P03 | plan | opus | high | - | SV2-P01 | Plan into System_V2_Implementation the contract step for Server line SV2-P01 (the members of a garden, a care task created by push, a harvest event with an amount): entities, export, diff, the regenerated clients. Risk M. |
+  ```
+- **`SC2-P04`** (wave 3). Queue when: `SC1-P05` is done (the package exists).
+
+  ```
+  | todo | SC2-P04 | plan | opus | high | - | SC1-P05 | Plan into System_V2_Implementation the contract of the frost and heat warning (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F4, line 10; decision R-22 of rework/PROMPTS_master-runbook_2026-12-24.md in the superproject). First choose the weather service from its own current documentation and terms (free, no key, forecast of the lowest and highest temperature for at least three days, Central Europe; compare at least the German weather service's open data and one ready JSON service over it) and record the choice, its attribution line and its request limit as a decision. Then: a garden's place as a town's name with latitude and longitude rounded to 0.1 degree, one field set that the planner's sun (SCGP2-P03) uses too; a town list shipped with the product, so that the search sends nothing; the warning as the clients read it (kind, day, temperature, place, source, time of the forecast, the plants concerned) and the two thresholds of a garden; page contracts for Today and Settings on phone and web, with the text that names the service and what it is sent before a town is saved. Risk H: personal data leaves the house. |
   ```
 - **`SCGP2-P01`** (wave 2).
 
@@ -603,6 +614,11 @@ set by its plan act under session rule 1.
 
   ```
   | todo | WD2-P03 | plan | opus | high | - | WD1-P04 | Plan into System_V2_Implementation the findings of priority P2 that no row owns (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_dashboard.md, G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/screens/dashboard/INDEX_dashboard.md and the Dashboard lines of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/01_unowned_findings.md), at most six rows a batch; a finding that a done row already repaired is struck with its commit. Slice F5-S6 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md (phone width: the sidebar as a drawer, tables as cards) as its own batches after a design step in SharedContracts. Risk M. |
+  ```
+- **`WD2-P04`** (wave 4). Queue when: the batches of `SV2-P03` are built.
+
+  ```
+  | todo | WD2-P04 | plan | opus | high | - | WD1-P04, SV2-P03 | Plan into System_V2_Implementation the web's share of the frost and heat warning (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F4, line 10; contract SC2-P04): pick, change and remove the garden's town in Settings, with the text that names the weather service and what it is sent; the two thresholds; the warning with its plants on the first page; states for no town, an old forecast and no answer. Risk M. |
   ```
 - **`WGP2-P01`** (wave 3). Queue when: slice GP2-A is built in this suite (the batches of WGP1-P04).
 
@@ -692,6 +708,11 @@ set by its plan act under session rule 1.
   ```
   | todo | AN2-P05 | plan | opus | high | - | AN1-P05 | Plan into System_V2_Implementation the findings of priority P2 that no row owns (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_android.md and the AndroidApp lines of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/01_unowned_findings.md), at most six rows a batch; a finding that a done row already repaired is struck with its commit; the libraries of AN-25 as one upkeep batch; .idea/ leaves the index and stays on disk (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/03_folders.md FO-09). Risk M. |
   ```
+- **`AN2-P06`** (wave 4). Queue when: the batches of `SV2-P03` are built.
+
+  ```
+  | todo | AN2-P06 | plan | opus | high | - | AN1-P05, SV2-P03 | Plan into System_V2_Implementation the phone's share of the frost and heat warning (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F4, line 10; contract SC2-P04): the warning on Today with the plants concerned and one tap to a task such as bring in, cover or water; a notification through the reminder worker, outside quiet hours, once per day and kind, with its own switch; pick, change and remove the garden's town in Settings with the text that names the weather service and what it is sent; the last known warning with its time when offline. The app asks for no location permission. Risk M. |
+  ```
 
 ### Workspace
 
@@ -731,7 +752,7 @@ Nothing here stops a lane. Each line says what it unlocks.
 | Put the deny entries into your own `~/.claude/settings.json` (`areas/02_skills.md`, `SK-20`): a session you start by hand has no deny list | safety of hand-started sessions |
 | Name a second place for the evidence store if you want a copy (`areas/03_folders.md` FO-05) | nothing |
 | The Design Kit's next release from its findings list (the old `O-8`), now with `SK-14` and one stale path | shorter design skills |
-| A frost and heat warning on the phone needs a weather service that is sent the garden's place (`areas/07_features.md` F4, line 10): the audit's state stands, not planned ("As recommended", the operator, 2026-12-24) | that one feature, when the operator asks for it |
+| Settled 2026-12-24: the frost and heat warning is planned (R-22; `SC2-P04`, `SV2-P03`, `WD2-P04`, `AN2-P06`); the garden's town, rounded to about 10 km, goes to a free weather service | nothing |
 | The budget: at the measured 5 USD a step, the repairs are about 40 steps, the rest of V1 about 30, V2 without planner 2 about 90, planner 2 about 100 | how far the features go |
 
 ## 9. Ledger
