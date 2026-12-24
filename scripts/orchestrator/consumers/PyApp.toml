@@ -1,0 +1,29 @@
+# What the PyApp takes from SharedContracts, checked before a contract commit is pushed (consumers.py).
+# A gate's settings: they stand in for scripts/gate.toml in a throwaway clone, never in the suite.
+# Read there: the generated client, sync-contracts/plan_elements.json, the plan geometry examples.
+
+suite = "PyApp"
+python = ["py", "-3.14"]
+cores = "performance"
+
+[[step]]
+name = "client-tests"
+kind = "pytest"
+# Whole folders: a file that the suite renames is still found.
+paths = ["tests/services", "tests/integration"]
+processes = 6
+# As in the suite's gate: it asserts milliseconds.
+alone = ["tests/services/test_garden_plan_service.py"]
+test_timeout = 60
+unset_env = [
+    "PLANT_LIBRARY_REAL_WINDOW",
+    "PLANTLIBRARY_STACK_SERVER_URL",
+    "PLANTLIBRARY_STACK_OIDC_ISSUER",
+    "PLANTLIBRARY_STACK_TEST_PASSWORD",
+]
+
+[step.env]
+QT_QPA_PLATFORM = "offscreen"
+PLANT_LIBRARY_APP_DATA = "{scratch}/app-data"
+# The interpreter has the client installed from the live checkout: the clone's goes first.
+PYTHONPATH = "{root}/../PlantLibrary_SharedContracts/generated/python"

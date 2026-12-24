@@ -1,0 +1,20 @@
+# What the Dashboard takes from SharedContracts, checked before a contract commit is pushed (consumers.py).
+# A gate's settings: they stand in for scripts/gate.toml in a throwaway clone, never in the suite.
+# Read there: the generated client's types, sync-contracts/plan_elements.json, the plan geometry examples.
+
+suite = "Dashboard"
+python = ["py", "-3.14"]
+cores = "performance"
+
+[[step]]
+name = "tsc"
+command = ["node", "node_modules/typescript/bin/tsc", "-b"]
+
+[[step]]
+name = "vitest"
+command = ["node", "node_modules/vitest/vitest.mjs", "run", "--minWorkers=1", "--maxWorkers=6"]
+timeout = 900
+unset_env = ["E2E_LIVE"]
+
+[step.env]
+NO_COLOR = "1"

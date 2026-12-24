@@ -1,0 +1,148 @@
+"""The contract checks before a push (``consumers.py``), on the rig of ``test_drive.py`` with a fourth suite,
+SharedContracts, and a PyApp that reads a field of its contract. The clones and the gate in them are real.
+
+    python -m unittest discover -s scripts/orchestrator        from the superproject
+"""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import test_drive
+from test_drive import PACKAGE, finished, git, line, text
+
+import clean_checkout
+import consumers
+
+READS = """
+import json, sys
+from pathlib import Path
+contract = Path("../PlantLibrary_SharedContracts/generated/client.json")
+wants = Path("wants.txt").read_text().split()
+missing = [name for name in wants if name not in json.loads(contract.read_text())]
+for name in missing:
+    print(f"a.Client > reads {name} FAILED")
+sys.exit(bool(missing))
+"""
+CHECKS = """
+suite = "PyApp"
+python = [{python!r}]
+[[step]]
+name = "client"
+command = ["{{python}}", "-B", "reads.py"]
+"""
+CLIENT = "generated/client.json"
+
+
+class Consumers(test_drive.DriverCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.enterClassContext(mock.patch.dict(test_drive.SUITES, {"SharedContracts": "SC1"}))
+        super().setUpClass()
+
+    def setUp(self) -> None:
+        super().setUp()
+        checks = self.base / "consumers"
+        checks.mkdir()
+        (checks / "PyApp.toml").write_text(text(CHECKS, python=sys.executable), "utf-8")
+        (checks / "Dashboard.toml").write_text("a suite that the rig has not", "utf-8")
+        self.enterContext(mock.patch.object(consumers, "CHECKS", checks))
+        self.write("SharedContracts", {CLIENT: '{"name": 1, "care": 2}\n'})
+        self.write("PyApp", {"reads.py": text(READS), "wants.txt": "name\n"})
+        self.queue(SharedContracts=[line("SC1-B01")])
+
+    def write(self, suite: str, files: dict[str, str]) -> None:
+        for name, body in files.items():
+            (self.repo(suite) / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo(suite) / name).write_bytes(body.encode("utf-8"))
+        self.commit(suite, "the rig's")
+
+    def step_with(self, client: str, *more: dict, **files: str) -> tuple[int, str]:
+        self.acts("SC1-B01", finished("SC-V1-R-01", write={CLIENT: client, **files}), *more)
+        return self.drive("run")
+
+    def test_a_contract_that_breaks_a_consumer_is_not_pushed(self) -> None:
+        before = git(self.repo("SharedContracts"), "rev-parse", "origin/main")
+        code, out = self.step_with('{"title": 1, "care": 2}\n', {})
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"SC1-B01 FAILED, SharedContracts stands: g: .*PyApp: client a\.Client > reads name")
+        remote = self.base / "remotes" / "SharedContracts.git"
+        self.assertEqual(git(remote, "rev-parse", "main"), before, "the broken contract was pushed")
+        recorded = git(self.root, "ls-tree", "HEAD", "PlantLibrary_SharedContracts").split()[2]
+        self.assertEqual(recorded, before, "master records the broken contract")
+        self.assertEqual(self.statuses("SharedContracts"), {"SC1-B01": "todo"})
+        _, second = self.calls("SC1-B01")
+        self.assertIn("reads name FAILED", second["prompt"])
+        self.assertIn("[breaks <Suite>]", second["prompt"])
+        self.assertEqual(list((self.root / clean_checkout.FOLDER).glob("*")), [], "the clones are gone")
+        self.assertEqual(git(self.repo("PyApp"), "status", "--porcelain"), "", "the suite itself was touched")
+
+    def test_the_session_repairs_it_and_it_is_pushed(self) -> None:
+        code, out = self.step_with(
+            '{"title": 1}\n', {"write": {CLIENT: '{"name": 1, "title": 1}\n'}, "commit": "the old name stays"}
+        )
+        self.assertEqual(code, 0, out)
+        self.assert_published("SharedContracts")
+
+    def test_the_consumer_is_the_recorded_commit_not_its_working_tree(self) -> None:
+        (self.repo("PyApp") / "wants.txt").write_text("not yet there\n", "utf-8")
+        code, out = self.step_with('{"name": 1}\n')
+        self.assertEqual(code, 0, out)
+        self.assertIn("are tried with PyApp before the push", out)
+        self.assert_published("SharedContracts")
+
+    def test_what_was_red_before_the_step_does_not_hold_it(self) -> None:
+        self.write("PyApp", {"wants.txt": "name lost\n"})
+        code, out = self.step_with('{"name": 1}\n')
+        self.assertEqual(code, 0, out)
+        self.assertIn("PyApp was red before this step as well: client a.Client > reads lost", out)
+        self.assert_published("SharedContracts")
+
+    def test_a_break_that_is_meant_needs_its_decision(self) -> None:
+        said = {f"{PACKAGE}/decisions/2026-12/SC-DEC-1.md": "The name goes. [breaks PyApp]\n"}
+        code, out = self.step_with('{"title": 1}\n', **said)
+        self.assertEqual(code, 0, out)
+        self.assertIn("PyApp breaks with these contracts, as SC-DEC-1.md says", out)
+        self.assertIn("PyApp breaks with these contracts", self.scratch("review.jsonl"))
+        self.assert_published("SharedContracts")
+
+    def test_a_step_that_changes_no_contract_tries_nobody(self) -> None:
+        self.acts("SC1-B01", finished("SC-V1-R-01", write={"design/x.css": "a", "README.md": "b"}))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("are tried with", out)
+
+    def test_a_check_that_cannot_run_holds_the_push(self) -> None:
+        self.write("PyApp", {"package-lock.json": "{}"})
+        with mock.patch.object(clean_checkout.shutil, "which", return_value=None):
+            code, out = self.step_with('{"name": 1}\n')
+        self.assertEqual(code, 1, out)
+        self.assertIn("could not be tried with their consumers, nothing is pushed: no npm on PATH", out)
+        self.assertFalse(self.pushed("SharedContracts"))
+
+
+class Paths(unittest.TestCase):
+    def test_what_a_consumer_reads(self) -> None:
+        for path in ("generated/python/a.py", "sync-contracts/plan_elements.json", "openapi/x.yaml", "design-tokens/a.json"):
+            self.assertTrue(consumers.read_by_others(["README.md", path]), path)
+        self.assertFalse(consumers.read_by_others(["README.md", "design/CONFIGURATION.md", "generated/A.md", "tests/a.py"]))
+
+    def test_only_a_checkout_of_its_own_is_removed(self) -> None:
+        with self.assertRaises(clean_checkout.CannotCheckOut):
+            clean_checkout.remove(Path(__file__).parent)
+
+    def test_each_consumer_has_settings_the_gate_can_read(self) -> None:
+        sys.path.insert(0, str(test_drive.SUPER / "scripts" / "gate"))
+        import gate
+
+        self.assertEqual(consumers.names(), ["AndroidApp", "Dashboard", "PyApp"])
+        for name in consumers.names():
+            with self.subTest(name), mock.patch.object(gate, "SETTINGS", f"consumers/{name}.toml"):
+                self.assertTrue(gate.load_settings(consumers.CHECKS.parent)["step"])
+
+
+if __name__ == "__main__":
+    unittest.main()

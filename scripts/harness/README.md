@@ -51,6 +51,7 @@ Procedure for keeping it true: the `harness-upkeep` skill.
 | `check_harness_parity.py` | the Codex freeze, bridge coverage, the one home of the skills and the run-batch commit contract | check | step `SUP-2`, 2026-12-24 |
 | `check_package_newlines.py` | one line-ending style per package contract file | check | `a25b62e` |
 | `check_batch_packages.py` | every package through the Conductor's parser, with the parser's provenance | check | `a25b62e` |
+| `check_fake_classes.py` | the stand-ins in the suites' tests: none that is new | check | step `SUP-6`, 2026-12-24 |
 | `migrate_checklist_schema.py` | one-off V3 → 15-column checklist migration; **writes** | migration (closed) | not re-verified |
 
 ## `check_harness_parity.py`
@@ -160,6 +161,38 @@ frozen Workspace packages are listed.
 **Owner.** Lane `B7`; the classification table at the top changes with a package added, frozen or
 archived. Verified at `a25b62e` (`B7-1`).
 
+## `check_fake_classes.py`
+
+**Purpose.** Lists the classes, objects and interfaces in the suites' test code named `Fake<Name>` or `Stub<Name>`, with or
+without leading underscores (Python, Kotlin, TypeScript), and fails on one that neither list beside it has:
+
+- `fake_classes_allowed.txt`: the process boundaries a test may replace (third-party HTTP, the clock, a subprocess), as
+  `<pattern over the id> | <boundary>`;
+- `fake_classes_baseline.txt`: the ids that were there when the guard was written, `<suite folder>/<path>::<class>`. A line
+  goes when its class is gone; none is added for a new class.
+
+It reads names, not intent: a stand-in under another name (`_Dummy…`, a `MagicMock`, a patched function) is not seen. A class of the
+product is never a boundary, whatever lies behind it.
+
+**Invocation.** `python -B scripts/harness/check_fake_classes.py [--self-test]` from the superproject root. `--self-test` plants
+one case per rule in a temporary copy, proves each, then checks the real tree.
+
+**Reads and writes.** `git ls-files` per suite and the working-tree text of tracked `.py`, `.kt`, `.ts` and `.tsx` files, without
+`archive/`, `references/`, `implementation/` and `docs/`. Writes nothing (the self-test's copy lies in the system temp folder).
+
+**Exit codes and verdict line.** 0 · 1 · 2; `  NEW <id>` per finding, `  gone, take its line out …` per line without a class (it
+fails nothing: a suite's step cannot edit this folder), then
+`fake-classes: pass — 0 new stand-in(s); 50 in all (PyApp 50), 20 named after a class of the product; 10 at a process boundary`.
+
+**Register and lane.** Master audit `areas/05_code.md` section 3, point 4 · master runbook `SUP-6`. The nightly runs it with the
+other guards. It is no step of `scripts/gate.toml`: a new class is the suite's to repair, and there it would stop a task of this
+repository that may not touch the suite.
+
+**Open debts.** The baseline itself: the PyApp's page of findings has the line that owns it.
+
+**Owner.** Whoever changes the guard or a boundary; a suite's step that removes a stand-in names it in its report. Verified at the
+commit of step `SUP-6` (2026-12-24).
+
 ## `migrate_checklist_schema.py`
 
 **Purpose.** One-off migration of a package's `TASK_CHECKLIST.md` from the 14-column V3 schema to the
@@ -212,6 +245,7 @@ name is recreated; the interior of `.tmp/` is the suite's.
 | any package contract file (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`, `TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`) | `check_package_newlines.py`, then `check_batch_packages.py` |
 | a package's batch order, goals, `**Model:**`, primary rows, `**Requires:**` or checklist rows | `check_batch_packages.py` twice: with the default parser and with `--parser-src` at instance 2's `src` |
 | a new package, or a package frozen or archived | the classification tables at the top of `check_package_newlines.py` and `check_batch_packages.py`, in the same commit |
+| a test class named `Fake…` or `Stub…` added, renamed or removed in a suite | `check_fake_classes.py`; the nightly runs it too |
 | any markdown file, `CLAUDE.md`, `AGENTS.md` or a repository's `hygiene/` files | that repository's hygiene checker (`scripts/hygiene/repo_hygiene_check.py check`) |
 | a script in this folder | its section above (rule 5); for `check_harness_parity.py`, also its `--self-test` |
 

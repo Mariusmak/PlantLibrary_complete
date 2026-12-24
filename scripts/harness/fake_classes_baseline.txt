@@ -1,0 +1,55 @@
+# The stand-ins that were in the suites' tests when check_fake_classes.py was written (SUP-6, 2026-12-24).
+# One id a line: <suite folder>/<path>::<class>. Each has to be looked at by its suite: the real class in
+# its place, or a boundary with a line in fake_classes_allowed.txt. A line goes when its class is gone;
+# none is added for a new one.
+
+PlantLibrary_PyApp/tests/gui/test_enrichment_worker.py::_FakeEnrichmentService
+PlantLibrary_PyApp/tests/gui/test_enrichment_worker.py::_FakeEnrichmentServiceWithRelated
+PlantLibrary_PyApp/tests/gui/test_first_sync_worker.py::FakeFirstSyncService
+PlantLibrary_PyApp/tests/gui/test_main_window_sync.py::_FakeAppState
+PlantLibrary_PyApp/tests/gui/test_main_window_sync.py::_FakeSyncService
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubAdmin
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubAuthService
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubConflict
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubFirstSyncService
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubProviderRegistry
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubServerConfigService
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubSettingsService
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubSettingsSvc
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubSource
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubSourceRepo
+PlantLibrary_PyApp/tests/gui/test_other_views.py::_StubSyncService
+PlantLibrary_PyApp/tests/gui/test_sync_worker.py::FakeAuth
+PlantLibrary_PyApp/tests/gui/test_sync_worker.py::FakeConfig
+PlantLibrary_PyApp/tests/gui/test_sync_worker.py::FakeSyncService
+PlantLibrary_PyApp/tests/integration/test_first_sync_assistant.py::FakeApi
+PlantLibrary_PyApp/tests/integration/test_first_sync_assistant.py::FakeBackupService
+PlantLibrary_PyApp/tests/services/test_auth_service.py::FakeServerConfig
+PlantLibrary_PyApp/tests/services/test_first_sync_service.py::FakeApi
+PlantLibrary_PyApp/tests/services/test_first_sync_service.py::FakeBackupService
+PlantLibrary_PyApp/tests/services/test_related_record_enrichment.py::_FakeRelatedProvider
+PlantLibrary_PyApp/tests/services/test_server_api_client.py::FakeAuth
+PlantLibrary_PyApp/tests/services/test_server_api_client.py::FakeServerConfig
+PlantLibrary_PyApp/tests/services/test_sync_service.py::FakeApi
+PlantLibrary_PyApp/tests/test_phase10_add_plant_wizard.py::_FakeLocalImageService
+PlantLibrary_PyApp/tests/test_phase11_plant_detail_view.py::_FakeImageService
+PlantLibrary_PyApp/tests/test_phase13_enriched_wizard.py::_FakeCareAndRelatedProvider
+PlantLibrary_PyApp/tests/test_phase13_enriched_wizard.py::_FakeCareProvider
+PlantLibrary_PyApp/tests/test_phase13_enriched_wizard.py::_FakeFlakyCareProvider
+PlantLibrary_PyApp/tests/test_phase13_enriched_wizard.py::_FakeImageProvider
+PlantLibrary_PyApp/tests/test_phase13_enriched_wizard.py::_FakeImageService
+PlantLibrary_PyApp/tests/test_phase13_enriched_wizard.py::_FakeNeverCalledProvider
+PlantLibrary_PyApp/tests/test_phase13_enriched_wizard.py::_FakeTaxonomyProvider
+PlantLibrary_PyApp/tests/test_phase16_phase0_2_fixes.py::_FakeCache
+PlantLibrary_PyApp/tests/test_phase16_phase0_2_fixes.py::_FakeRegistry
+PlantLibrary_PyApp/tests/test_phase5_enrichment.py::_FakeCareProvider
+PlantLibrary_PyApp/tests/test_phase5_enrichment.py::_FakeImageProvider
+PlantLibrary_PyApp/tests/test_phase6_workers.py::_FakeCareProvider
+PlantLibrary_PyApp/tests/test_phase6_workers.py::_FakeImageService
+PlantLibrary_PyApp/tests/test_phase8_shared_widgets.py::_StubAuthService
+PlantLibrary_PyApp/tests/test_phase8_shared_widgets.py::_StubRegistry
+PlantLibrary_PyApp/tests/test_phase8_shared_widgets.py::_StubServerConfigService
+PlantLibrary_PyApp/tests/test_phase8_shared_widgets.py::_StubSettings
+PlantLibrary_PyApp/tests/test_phase8_shared_widgets.py::_StubSyncService
+PlantLibrary_PyApp/tests/test_phase8_shared_widgets.py::_StubTagSvc
+PlantLibrary_PyApp/tests/test_phase9_plant_list_view.py::_FakePlantListService

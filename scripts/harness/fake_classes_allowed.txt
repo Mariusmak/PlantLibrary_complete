@@ -1,0 +1,12 @@
+# The process boundaries a test may replace (CLAUDE.md, Testing). check_fake_classes.py reads this list.
+#
+#   <pattern over the whole id, * for anything> | <the boundary>
+#
+# A class of the product is never one, whatever lies behind it: a provider or an API client is tested
+# against a recorded answer of the other side, not replaced.
+
+*::*FakeResponse | third-party HTTP: the answer
+*::*FakeRequests | third-party HTTP: the requests module
+PlantLibrary_PyApp/*::_FakeSession | third-party HTTP: requests.Session
+*::*FakeClock | the clock
+*::*FakePopen | a subprocess

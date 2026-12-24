@@ -8,7 +8,8 @@ Server's tree, and runs ``gate.py`` with every real-tier step that can run. A su
 changes, or whose commit moved, is not run; a step that could not run keeps what it said last. It
 writes under ``.tmp/orchestrator/nightly/`` only::
 
-    summary.md        the last night, 15 lines at most
+    summary.md        the last night: 15 lines at most, then one for each thing that no gate sees
+                      (nightly_watch.py), against its baseline
     baseline.json     what was red when its step had its first verdict
     last.json         the steps judged so far; each red known now, and since when: what the next
                       night compares with
@@ -43,6 +44,7 @@ from typing import Any
 
 import machine_lock
 import nightly_pictures
+import nightly_watch
 import suites
 from drive import (
     HEAVY_SUITE,
@@ -409,7 +411,7 @@ def summarize(
     span: str,
     pictures: str = "",
 ) -> list[str]:
-    """The night in at most ``MAX_LINES`` lines."""
+    """What the gates said, in at most ``MAX_LINES`` lines."""
     base, new, green, still, unseen = (groups[name] for name in ("base", "new", "green", "still", "unseen"))
     gaps = [f"{run.suite} ({run.why})" for run in nights if run.why]
     gaps += [f"{run.suite} {step} ({why})" for run in nights if not run.why for step, why in run.skipped.items()]
@@ -556,15 +558,21 @@ def one_night(driver: Any, home: Path, names: Sequence[str], docker: Sequence[st
     lines = summarize(nights, groups, owners, span, pictures)
     reds = known["reds"]
     write_json(folder / "reds.json", {"groups": groups, "reds": reds, "owners": {i: owners.get(i, "") for i in reds}})
-    text = "\n".join(lines) + "\n"
-    (folder / "summary.md").write_text(text, encoding="utf-8")
-    (home / "summary.md").write_text(text, encoding="utf-8")
     write_json(home / "baseline.json", baseline | {ident: reds[ident] for ident in groups["base"]})
     write_json(home / "last.json", known)
-    print(text, end="")
+    write_summary(home, folder, lines)  # the gates' word stands, whatever becomes of the rest
+    lines += nightly_watch.look(driver, nights, folder)
+    print(write_summary(home, folder, lines), end="")
     if groups["new"]:
         return 1
     return 2 if any(run.why or run.skipped for run in nights) else 0
+
+
+def write_summary(home: Path, folder: Path, lines: Sequence[str]) -> str:
+    text = "\n".join(lines) + "\n"
+    for place in (folder, home):
+        (place / "summary.md").write_text(text, encoding="utf-8")
+    return text
 
 
 def task_command(root: Path) -> str:

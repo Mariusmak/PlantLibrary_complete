@@ -78,6 +78,11 @@ def _version(cell: str) -> str:
     return found[1]
 
 
+def design_version(pin: str) -> str:
+    """The version that a client's pin file names."""
+    return _version(field(pin, "Design version"))
+
+
 def _read(path: Path) -> str:
     with path.open(encoding="utf-8", newline="") as f:
         return f.read()
@@ -96,7 +101,7 @@ def plan(suite: Path, contracts: Path, version: str) -> Plan:
     found = re.search(r"`([0-9a-f]{7,40})`", field(pin, source))
     if not found:
         raise RepinError(f"{PIN}, {source}: no commit")
-    old_sha, old_version = found[1], _version(field(pin, "Design version"))
+    old_sha, old_version = found[1], design_version(pin)
     new_sha = _git(contracts, "log", "-1", "--format=%h", "--abbrev=7", "--", "design").decode().strip()
     canonical = _git(contracts, "cat-file", "blob", f"{new_sha}:{CONFIGURATION}").decode("utf-8")
     new_version = _version(field(canonical, "Design version"))

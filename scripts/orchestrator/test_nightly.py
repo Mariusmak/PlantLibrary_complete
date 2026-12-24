@@ -23,6 +23,7 @@ from test_drive import SUITES, finished, git, line, text
 
 import drive
 import nightly
+import nightly_watch
 
 CHECK = """
 import os, sys
@@ -95,6 +96,8 @@ class NightlyCase(test_drive.DriverCase):
         env = {"STACK_BASE_URL": url, "STACK_ISSUER": f"{url}/realm", "DOCKER_CALLS": str(self.base / "docker.txt")}
         self.enterContext(mock.patch.dict(os.environ, env))
         self.enterContext(mock.patch.object(nightly.nightly, "__defaults__", (self.owners,)))
+        # they have tests of their own (test_nightly_watch.py); here they would only cost time
+        self.enterContext(mock.patch.object(nightly_watch, "WATCHES", ()))
 
     def night(self, *args: str) -> tuple[int, list[str]]:
         docker = json.dumps([sys.executable, "-B", str(self.docker)])

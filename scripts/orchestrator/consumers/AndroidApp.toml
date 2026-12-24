@@ -1,0 +1,14 @@
+# What the AndroidApp takes from SharedContracts, checked before a contract commit is pushed (consumers.py).
+# A gate's settings: they stand in for scripts/gate.toml in a throwaway clone, never in the suite.
+# Read there: the generated client, built as a part of the app's own build.
+
+suite = "AndroidApp"
+python = ["py", "-3.14"]
+
+[[step]]
+name = "unit-tests"
+command = ["{root}/gradlew.bat", "testDebugUnitTest", "--continue", "--console=plain"]
+timeout = 1800
+
+[step.env]
+JAVA_HOME = "C:/Users/Marius/.jdks/temurin-21"

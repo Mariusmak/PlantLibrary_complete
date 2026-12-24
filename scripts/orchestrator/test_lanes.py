@@ -456,7 +456,9 @@ class NightInATask(LanesCase):
         thread, _ = self.beside("run")
         self.wait_until(lambda: self.calls("SUP-6"))
         cfg = drive.Config(self.root)
-        self.assertEqual(nightly.busy(cfg, {}), ["SUP-6 runs in Super"])
+        with mock.patch.dict(os.environ):  # this test may itself run in a task of that name
+            os.environ.pop(nightly.STEP, None)
+            self.assertEqual(nightly.busy(cfg, {}), ["SUP-6 runs in Super"])
         with mock.patch.dict(os.environ, {nightly.STEP: "SUP-6"}):
             self.assertEqual(nightly.busy(cfg, {}), [])
         (self.plan / "go").touch()

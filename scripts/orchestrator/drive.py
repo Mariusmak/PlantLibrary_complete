@@ -15,7 +15,8 @@ Claude Code session per step, and checks each step without a model.
 A lane takes the first open line of its ``implementation/QUEUE.md`` whose ``requires`` are done and
 whose locks are free. After the session: it ended as a success; it asked nothing; the tree is clean
 and HEAD moved; the batch's rows are done, or held by a decision of this step; the report's findings
-have their form; the complete gate, which only the driver runs, exits 0. Then the line is marked and
+have their form; the complete gate, which only the driver runs, exits 0; a step of SharedContracts
+breaks no suite that reads the contracts (consumers.py). Then the line is marked and
 the batch's gate record written, the suite's ``main`` pushed, the gitlink committed on ``master`` and
 ``master`` pushed, in that order. A failed check resumes the same session once, a red gate up to
 twice, with the gate's output. What only an operator can do holds no batch: a row that lacks their
@@ -49,6 +50,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.modules.setdefault("drive", sys.modules[__name__])  # nightly.py imports this module, also as a script
+import clean_checkout
+import consumers
 import findings
 import machine_lock
 import repin
@@ -325,6 +328,7 @@ class Run:
 class Verdict:
     problem: str = ""
     gate: str = ""  # the output file of the complete gate that was not green
+    consumers: bool = False  # not the step's own gate but that of a suite that reads its contracts
     question: str = ""
     held: list[str] = field(default_factory=list)
 
@@ -1351,6 +1355,8 @@ class Driver:
                 values = {"commit": at[:7], "output": said, "path": output.as_posix()}
                 task = step["kind"] == "task"
                 say = template("gate_task", **values) if task else template("gate", key=step["key"], **values)
+                if verdict.consumers:
+                    say = template("consumers", **values)
             else:
                 if step["resumed"]:
                     return self.fail(suite, verdict.problem)
@@ -1509,11 +1515,56 @@ class Driver:
                 if code:
                     where = f", {name}" if name != suite else ""
                     return Verdict(f"e: python ../scripts/gate/gate.py exited {code}{where}: {last}", gate=str(output))
+            step["gate_record"] = str(output.with_name(output.name.replace(".gate.txt", ".record.json")))
+            shutil.copyfile(repo / ".tmp" / "gate" / "record.json", step["gate_record"])
+            if consumers.CONTRACTS in (suite, *self.moved(suite)) and (broken := self.try_consumers(suite)):
+                return broken
         finally:
             del step["gate_since"]
-        step["gate_record"] = str(output.with_name(output.name.replace(".gate.txt", ".record.json")))
-        shutil.copyfile(repo / ".tmp" / "gate" / "record.json", step["gate_record"])
         return Verdict(held=held)
+
+    def try_consumers(self, suite: str) -> Verdict | None:
+        """Contracts are not pushed before each suite that reads them has been tried with them
+        (``consumers.py``). Nothing where the step changed no file that another suite reads."""
+        step = self.lane(suite)["step"]
+        contracts = self.cfg.repo(consumers.CONTRACTS)
+        old = git(contracts, "rev-parse", step["base"] if suite == consumers.CONTRACTS else step["heads"][consumers.CONTRACTS])
+        new = head(contracts)
+        changed = git(contracts, "diff", "--name-only", "--no-renames", "-z", old, new).split("\0")
+        changed = [path for path in changed if path]
+        if not consumers.read_by_others(changed):
+            return None
+        # a task that ran alone may have changed the consumer with its contracts; else what master records
+        recorded = {row.split("\t")[1]: row.split()[2] for row in git(self.cfg.root, "ls-tree", "HEAD").splitlines()}
+        ours = self.moved(suite)
+        present = [name for name in consumers.names() if name in self.cfg.suites()]
+        commits = {n: head(self.cfg.repo(n)) if n in ours else recorded[self.cfg.repo(n).name] for n in present}
+        if not commits:
+            return None
+        self.log(f"{step['id']}: the contracts {new[:7]} are tried with {', '.join(commits)} before the push")
+        stem = self.cfg.scratch / "runs" / f"{step['id']}_{dt.datetime.now():%m%d-%H%M%S}.consumers"
+        stem.parent.mkdir(parents=True, exist_ok=True)
+        started = time.monotonic()
+        with self.gates[False]:
+            try:
+                found = consumers.check(self.cfg.root, new, old, commits, child_environment(), stem, nightly.red_tests)
+            except clean_checkout.CannotCheckOut as error:
+                raise DriveError(f"g: the contracts could not be tried with their consumers, nothing is pushed: {error}") from error
+        output = Path(f"{stem}.txt")
+        output.write_text(found.text, encoding="utf-8")
+        for name, reds in found.before.items():
+            self.log(f"{step['id']}: {name} was red before this step as well: {', '.join(reds[:5])}")
+        meant = consumers.accepted(contracts, changed)
+        for name in sorted(found.reds.keys() & meant.keys()):
+            text = f"{name} breaks with these contracts, as {Path(meant[name]).name} says: {', '.join(found.reds[name][:3])}"
+            self.log(f"{step['id']}: {text}")
+            self.review(step["id"], text, meant[name])
+        broken = {name: reds for name, reds in found.reds.items() if name not in meant}
+        said = "; ".join(f"{name}: {', '.join(reds[:5])}" for name, reds in broken.items())
+        self.log(f"{step['id']}: the consumers took {time.monotonic() - started:.0f} s{', red' if broken else ''}")
+        if not broken:
+            return None
+        return Verdict(f"g: these contracts break a suite that reads them: {said[:600]}", gate=str(output), consumers=True)
 
     def loose_ends(self, suite: str) -> str:
         """What a step has left in a repository that is not on its branch, or not committed."""

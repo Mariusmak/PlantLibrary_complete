@@ -1,0 +1,8 @@
+The gate of this suite is green at your commit $commit, but the contracts are not pushed: a suite that reads them turned red with them and was green before the step. The driver tried each consumer in a clean checkout; the output:
+
+$output
+
+The same is in $path; which checks these are is in scripts/orchestrator/consumers/ of the superproject.
+
+- The change was not meant to break it: repair the contracts here, never the consumer, commit, and end the step with the whole report again. The driver tries the consumers once more.
+- The change has to break it (a removal or a rename that the rows ask for): write a decision file of this step that says what breaks, why no compatible form does, and what the consumer has to do, with the mark [breaks <Suite>] for each (as [breaks Dashboard]). Give each such suite a line of priority P1 in the report's Findings: block, so that its lane plans the adoption first. Commit, and end the step with the whole report again.

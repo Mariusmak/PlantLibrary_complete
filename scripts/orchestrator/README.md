@@ -78,7 +78,7 @@ for the running steps and for held locks, four hours at most (`--wait`), then sk
 
 | What | Where |
 |---|---|
-| The last night, 15 lines at most | `.tmp/orchestrator/nightly/summary.md`; its first line also in `status` |
+| The last night: 15 lines at most on the gates, then eight on what no gate sees | `.tmp/orchestrator/nightly/summary.md`; its first line also in `status` |
 | What was red at each step's first look | `baseline.json` beside it; what is red now and since when: `last.json` |
 | One night whole: each gate's output and record, each red with its reason, the log of each red step | `nightly/<date>_<time>/` |
 | Who owns a known red | `nightly_baseline.txt` here, kept by hand: a new red gets a line with its row, a green one loses it |
@@ -90,6 +90,13 @@ session, the clients side by side. Its new findings stand in the night's folder,
 batch's report; one that it saw on an earlier night keeps its id. A commit whose pictures were looked at is not drawn
 again. One line of the summary, `Pictures:`, says how many were looked at; "NOT looked at" and "without a verdict" mean what
 they say, and the next night tries again. The cost of each session is in `log.md`.
+
+**What no gate sees** (`nightly_watch.py`, its head is the list): each suite's gate in a fresh clone, the AndroidApp's release
+build, axe on the Dashboard's mocked pages (`axe/`), the superproject's guards and the fake guard, the Server's OpenAPI export against SharedContracts' copy,
+the design versions each client lies behind, the tests red beside others and green alone, the PyApp's type errors. One line each
+with its number and its baseline, `nightly_watch.toml`, kept by hand: `WORSE` names what is more than there, `better` says that the
+number may go down. The night's folder has the reasons (`watch.json`), its numbers in the baseline's form (`watch.toml`) and each log. These lines
+report: no gate, no push and no exit code depends on them. They add about fifteen minutes.
 
 **`run` starts it by itself** when the last whole night is older than 26 hours, no lane is busy and no lock is held; not in a
 run limited by `--lanes`, `--only` or `--max-steps`, not with `--no-nightly`, and not beside another project's gate (the
@@ -126,6 +133,12 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   a record the session committed (a real-tier step, or a text from before 2026-12-24) is kept in it as `session_record`.
 - **Two gate slots:** the PyApp's, and one for all other suites. The gate gets `--base`, the commit the step began at: a gate step
   with `skip_if_only` is light when the step changed package files only (head of `scripts/gate/gate.py`). The nightly runs `--full`.
+- **A contract step meets its consumers before the push** (`consumers.py`): when a step of SharedContracts changed a file that another suite
+  reads there, the driver puts the PyApp, the Dashboard and the AndroidApp, each at the commit `master` records, into a clean
+  checkout under `.tmp/clean/` beside the new contracts and runs `consumers/<Suite>.toml`: about two minutes. Red, and green with the
+  contracts before the step: nothing is pushed and the session goes on with the output (`templates/consumers.txt`), at most twice, as with
+  a red gate. Red before as well: `log.md` says so and the step goes on. A break that is meant needs a decision file of the step with the mark `[breaks <Suite>]`;
+  it is pushed, and stands under "decided in your name". A check that cannot run (no network for `npm ci`) fails the step: `close <ID> --at <sha>` tries it again.
 - **The machine's lock** (`machine_lock.py`, its head is the format): the PyApp's gate, and in the nightly also a gate with an
   emulator, waits up to 45 minutes for another project's heavy run, says so, and then goes on without it. Folder:
   `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not covered: a gate that a session runs itself.
@@ -200,7 +213,7 @@ one commit in its suite, not three.
 `python -m unittest discover -s scripts/orchestrator`: scratch repositories with bare remotes, the real gate, stand-ins for
 the `claude` executable (`claude_double.py`) and for `docker`, a local HTTP server in place of the stack; no model, no network.
 `test_drive.py` is the rig and one lane's step, `test_lanes.py` the lanes beside each other, `test_pages.py` what the driver writes for
-people. About fifteen minutes one after the other on a busy machine; the tests can run side by side, twelve at a time in two. The guard was also read over
+people, `test_consumers.py` a contract that breaks a client, `test_nightly_watch.py` the lines on what no gate sees. About fifteen minutes one after the other on a busy machine; the tests can run side by side, twelve at a time in two. The guard was also read over
 the 50,399 shell commands of the sessions up to 2026-12-24, and its hook seen to refuse in Claude Code 2.1.357. The re-pin was
 replayed on a clone of the AndroidApp from design `1.20.0` to `1.21.0`: every synced and generated file came out byte for byte
 as in the session's commit `ad8863b`; the pin's wording differs.
