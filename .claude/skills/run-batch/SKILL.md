@@ -142,7 +142,9 @@ process: narrow reads, direct edits, compact output.
    again. Its record `validation/<BATCH-KEY>_gate.json` is the evidence.
    - A red this batch caused: fix it, run the gate again.
    - A red it did not cause: a finding. Do not repair it, weaken it or list it; the rows become
-     `needs-reverify`, and the batch stops without a commit.
+     `needs-reverify`, and the batch stops without a commit. A session of the driver also writes
+     `.tmp/orchestrator/question.md`: the red, why it is not this batch's, the row that owns it,
+     the act you recommend. Without that file the driver sees only a step without a commit.
    - The gate itself runs a red once more alone and passes a test that is green then. When it
      says that a test belongs on the quarantine list, add that one line with its owner row.
      Never list a test of your own batch to get to green.

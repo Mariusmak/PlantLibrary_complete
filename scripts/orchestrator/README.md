@@ -90,6 +90,10 @@ each target is a literal path below a `.tmp/` of the superproject, a suite or a 
 instead. The driver tries the hook before each session and starts none behind one that does not work. It is for accidents: a
 script file or `python -c` is not read. Interactive sessions have `.claude/settings.json` only and keep plain `git push`.
 
+Each session is started with `--add-dir` on the superproject: its `.claude/skills` and `.claude/agents` are the only home of the
+shared ones, and no suite holds a copy (`scripts/harness/check_harness_parity.py`). Two switches in the settings file,
+`disableBundledSkills` and `syncClaudeAiSkills: false`, keep Claude's own and the account's skills out of a session.
+
 ## What it keeps, all under `.tmp/orchestrator/`
 
 `state.json` (the step each lane stands at), `log.md`, `costs.tsv` (one line per run; a resumed session reports its cost so

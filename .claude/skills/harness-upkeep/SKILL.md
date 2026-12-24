@@ -7,7 +7,8 @@ disable-model-invocation: true
 <!-- harness-upkeep skill version: 0.1.0-pl (2026-10-13) - adapted at master rework
      step B1-1 (RC-A1-12) from the Conductor's harness-upkeep 0.1.0
      (Orchestrator_System @ 2e7adb3, read-only) to the superproject's checks as
-     B7-1 wrote and B7-2 extended them; the Conductor's v5, Section Map and
+     B7-1 wrote and B7-2 extended them; one home for skills since step SUP-2
+     (2026-12-24, audit SK-09); the Conductor's v5, Section Map and
      duration-history rows are dropped. The inventory of every script, with all
      its flags, is `scripts/harness/README.md`. -->
 
@@ -21,14 +22,14 @@ repository and removes them. Run every check from the superproject root
 
 | Edit | Check, in this order | Success line |
 |---|---|---|
-| a skill or agent definition under `.claude/` of the superproject or a suite, or `.agents/README.md` | `python -B scripts/harness/check_harness_parity.py`: the Codex freeze in every repository, bridge coverage (every superproject `.claude/skills/*` folder is a frozen bridge row or a `## Claude-only skills` row of `.agents/README.md`), the suite mirrors of the shared skills, the suite's `SUITE_EXTRA_SKILLS` and the agents, and the run-batch commit contract. A new or changed Claude-only skill gets its `.agents/README.md` row in the same commit; a superproject change to a mirrored skill or agent is copied to every suite mirror before the parity check can pass | `harness parity: pass — …` |
-| a PlantLibrary-only skill mirrored into a suite | the skill joins that suite's `SUITE_EXTRA_SKILLS` row in `check_harness_parity.py` in the same commit, then the parity check | `harness parity: pass — …` |
+| a skill or agent definition under `.claude/` of the superproject or a suite, or `.agents/README.md` | `python -B scripts/harness/check_harness_parity.py`: the Codex freeze in every repository, bridge coverage (every superproject `.claude/skills/*` folder is a frozen bridge row or a `## Claude-only skills` row of `.agents/README.md`), no copy of a superproject or retired skill or agent in a suite, and the run-batch commit contract. A new or changed Claude-only skill gets its `.agents/README.md` row in the same commit; nothing is copied into a suite: its sessions read the superproject's through `claude --add-dir ..` | `harness parity: pass — …` |
+| a skill or agent retired | `git mv` to `archive/skills/`, its row in `archive/README.md` and its line in `.agents/README.md` in the same commit, then the parity check | `harness parity: pass — …` |
 | anything under `.codex/**`, or `AGENTS.md` outside its installer-owned blocks | none applies: these are frozen (`D-2026-10-13-03`); restore the file from its freeze commit, then the parity check | `harness parity: pass — …` |
 | a script under `scripts/harness/` | its row in `scripts/harness/README.md` in the same commit (the folder's truth rule); for `check_harness_parity.py`, `python -B scripts/harness/check_harness_parity.py --self-test` (its plants on a temporary copy, then the live check) | the self-test's plant lines, then `harness parity: pass — …` |
 | a package contract file (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`, `TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`) | `python -B scripts/harness/check_package_newlines.py`, then `python -B scripts/harness/check_batch_packages.py` | `package-newlines: pass — …`, then `batch-packages: pass — …` |
 | a new package, or a package frozen or archived | the classification tables at the top of both package checks, in the same commit, then both package checks | as above |
 | any markdown file, `CLAUDE.md` or `AGENTS.md`, in the repository that holds it | `python scripts/hygiene/repo_hygiene_check.py check` | `repo-hygiene: pass — 0 violations, …` or `repo-hygiene: pass with holds — 0 violations, …` |
-| the Kit skills (`design-gate`, `design-audit`, `gallery-governance`, `impeccable`) in a suite | edited through the Design Template Kit only; after a Kit install, the Kit's `node scripts/design/check-parity.mjs` in that suite (its four mirrors), then the harness parity check | `design-kit parity: pass`, then `harness parity: pass — …` |
+| the Kit skills (`design-gate`, `design-audit`, `gallery-governance`, `impeccable`) in a suite | edited through the Design Template Kit only; after a Kit install, the Kit's `node scripts/design/check-parity.mjs` in that suite (the mirrors `design/conformance/frozen_runtimes.txt` names are not compared), then the harness parity check | `design-kit parity: pass`, then `harness parity: pass — …` |
 
 ## 2. What the parity check covers
 
@@ -44,10 +45,10 @@ of comparing them with `.claude/**` and `CLAUDE.md`. The `.claude` ↔
 Fix the file the diagnostic names and run the same check again; never re-run
 an unchanged check on an unchanged tree. A diagnostic about a frozen
 `.codex/**` path or `AGENTS.md` means something edited a frozen file:
-restore it from the freeze commit, never re-mirror. A suite-mirror
-diagnostic after a superproject skill or agent change means the suite copy
-has not been refreshed yet: copy the superproject's bytes into the suite in
-the suite's own commit, keeping the suite file's line endings.
+restore it from the freeze commit, never re-mirror. "Holds a copy" means a
+skill or agent came back into a suite: a change it carries goes into the
+superproject's file, then the suite's copy goes, in the suite's own commit
+(`python scripts/layout/skills_home.py plan` shows what is equal).
 
 ## 4. Report and stop
 

@@ -449,3 +449,33 @@ Dispositions:
    says.
 
 - allowlist: .tmp — the driver's git-ignored scratch, .tmp/orchestrator/ (steps P-4 and P-5)
+
+## 2026-12-24 — one home for the skills
+
+### D-2026-12-24-61 — skills and agents live in the superproject only; three retired ones archived
+
+Step `SUP-2` of `rework/PROMPTS_master-runbook_2026-12-24.md`, under its section 3, R-13, adopted by the operator on
+2026-12-24 with the master audit (findings SK-07, SK-09, FO-04). A session in a suite loads this repository's
+`.claude/skills` and `.claude/agents` through `--add-dir`, so the copies in the suites have no reader left.
+
+Preconditions measured 2026-12-24: the 130 copies under the six suites' `.claude/` equal this repository's files by git
+blob id; the 594 under `.agents/skills` and `.github/skills` of the three clients equal the same suite's `.claude/skills`.
+Id: `-01` to `-12` and `-21` to `-43` are taken over this repository, the six submodules, their branches and the
+worktrees; sessions at work today go on counting, so this entry leaves a gap and takes `-61`.
+
+Dispositions:
+
+1. `git mv` to `archive/skills/`, bytes unchanged: `.claude/skills/validate-real-stack/`,
+   `.claude/skills/design-adoption/`, `.claude/agents/real-stack-validator.md`. Mapped in `archive/README.md`; the frozen
+   `.codex` copies are not edited.
+2. The suites' copies are removed by `scripts/layout/skills_home.py`, one suite at a time, each file against the blob this
+   repository held for it, with an entry of its own in that suite's record. Nothing else in a suite is deleted, except
+   `.github/hooks/impeccable.json` in the three clients, whose hook calls a removed copy.
+3. `scripts/harness/check_harness_parity.py` fails from now on when a suite holds a skill or an agent of this repository, or
+   a retired one.
+
+No directive line: `archive/` is declared by `D-2026-10-14-01`, and no root, exemption or hold changes.
+
+Verify after: `repo-hygiene: pass with holds — 0 violations, 3 held`; `harness parity: pass` once the six suites are done.
+
+Commit line: `harness: one home for skills; retired skills archived; six gitlinks`

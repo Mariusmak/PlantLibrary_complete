@@ -52,7 +52,7 @@ here has drifted, fix it there and here together.
 | SDK root | `$env:ANDROID_SDK_ROOT`, else `$env:ANDROID_HOME`, else `$env:LOCALAPPDATA\Android\Sdk` |
 | adb | `<SDK>\platform-tools\adb.exe` — not on PATH; always use the full path |
 | emulator | `<SDK>\emulator\emulator.exe`; set `$env:ANDROID_AVD_HOME = "$env:USERPROFILE\.android\avd"` |
-| JDK for Gradle | `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` (JBR 21 — the only JDK proven against this build) |
+| JDK for Gradle | `$env:JAVA_HOME` = the JDK the suite's `CLAUDE.md` names (Temurin 21, `C:/Users/Marius/.jdks/temurin-21`) |
 | Build | `.\gradlew.bat` from `PlantLibrary_AndroidApp\`; debug APK at `app\build\outputs\apk\debug\app-debug.apk` |
 | AVDs | `plantlibrary_test_noGUI` (headless default) · `plantlibrary_test_GUI` (visible, explicit request only, via `scripts/start_gui_emulator.ps1`) · `plantlibrary_test` (legacy; produced the MVP evidence) |
 | App | `com.plantlibrary.android` / `.MainActivity` |
@@ -72,7 +72,7 @@ Known quirks (reference, don't re-diagnose): cold boot under this machine's
 nested virtualization can take tens of minutes (~90 min observed 2026-07-13
 — CPU-bound ART verification, not a hang); the MinIO presigned-URL host gap
 is recorded in the environment doc; instrumented-test runs go through
-`scripts/run_headless_tests.ps1` once `AN-V1-TEST-02` creates it.
+`scripts/run_headless_tests.ps1`.
 
 ## Commands
 
@@ -81,8 +81,12 @@ is recorded in the environment doc; instrumented-test runs go through
 1. If the target AVD is already running (`adb devices` + `adb -s <serial>
    emu avd name`), reuse it — record its serial, never start a second copy.
 2. Start headless: `emulator.exe -avd plantlibrary_test_noGUI -no-window
-   -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect`,
-   detached. The GUI AVD only on explicit request via
+   -no-audio -no-boot-anim -no-snapshot -gpu host`, detached. `-gpu host`
+   draws on the graphics card; `-gpu swiftshader_indirect` (software) is for
+   a machine or a boot where `host` does not start, and for captures that
+   are compared with a set drawn in software. The evidence header names the
+   renderer that ran (`adb shell dumpsys SurfaceFlinger`, the `GLES:` line).
+   The GUI AVD only on explicit request via
    `scripts/start_gui_emulator.ps1`.
 3. Wait: `adb wait-for-device`, then poll `adb shell getprop
    sys.boot_completed` until `1`. Patient bounded wait — report progress
@@ -94,7 +98,7 @@ is recorded in the environment doc; instrumented-test runs go through
 
 ### `install`
 
-1. From `PlantLibrary_AndroidApp\` with `JAVA_HOME` set to the JBR:
+1. From `PlantLibrary_AndroidApp\` with `JAVA_HOME` set as above:
    `.\gradlew.bat :app:assembleDebug :app:lintDebug` — both must pass; lint
    findings are not warnings to skip.
 2. `adb -s <serial> install -r app\build\outputs\apk\debug\app-debug.apk`.
@@ -299,7 +303,7 @@ the same trap class exists — a tap is delivered to whatever is on screen
 
 ```markdown
 # <ROW-ID> — <title>
-Run: <RUN-ID> · Date · AVD + serial · APK: <git rev + build command> · Stack: <verify-stack state or "not required">
+Run: <RUN-ID> · Date · AVD + serial · Renderer: <host or swiftshader_indirect, GLES line> · APK: <git rev + build command> · Stack: <verify-stack state or "not required">
 
 ## Environment
 <emulator, reverse rules, seed state if server-backed, login identity>

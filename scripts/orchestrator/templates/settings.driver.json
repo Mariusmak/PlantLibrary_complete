@@ -2,6 +2,8 @@
   "env": {
     "BASH_MAX_TIMEOUT_MS": "3600000"
   },
+  "disableBundledSkills": true,
+  "syncClaudeAiSkills": false,
   "permissions": {
     "deny": [
       "Bash(git stash*)",

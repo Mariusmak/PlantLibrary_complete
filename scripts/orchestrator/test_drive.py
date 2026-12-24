@@ -337,6 +337,7 @@ class OneStep(DriverCase):
         self.assertEqual(given["--model"], "claude-opus-5-6")
         self.assertEqual((given["--effort"], given["--permission-mode"]), ("high", "auto"))
         self.assertTrue(given["--settings"].endswith("settings.driver.json"))
+        self.assertEqual(given["--add-dir"], str(self.root), "the skills and agents are the superproject's")
         self.assertFalse(call["nested"], "the child saw the parent session's variables")
         log = git(self.repo("PyApp"), "log", "--format=%s", "-3").splitlines()
         self.assertRegex(log[0], r"^drive: PY1-B01 done at [0-9a-f]{7}$")
@@ -754,6 +755,8 @@ class Safety(DriverCase):
         listed = set(ours["permissions"]["deny"])
         self.assertLessEqual(set(mine["permissions"]["deny"]), listed)
         self.assertNotIn("Bash(git push*)", mine["permissions"]["deny"])
+        # the skills that are no part of the project stay out of a session's first turn (audit SK-10)
+        self.assertEqual((ours["disableBundledSkills"], ours["syncClaudeAiSkills"]), (True, False))
         for rule in ("git push*", "git commit --amend*", "git clean*", "docker volume rm*", "docker compose down -v*"):
             self.assertLessEqual({f"Bash({rule})", f"PowerShell({rule})"}, listed)
 

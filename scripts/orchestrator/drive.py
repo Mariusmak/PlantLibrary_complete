@@ -509,6 +509,8 @@ def session_arguments(cfg: Config, line_id: str, model: str, effort: str, sessio
         *["-n", line_id],
         *["--model", suites.MODELS[model], "--effort", effort],
         *["--permission-mode", "auto", "--max-turns", str(MAX_TURNS), "--output-format", "json"],
+        # the skills and agents have one home, the superproject (audit SK-09): its .claude/ is loaded beside the suite's
+        *["--add-dir", str(cfg.root)],
         # a suite has no settings of its own: the deny list, the guard and the timeouts are the driver's
         *["--settings", str(cfg.scratch / "settings.driver.json")],
         *["--strict-mcp-config", "--mcp-config", str(cfg.scratch / "mcp-empty.json")],
