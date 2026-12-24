@@ -31,14 +31,14 @@ drifted, the authority is `docs/local_android_test_environment.md` — fix the
 drift there and here together.
 
 ```bash
-COMPOSE="docker compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.oidc.yml"
+COMPOSE="docker --context desktop-linux compose -f deploy/docker-compose.dev.yml -f deploy/docker-compose.oidc.yml"
 ```
 
 | Item | Value |
 |---|---|
 | API (host) | `http://localhost:8000` — health: `/api/v1/health`, ready: `/api/v1/health/ready` |
-| API (Android emulator) | `http://10.0.2.2:8000` |
-| Keycloak | `http://localhost:8080/realms/plantlibrary` (emulator: `10.0.2.2:8080`) |
+| API (Android emulator) | `http://localhost:8000`, through `adb reverse` (the rules: `android-validation`, "Canonical environment") |
+| Keycloak | `http://localhost:8080/realms/plantlibrary` (the emulator uses the same address, through `adb reverse`) |
 | Test identity | user `testgrower`, garden `Test Backyard Garden` |
 | Services | api, worker, postgres, redis, minio, keycloak |
 
@@ -55,8 +55,7 @@ headless execution is the default.
 ### Android (headless)
 
 Use AVD `plantlibrary_test_noGUI`. Start it and run the test recipe through
-`PlantLibrary_AndroidApp/scripts/run_headless_tests.ps1`, created by
-`AN-V1-TEST-02`; the emulator uses `-no-window -no-audio -no-boot-anim` and
+`PlantLibrary_AndroidApp/scripts/run_headless_tests.ps1`; the emulator uses `-no-window -no-audio -no-boot-anim` and
 waits for `sys.boot_completed`. For a direct instrumented run, execute
 `gradlew connectedDebugAndroidTest` from `PlantLibrary_AndroidApp/`.
 
@@ -68,21 +67,14 @@ The GUI fallback — AVD `plantlibrary_test_GUI` through
 From `PlantLibrary_Dashboard/`, run `npm run test:e2e` for Playwright
 Chromium headless against the MSW-mocked development server; no stack is
 needed. Run `npm run test:e2e:live` for the environment-gated live project
-against this skill's canonical stack. These recipes are created by
-`WD-V1-TEST-01` and `WD-V1-TEST-02`.
+against this skill's canonical stack.
 
-### PyApp (offscreen)
+### PyApp
 
-From `PlantLibrary_PyApp/`, run:
-
-- `python scripts/offline_smoke.py` — the real `main.py` subprocess with
-  `QT_QPA_PLATFORM=offscreen` and a disposable application-data directory.
-- `pytest -m app_e2e` — the in-process assembled `MainWindow` tier.
-- `pytest -m server_integration` — the service-level tier against the live
-  stack.
-
-These recipes are created by `PY-V1-TEST-02`, `PY-V1-TEST-03`, and
-`PY-V1-INT-01`.
+No headless recipe against the stack exists yet: rows `PY-V1-TEST-02`,
+`PY-V1-TEST-03` and `PY-V1-INT-01` bring them, and each adds its command
+here. Until then a PyApp step runs through the suite's own tests, as the row
+names them, or as a driven walkthrough (`gui-validation`).
 
 ## Commands
 
@@ -141,13 +133,19 @@ the diff is the convergence evidence.
    `RUN-ID = <ROW-ID>-<yyyymmdd>-NN`; take the `before` snapshot.
 3. **Execute scenarios in order.** Scriptable steps (API calls, service
    checks, snapshots, and client-automation commands from the Client
-   environments section) run directly. GUI steps are human steps: print
-   **one** exact numbered instruction (what to click/enter, expected result,
-   what to capture), then wait for confirmation and the evidence path before
-   the next. Never batch-print all steps and never mark a human step `pass`
-   without its evidence.
+   environments section) run directly. GUI steps the session drives itself,
+   through the client's own driver: Playwright for the Dashboard,
+   `android-validation` for the app, `gui-validation` for the PyApp. Each
+   step asserts a fact (a text, a state, an API value); the picture is the
+   record of it, not the proof. No step waits for a person: a judgment only
+   the operator can give goes to `.tmp/orchestrator/question.md` (`run-batch`
+   §5) and its scenario stays `pending`. Never mark a step `pass` without
+   its evidence.
 4. **Capture**: evidence files named `<ROW-ID>_<flow>_<timestamp>.<ext>`
    into the run folder; `after` snapshots following each mutating scenario.
+   Pictures, UI dumps and logs are not committed: they are filed as a capture
+   set (`run-batch` §4.8), sheet and manifest in git, the files in the
+   evidence store. The JSON snapshots stay in the run folder.
 5. **On failure**: record the exact command/screen + error, log a gap
    (`MVP_VALIDATION_GAP_LOG.md` conventions: next `VGAP-NNN`, or the V1
    package's register), mark the scenario `fail` or `pass-with-gap`, and
@@ -159,8 +157,8 @@ the diff is the convergence evidence.
 ### `down`
 
 `$COMPOSE down` (volumes preserved — the seeded state survives).
-`down --clean` additionally removes volumes; confirm with the user first and
-note that the next `up` requires `seed`.
+`down --clean` additionally removes volumes. That is the operator's decision
+(`run-batch` §5), never a session's; the next `up` then requires `seed`.
 
 ## Evidence pack format
 

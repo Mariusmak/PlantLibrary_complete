@@ -27,6 +27,10 @@ flows call `verify-stack up/seed/status/snapshot` for that.
   and never force-stop, clear data, or wipe a device holding real personal
   data — clients under test use disposable validation identities
   (`testgrower`) and a disposable validation database, never a real one.
+- No picture of the operator's data is ever taken: the seeded test garden and
+  generated photos only, never the operator's account, garden, photos or a
+  physical device's screen with something of theirs on it. One that shows it
+  all the same is not filed; say so in the report.
 - The headless AVD is the default; the visible GUI emulator runs only on
   explicit user request.
 - Never paste secrets, tokens, or real personal data into evidence files;
@@ -52,7 +56,7 @@ here has drifted, fix it there and here together.
 | SDK root | `$env:ANDROID_SDK_ROOT`, else `$env:ANDROID_HOME`, else `$env:LOCALAPPDATA\Android\Sdk` |
 | adb | `<SDK>\platform-tools\adb.exe` — not on PATH; always use the full path |
 | emulator | `<SDK>\emulator\emulator.exe`; set `$env:ANDROID_AVD_HOME = "$env:USERPROFILE\.android\avd"` |
-| JDK for Gradle | `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` (JBR 21 — the only JDK proven against this build) |
+| JDK for Gradle | `$env:JAVA_HOME` = the JDK the suite's `CLAUDE.md` names (Temurin 21, `C:/Users/Marius/.jdks/temurin-21`) |
 | Build | `.\gradlew.bat` from `PlantLibrary_AndroidApp\`; debug APK at `app\build\outputs\apk\debug\app-debug.apk` |
 | AVDs | `plantlibrary_test_noGUI` (headless default) · `plantlibrary_test_GUI` (visible, explicit request only, via `scripts/start_gui_emulator.ps1`) · `plantlibrary_test` (legacy; produced the MVP evidence) |
 | App | `com.plantlibrary.android` / `.MainActivity` |
@@ -72,7 +76,7 @@ Known quirks (reference, don't re-diagnose): cold boot under this machine's
 nested virtualization can take tens of minutes (~90 min observed 2026-07-13
 — CPU-bound ART verification, not a hang); the MinIO presigned-URL host gap
 is recorded in the environment doc; instrumented-test runs go through
-`scripts/run_headless_tests.ps1` once `AN-V1-TEST-02` creates it.
+`scripts/run_headless_tests.ps1`.
 
 ## Commands
 
@@ -81,8 +85,12 @@ is recorded in the environment doc; instrumented-test runs go through
 1. If the target AVD is already running (`adb devices` + `adb -s <serial>
    emu avd name`), reuse it — record its serial, never start a second copy.
 2. Start headless: `emulator.exe -avd plantlibrary_test_noGUI -no-window
-   -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect`,
-   detached. The GUI AVD only on explicit request via
+   -no-audio -no-boot-anim -no-snapshot -gpu host`, detached. `-gpu host`
+   draws on the graphics card; `-gpu swiftshader_indirect` (software) is for
+   a machine or a boot where `host` does not start, and for captures that
+   are compared with a set drawn in software. The evidence header names the
+   renderer that ran (`adb shell dumpsys SurfaceFlinger`, the `GLES:` line).
+   The GUI AVD only on explicit request via
    `scripts/start_gui_emulator.ps1`.
 3. Wait: `adb wait-for-device`, then poll `adb shell getprop
    sys.boot_completed` until `1`. Patient bounded wait — report progress
@@ -94,7 +102,7 @@ is recorded in the environment doc; instrumented-test runs go through
 
 ### `install`
 
-1. From `PlantLibrary_AndroidApp\` with `JAVA_HOME` set to the JBR:
+1. From `PlantLibrary_AndroidApp\` with `JAVA_HOME` set as above:
    `.\gradlew.bat :app:assembleDebug :app:lintDebug` — both must pass; lint
    findings are not warnings to skip.
 2. `adb -s <serial> install -r app\build\outputs\apk\debug\app-debug.apk`.
@@ -169,7 +177,10 @@ captured. Exit code 0 of the `cmd uimode` call proves nothing.
 
 ### `capture <label>`
 
-The evidence primitive; every walkthrough step uses it.
+The evidence primitive; every walkthrough step uses it. `<run>` is the
+suite's `.tmp/capture/<ROW-ID>/` while the run lasts; the set is filed at its
+end ("Evidence conventions"). Pages and states that only need a picture are
+the suite's capture command's, once it has one (planned at `ADM1-P03`).
 
 - Screenshot: `adb shell screencap -p /sdcard/cap.png` + `adb pull` →
   `<run>/NN_<label>.png` (NN = next sequence number; shell-then-pull avoids
@@ -213,8 +224,8 @@ result is not evidence.
 2. **Prepare**: `up` + `install` (fresh build unless the row says
    otherwise). Server-backed rows additionally require `verify-stack up`
    (+ `seed` if the run needs a fresh dataset) and a `verify-stack
-   snapshot` `before`. Create `validation/evidence/<RUN-ID>/` in the
-   invoking package, `RUN-ID = <ROW-ID>-<yyyymmdd>-NN`; capture a baseline.
+   snapshot` `before`. Capture into `.tmp/capture/<ROW-ID>/` of the suite;
+   begin with a baseline.
 3. **Execute scenarios in order** using the Interaction protocol — every
    step is observe → act → verify with a `capture` at each decision point.
    OIDC login runs through a Chrome Custom Tab (a different foreground
@@ -228,8 +239,8 @@ result is not evidence.
 5. Force-stop/restart-recovery scenarios use
    `adb shell am force-stop com.plantlibrary.android` (package-scoped) —
    never process kills by name.
-6. **Write the evidence pack** (path from the row) and run the
-   completeness check. Take the `verify-stack snapshot` `after` following
+6. **File the capture set** ("Evidence conventions"), **write the evidence
+   pack** (path from the row) and run the completeness check. Take the `verify-stack snapshot` `after` following
    each mutating server-backed scenario. Update the package's evidence
    index if it has one.
 
@@ -281,9 +292,20 @@ the same trap class exists — a tap is delivered to whatever is on screen
 
 ## Evidence conventions
 
-- Run folder in the invoking package: `validation/evidence/<RUN-ID>/`,
-  `RUN-ID = <ROW-ID>-<yyyymmdd>-NN` (the folder name carries row + date
-  identity, so files inside don't repeat it).
+- **In git a run is its contact sheets, its manifest with size and SHA-256 of
+  each file, and the pack with the verdict; the full PNG, UI dumps and logcat
+  go to the evidence store** (`run-batch` §4.8). From the suite's folder, at
+  the end of the run:
+
+  ```powershell
+  python ../scripts/orchestrator/evidence.py file --row <ROW-ID> --from .tmp/capture/<ROW-ID> `
+    --out implementation/<Package>/validation/evidence --data seeded --tool "<AVD, renderer>"
+  ```
+
+  It gives the run its name, `RUN-ID = <ROW-ID>-<yyyymmdd>-<nn>`, writes
+  `validation/evidence/<RUN-ID>/` in the package (`sheet.jpg`, `manifest.json`)
+  and copies every file to `$PLANTLIBRARY_EVIDENCE/AndroidApp/<RUN-ID>/`. No PNG,
+  dump or log is committed. The names below are those of the files in the store.
 - Screenshots: `NN_<snake_case_description>.png`, numbered in action order
   (`01_...`, `02_...`); a retaken/superseded shot keeps its number with a
   letter suffix (`02b_...`).
@@ -293,13 +315,13 @@ the same trap class exists — a tap is delivered to whatever is on screen
 - Logcat: `<flow>_logcat.txt`, filtered to the app package + crash buffer;
   save a full log only when diagnosing.
 - Server-side proof (SQL/API responses) follows verify-stack's snapshot
-  format and lives in the same run folder.
+  format and goes with the run's other files.
 
 ## Evidence pack format
 
 ```markdown
 # <ROW-ID> — <title>
-Run: <RUN-ID> · Date · AVD + serial · APK: <git rev + build command> · Stack: <verify-stack state or "not required">
+Run: <RUN-ID> · Date · AVD + serial · Renderer: <host or swiftshader_indirect, GLES line> · APK: <git rev + build command> · Stack: <verify-stack state or "not required">
 
 ## Environment
 <emulator, reverse rules, seed state if server-backed, login identity>
@@ -309,8 +331,8 @@ Run: <RUN-ID> · Date · AVD + serial · APK: <git rev + build command> · Stack
 | Entity | id | server_version before | after | Verdict |
 ## Gaps raised
 | Gap ID | Scenario | One-line description | Routed to |
-## Artifact manifest
-<one line per evidence file: name — what it shows>
+## Capture set
+<the set's folder in git; the store's folder is in its manifest.json; what a file shows where its name does not say it>
 ## Verdict
 <overall + what remains pending, honestly>
 ```
@@ -318,8 +340,8 @@ Run: <RUN-ID> · Date · AVD + serial · APK: <git rev + build command> · Stack
 Completeness check before closing: every scenario has a status and at
 least one evidence file; every mutating server-backed scenario has
 before/after `server_version`s (via verify-stack snapshots); every
-`fail`/`pass-with-gap` has a gap row with an owner; the artifact manifest
-lists every file in the run folder; no unexplained crash lines in any
+`fail`/`pass-with-gap` has a gap row with an owner; `evidence.py check
+<set folder>` passes; no unexplained crash lines in any
 saved logcat; secrets redacted.
 
 ## Integration with batch rows

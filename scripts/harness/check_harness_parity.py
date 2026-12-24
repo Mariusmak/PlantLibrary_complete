@@ -1,4 +1,4 @@
-"""Check the harness mirrors and the Codex freeze of the superproject and its submodules.
+"""Check the one home of the skills and the Codex freeze of the superproject and its submodules.
 
 PlantLibrary variant, trimmed from the Orchestrator_System original and
 extended for the multi-root layout (RC-A2-08, RC-A1-21, Q-A2-04 (a);
@@ -33,21 +33,22 @@ AUDIT_skills-and-agents §7.6 items 1-5, §7.7 items 1-5, 8). Six checks:
    ``.agents/README.md``. Until that README carries the ``## Claude-only
    skills`` heading (its rewrite is B1-1) the check prints "README pending"
    and does not fail.
-3. Suite mirrors: in each present submodule folder named by ``.gitmodules``,
-   the shared skill folders (``SHARED_SKILLS`` plus the suite's row of
-   ``SUITE_EXTRA_SKILLS``) and every superproject ``.claude/agents/*.md`` must
-   equal the superproject's copy. A suite skill folder of the same name that is
-   not in that set is listed, not compared (RC-A1-22 moves it in at B1).
-4. Run-batch commit contract: the ``.claude/skills/run-batch/SKILL.md`` of
-   every present repository holds the strings of the commit rule (the session
-   commits by explicit path on a green gate, never amends, never pushes;
-   Q-C2-817 (a), P-2) and no string of the proposed commit it replaced. The
-   ``.codex`` copies keep the frozen text; check 1 holds them.
+3. One home for skills (audit SK-09, step SUP-2; before it, equal mirrors): a
+   suite holds no skill folder and no agent definition that the superproject
+   holds under ``.claude/`` or has retired to ``archive/skills/``, equal or
+   not. A session gets the superproject's through ``claude --add-dir ..``; a
+   suite's own copy would win over it. Folders the superproject does not know
+   (the Design Kit's four, ``scratch-gate``) are the suite's own.
+4. Run-batch commit contract: ``.claude/skills/run-batch/SKILL.md`` holds the
+   strings of the commit rule (the session commits by explicit path on a green
+   gate, never amends, never pushes; Q-C2-817 (a), P-2) and no string of the
+   proposed commit it replaced. The ``.codex`` copies keep the frozen text;
+   check 1 holds them.
 5. Codex compare (``--with-codex-compare``, off by default since the freeze):
    the superproject's ``.claude/skills`` against ``.codex/skills`` file by
-   file, ``validate-real-stack/SKILL.md`` allowed to differ, and the agent stem
-   pairing ``.claude/agents/*.md`` <-> ``.codex/agents/*.toml``. Kept defined
-   for the unfreeze.
+   file, and the agent stem pairing ``.claude/agents/*.md`` <->
+   ``.codex/agents/*.toml``, the retired ones left out. Kept defined for the
+   unfreeze.
 6. Roots: a submodule folder that is absent or not checked out is skipped with
    a printed line, so a standalone suite clone does not fail.
 
@@ -58,8 +59,8 @@ for every change since its freeze commit; remove the banner; flip the
 its ``FROZEN_AT`` row to ``None`` and drop its pins; for the superproject, make
 ``--with-codex-compare`` the default again.
 
-Every content compare normalizes CRLF to LF first (the ``run-batch/SKILL.md``
-mirrors are mixed in every repository; working-tree endings follow checkout).
+Every content compare normalizes CRLF to LF first (working-tree endings follow
+checkout).
 ``__pycache__/`` is ignored. ``--self-test`` is a static mode over temporary
 copies: it plants one drift per check, proves each is reported, proves that a
 CRLF<->LF flip and the exempt edits are not reported, restores the copy, then
@@ -86,29 +87,14 @@ from dataclasses import dataclass, field  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 
-ALLOWED_SKILL_DIFFERENCES = frozenset({"validate-real-stack/SKILL.md"})
-SHARED_SKILLS = (
-    "plan-batch",
-    "real-stack-testing",
-    "run-batch",
-    "test-driven-development",
-    "validate-real-stack",
-)
-# RC-A1-22 (B1, after Q-A1-04 / Q-G-07): PlantLibrary-only skills mirrored into a
-# suite join its row here in the same commit that mirrors them.
-SUITE_EXTRA_SKILLS: dict[str, tuple[str, ...]] = {
-    "PlantLibrary_PyApp": ("gui-validation", "sync-contracts", "verify-stack"),
-    "PlantLibrary_AndroidApp": ("android-validation", "verify-stack"),
-    "PlantLibrary_Dashboard": ("verify-stack", "webapp-testing"),
-    "PlantLibrary_Server": ("sync-contracts",),
-    "PlantLibrary_SharedContracts": ("sync-contracts",),
-    "PlantLibrary_Workspace": ("design-adoption", "gui-validation", "sync-contracts", "ui-ux-pro-max", "verify-stack", "webapp-testing"),
-}
+RETIRED_HOME = Path("archive") / "skills"
 RUN_BATCH_REQUIRED = (
     "**Commit — yourself, on a green gate.**",
     "Stage by explicit path, never `git add -A`",
     "Never amend, never push",
     "No green gate, no commit.",
+    "python ../scripts/gate/gate.py --quick <BATCH-KEY>",
+    "**The complete gate is the driver's.**",
     "python ../scripts/gate/gate.py --record <BATCH-KEY>",
 )
 RUN_BATCH_FORBIDDEN = (
@@ -327,7 +313,6 @@ class ParityResult:
 @dataclass
 class Report:
     diagnostics: list[str] = field(default_factory=list)
-    notes: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     suites: list[str] = field(default_factory=list)
     frozen: list[str] = field(default_factory=list)
@@ -369,11 +354,25 @@ def _agent_stems(root: Path, suffix: str) -> set[str]:
     return {path.stem for path in root.glob(f"*{suffix}") if path.is_file()}
 
 
+def retired_names(root: Path) -> tuple[set[str], set[str]]:
+    """The skill folders and the agent stems the superproject moved to ``archive/skills/``."""
+
+    home = root / RETIRED_HOME
+    if not home.is_dir():
+        return set(), set()
+    return {p.name for p in home.iterdir() if p.is_dir()}, {p.stem for p in home.glob("*.md") if p.name != "README.md"}
+
+
 def compare_trees(root: Path) -> ParityResult:
     """The superproject's ``.claude``/``.codex`` compare: skills by LF content, agents by stem."""
 
+    retired_skills, retired_agents = retired_names(root)
     claude_skills = _file_inventory(root / ".claude" / "skills")
-    codex_skills = _file_inventory(root / ".codex" / "skills")
+    codex_skills = {
+        relative: data
+        for relative, data in _file_inventory(root / ".codex" / "skills").items()
+        if relative.split("/")[0] not in retired_skills
+    }
     diagnostics: list[str] = []
 
     for relative_path in sorted(set(claude_skills) | set(codex_skills)):
@@ -383,14 +382,11 @@ def compare_trees(root: Path) -> ParityResult:
             diagnostics.append(f"skill missing from Claude: {relative_path}")
         elif not in_codex:
             diagnostics.append(f"skill missing from Codex: {relative_path}")
-        elif (
-            _lf(claude_skills[relative_path]) != _lf(codex_skills[relative_path])
-            and relative_path not in ALLOWED_SKILL_DIFFERENCES
-        ):
+        elif _lf(claude_skills[relative_path]) != _lf(codex_skills[relative_path]):
             diagnostics.append(f"skill byte-different: {relative_path}")
 
     claude_agents = _agent_stems(root / ".claude" / "agents", ".md")
-    codex_agents = _agent_stems(root / ".codex" / "agents", ".toml")
+    codex_agents = _agent_stems(root / ".codex" / "agents", ".toml") - retired_agents
     for stem in sorted(claude_agents - codex_agents):
         diagnostics.append(f"agent missing from Codex: {stem}")
     for stem in sorted(codex_agents - claude_agents):
@@ -636,102 +632,62 @@ def submodule_folders(root: Path) -> list[str]:
     return sorted(names)
 
 
-def compare_suite(
-    root: Path, suite: str, extra_skills: dict[str, tuple[str, ...]]
-) -> tuple[list[str], list[str]]:
-    """One suite's shared skill folders and agents against the superproject's (LF content)."""
+def check_suite_holds_no_copy(root: Path, suite: str) -> list[str]:
+    """One suite holds no skill folder and no agent the superproject holds or has retired."""
 
+    own = root / ".claude"
+    retired_skills, retired_agents = retired_names(root)
+    skills = {p.name for p in (own / "skills").iterdir() if p.is_dir() and p.name not in IGNORED_PARTS}
+    agents = _agent_stems(own / "agents", ".md")
     diagnostics: list[str] = []
-    notes: list[str] = []
-    super_skills = root / ".claude" / "skills"
     suite_skills = root / suite / ".claude" / "skills"
-    compared = tuple(SHARED_SKILLS) + tuple(extra_skills.get(suite, ()))
-    for skill in compared:
-        source = super_skills / skill
-        mirror = suite_skills / skill
-        if not source.is_dir():
-            diagnostics.append(f"{suite}: superproject has no skill folder {skill}")
-            continue
-        if not mirror.is_dir():
-            diagnostics.append(f"{suite}: missing shared skill folder {skill}")
-            continue
-        expected = _file_inventory(source)
-        actual = _file_inventory(mirror)
-        for relative in sorted(set(expected) | set(actual)):
-            if relative not in actual:
-                diagnostics.append(f"{suite}: skill file missing: {skill}/{relative}")
-            elif relative not in expected:
-                diagnostics.append(f"{suite}: skill file not in the superproject: {skill}/{relative}")
-            elif _lf(expected[relative]) != _lf(actual[relative]):
-                diagnostics.append(f"{suite}: skill differs from the superproject's: {skill}/{relative}")
     if suite_skills.is_dir():
-        uncompared = sorted(
-            p.name
-            for p in suite_skills.iterdir()
-            if p.is_dir() and p.name not in compared and (super_skills / p.name).is_dir()
-        )
-        if uncompared:
-            notes.append(f"{suite}: same-name skill folders listed, not compared: {', '.join(uncompared)}")
-
-    super_agents = root / ".claude" / "agents"
+        for folder in sorted(p for p in suite_skills.iterdir() if p.is_dir() and _file_inventory(p)):
+            if folder.name in skills:
+                diagnostics.append(f"{suite}: holds a copy of the superproject's skill {folder.name}")
+            elif folder.name in retired_skills:
+                diagnostics.append(f"{suite}: holds the retired skill {folder.name} ({RETIRED_HOME.as_posix()}/)")
     suite_agents = root / suite / ".claude" / "agents"
-    for agent in sorted(super_agents.glob("*.md")):
-        mirror = suite_agents / agent.name
-        if not mirror.is_file():
-            diagnostics.append(f"{suite}: agent missing: {agent.name}")
-        elif _lf(mirror.read_bytes()) != _lf(agent.read_bytes()):
-            diagnostics.append(f"{suite}: agent differs from the superproject's: {agent.name}")
     if suite_agents.is_dir():
-        extra = sorted(
-            p.name for p in suite_agents.glob("*.md") if not (super_agents / p.name).is_file()
-        )
-        if extra:
-            notes.append(f"{suite}: suite-only agents listed, not compared: {', '.join(extra)}")
-    return diagnostics, notes
-
-
-def check_run_batch_contract(repository: Path, label: str) -> list[str]:
-    """The commit-rule strings in the live run-batch copy of one repository (RC-A1-21; P-2)."""
-
-    diagnostics: list[str] = []
-    path = repository / ".claude" / "skills" / "run-batch" / "SKILL.md"
-    if not path.is_file():
-        return diagnostics
-    text = _lf(path.read_bytes()).decode("utf-8", "replace")
-    where = f"{label}.claude/skills/run-batch/SKILL.md"
-    for needle in RUN_BATCH_REQUIRED:
-        if needle not in text:
-            diagnostics.append(f"run-batch commit contract: {where} lacks {needle!r}")
-    for needle in RUN_BATCH_FORBIDDEN:
-        if needle in text:
-            diagnostics.append(f"run-batch commit contract: {where} carries retired {needle!r}")
+        for path in sorted(suite_agents.glob("*.md")):
+            if path.stem in agents:
+                diagnostics.append(f"{suite}: holds a copy of the superproject's agent {path.stem}")
+            elif path.stem in retired_agents:
+                diagnostics.append(f"{suite}: holds the retired agent {path.stem} ({RETIRED_HOME.as_posix()}/)")
     return diagnostics
 
 
-def check_all(
-    root: Path,
-    with_codex_compare: bool = False,
-    extra_skills: dict[str, tuple[str, ...]] | None = None,
-) -> Report:
-    extras = SUITE_EXTRA_SKILLS if extra_skills is None else extra_skills
+def check_run_batch_contract(root: Path) -> list[str]:
+    """The commit-rule strings in the superproject's run-batch (RC-A1-21; P-2)."""
+
+    where = ".claude/skills/run-batch/SKILL.md"
+    path = root / where
+    if not path.is_file():
+        return [f"run-batch commit contract: {where} is missing"]
+    text = _lf(path.read_bytes()).decode("utf-8", "replace")
+    diagnostics = [f"run-batch commit contract: {where} lacks {n!r}" for n in RUN_BATCH_REQUIRED if n not in text]
+    diagnostics += [
+        f"run-batch commit contract: {where} carries retired {n!r}" for n in RUN_BATCH_FORBIDDEN if n in text
+    ]
+    return diagnostics
+
+
+def check_all(root: Path, with_codex_compare: bool = False) -> Report:
     report = Report()
     if with_codex_compare:
         report.diagnostics.extend(compare_trees(root).diagnostics)
     check_freeze(root, "", SUPERPROJECT, report)
     bridge_diagnostics, report.bridge = check_bridge_coverage(root)
     report.diagnostics.extend(bridge_diagnostics)
-    report.diagnostics.extend(check_run_batch_contract(root, ""))
+    report.diagnostics.extend(check_run_batch_contract(root))
     for suite in submodule_folders(root):
         folder = root / suite
         if not (folder.is_dir() and (folder / ".git").exists()):
             report.skipped.append(suite)
             continue
         report.suites.append(suite)
-        diagnostics, notes = compare_suite(root, suite, extras)
-        report.diagnostics.extend(diagnostics)
-        report.notes.extend(notes)
+        report.diagnostics.extend(check_suite_holds_no_copy(root, suite))
         check_freeze(folder, f"{suite}/", suite, report)
-        report.diagnostics.extend(check_run_batch_contract(folder, f"{suite}/"))
     return report
 
 
@@ -741,8 +697,6 @@ def _print_report(report: Report, with_codex_compare: bool) -> int:
     for key in report.pending:
         print(f"{VERDICT}: note: codex freeze pending for {key} (no FROZEN_AT row yet)")
     print(f"{VERDICT}: note: bridge coverage: {report.bridge}")
-    for note in report.notes:
-        print(f"{VERDICT}: note: {note}")
     for diagnostic in report.diagnostics:
         print(f"{VERDICT}: FAIL: {diagnostic}")
     checked = 1 + len(report.suites)
@@ -750,8 +704,8 @@ def _print_report(report: Report, with_codex_compare: bool) -> int:
         f"{1 + len(report.suites)} repositories (superproject + {len(report.suites)} suites,"
         f" {len(report.skipped)} skipped); codex freeze green in {len(report.frozen)} of {checked}"
         f" ({len(report.pending)} pending); codex compare {'on' if with_codex_compare else 'off'};"
-        f" bridge coverage {report.bridge.split(' (')[0]}; {len(SHARED_SKILLS)} shared skills + agents"
-        " per suite; run-batch commit contract"
+        f" bridge coverage {report.bridge.split(' (')[0]}; no copy of a superproject skill or agent"
+        " in a suite; run-batch commit contract"
     )
     if report.ok:
         print(f"{VERDICT}: pass — {scope}")
@@ -771,6 +725,8 @@ def _copy_repository(source: Path, target: Path) -> None:
                 shutil.copytree(source / harness / part, target / harness / part, ignore=ignore)
     if (source / ".codex").is_dir():
         shutil.copytree(source / ".codex", target / ".codex", ignore=ignore)
+    if (source / RETIRED_HOME).is_dir():
+        shutil.copytree(source / RETIRED_HOME, target / RETIRED_HOME, ignore=ignore)
     for name in ("AGENTS.md", BRIDGE_README.as_posix()):
         if (source / name).is_file():
             (target / name).parent.mkdir(parents=True, exist_ok=True)
@@ -814,7 +770,7 @@ def run_self_test(source_root: Path, with_codex_compare: bool) -> int:
         if (source_root / s).is_dir() and (source_root / s / ".git").exists()
     ]
     if not suites:
-        print(f"{VERDICT} self-test: error — no submodule folder present to plant suite drifts in")
+        print(f"{VERDICT} self-test: error — no submodule folder present to plant a copy in")
         return 2
     suite = suites[0]
     frozen_suites = [s for s in suites if FROZEN_AT.get(s)]
@@ -826,7 +782,7 @@ def run_self_test(source_root: Path, with_codex_compare: bool) -> int:
         baseline = check_all(copy, with_codex_compare)
         base_set = set(baseline.diagnostics)
 
-        def plant(name: str, path: Path, mutate, expected: str, *, extras=None, absent=False, silent=False) -> None:
+        def plant(name: str, path: Path, mutate, expected: str, *, absent=False, silent=False) -> None:
             backup = Path(temporary) / "backup"
             was_dir = path.is_dir()
             original = b""
@@ -835,7 +791,7 @@ def run_self_test(source_root: Path, with_codex_compare: bool) -> int:
             else:
                 original = path.read_bytes()
             mutate(path)
-            result = check_all(copy, with_codex_compare, extras)
+            result = check_all(copy, with_codex_compare)
             new = [d for d in result.diagnostics if d not in base_set]
             if absent:
                 ok = not new and expected in result.skipped
@@ -860,29 +816,49 @@ def run_self_test(source_root: Path, with_codex_compare: bool) -> int:
 
         skills = copy / suite / ".claude" / "skills"
         agents = copy / suite / ".claude" / "agents"
+        skills.mkdir(parents=True, exist_ok=True)
+        agents.mkdir(parents=True, exist_ok=True)
         append = lambda p: p.write_bytes(p.read_bytes() + b"\n<!-- temporary one-sided drift -->\n")  # noqa: E731
 
         if with_codex_compare:
             plant("codex compare", copy / ".claude" / "skills" / "run-batch" / "SKILL.md", append,
                   "skill byte-different: run-batch/SKILL.md")
-        plant("suite skill", skills / "plan-batch" / "SKILL.md", append,
-              f"{suite}: skill differs from the superproject's: plan-batch/SKILL.md")
-        plant("suite skill folder", skills / "test-driven-development", shutil.rmtree,
-              f"{suite}: missing shared skill folder test-driven-development")
-        first_agent = sorted((copy / ".claude" / "agents").glob("*.md"))[0].name
-        plant("suite agent", agents / first_agent, append,
-              f"{suite}: agent differs from the superproject's: {first_agent}")
-        plant("suite agent missing", agents / first_agent, lambda p: p.unlink(),
-              f"{suite}: agent missing: {first_agent}")
-        plant("extra-skill table", skills / "plan-batch" / "SKILL.md", lambda p: None,
-              f"{suite}: missing shared skill folder systematic-debugging",
-              extras={suite: ("systematic-debugging",)})
-        plant("run-batch required string", skills / "run-batch" / "SKILL.md",
+        own = copy / ".claude"
+        home = copy / RETIRED_HOME
+        first_agent = sorted((own / "agents").glob("*.md"))[0].stem
+
+        def copy_of(source: Path):
+            """Plant one file or folder under its own name into the planted folder."""
+
+            def mutate(folder: Path) -> None:
+                if source.is_dir():
+                    shutil.copytree(source, folder / source.name)
+                else:
+                    shutil.copy2(source, folder / source.name)
+
+            return mutate
+
+        plant("suite skill, equal copy", skills, copy_of(own / "skills" / "plan-batch"),
+              f"{suite}: holds a copy of the superproject's skill plan-batch")
+        plant("suite skill, changed copy", skills,
+              lambda p: (copy_of(own / "skills" / "plan-batch")(p), append(p / "plan-batch" / "SKILL.md")),
+              f"{suite}: holds a copy of the superproject's skill plan-batch")
+        plant("suite agent copy", agents, copy_of(own / "agents" / f"{first_agent}.md"),
+              f"{suite}: holds a copy of the superproject's agent {first_agent}")
+        plant("retired skill in a suite", skills, copy_of(home / "validate-real-stack"),
+              f"{suite}: holds the retired skill validate-real-stack")
+        plant("retired agent in a suite", agents, copy_of(home / "real-stack-validator.md"),
+              f"{suite}: holds the retired agent real-stack-validator")
+        plant("a suite's own skill", skills,
+              lambda p: ((p / "suite-own").mkdir(), (p / "suite-own" / "SKILL.md").write_bytes(b"own\n")),
+              "a skill the superproject does not hold", silent=True)
+        run_batch = own / "skills" / "run-batch" / "SKILL.md"
+        plant("run-batch required string", run_batch,
               lambda p: p.write_bytes(p.read_bytes().replace(b"No green gate, no commit.", b"x")),
-              f"{suite}/.claude/skills/run-batch/SKILL.md lacks 'No green gate, no commit.'")
-        plant("run-batch retired string", skills / "run-batch" / "SKILL.md",
+              ".claude/skills/run-batch/SKILL.md lacks 'No green gate, no commit.'")
+        plant("run-batch retired string", run_batch,
               lambda p: p.write_bytes(p.read_bytes() + b"\nCommit: proposed for orchestrator\n"),
-              f"{suite}/.claude/skills/run-batch/SKILL.md carries retired 'Commit: proposed for orchestrator'")
+              ".claude/skills/run-batch/SKILL.md carries retired 'Commit: proposed for orchestrator'")
 
         # The Codex freeze: one frozen suite's .codex, the superproject's AGENTS.md.
         if FROZEN_AT.get(SUPERPROJECT) and frozen_suites:
@@ -967,8 +943,8 @@ def run_self_test(source_root: Path, with_codex_compare: bool) -> int:
 
         plant("multi-root skip", copy / suite / ".git", lambda p: p.unlink(), suite, absent=True)
 
-        # A CRLF<->LF flip of a mirrored file is not drift.
-        target = skills / "run-batch" / "SKILL.md"
+        # A CRLF<->LF flip is not drift.
+        target = run_batch
         original = target.read_bytes()
         target.write_bytes(_flip_line_endings(original))
         flipped = check_all(copy, with_codex_compare)

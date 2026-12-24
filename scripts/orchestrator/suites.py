@@ -14,26 +14,32 @@ from __future__ import annotations
 
 import re
 import tomllib
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 QUEUE = "implementation/QUEUE.md"
-KINDS = {"batch": "B", "plan": "P", "repin": "R", "operator": "O"}
+KINDS = {"batch": "B", "plan": "P", "repin": "R", "operator": "O", "task": ""}
+SESSIONS = ("batch", "plan", "task")  # the kinds that start a session
 MODELS = {
     "opus": "claude-opus-5-6",
     "sonnet": "claude-sonnet-5-6",
     "fable": "claude-fable-5-2",
 }
 EFFORTS = ("high", "xhigh", "max")  # superproject CLAUDE.md, session rule 1: high or above
-LOCKS = ("STACK", "EMULATOR", "DESKTOP", "SCREEN")
+LOCKS = ("STACK", "EMULATOR", "DESKTOP", "SCREEN")  # one holder each
+SHARED = "STACK-R"  # the stack beside others: for a step whose specs have a garden of their own
+ALONE = "ALONE"  # a task's: no other lane has a step while it runs
+SUPER = "Super"  # the superproject's lane
+TASKS = "SUP"  # its ids: SUP-6
+OWN_IDS = 51  # the driver's own plan and operator lines count from here; people's ids stay below
 STATES = ("todo", "done", "skip")
 ROW_STATES = ("todo", "done", "blocked", "gated", "deferred", "needs-reverify")
 CELLS = ("status", "id", "kind", "model", "effort", "locks", "requires", "note")
 HEAD_LINES = ("Goal", "Requires", "Model", "Locks", "Real tier", "Notes")
 ROW_LINES = ("Files", "Task", "Done when", "Validation")
 
-ID = re.compile(r"^([A-Z][A-Z0-9]*)-([BPRO])(\d+[a-z]?)(\.\d+)?$")
+ID = re.compile(r"^([A-Z][A-Z0-9]*)-([BPRO]?)(\d+[a-z]?)(\.\d+)?$")
 ROW_ID = re.compile(r"`([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)`")
 ROW_HEAD = re.compile(r"^## Row ([A-Z][A-Z0-9-]+) \[([^\]]+)\]\s*$")
 
@@ -67,6 +73,10 @@ class Line:
     @property
     def prefix(self) -> str:
         return self.id.rsplit("-", 1)[0]
+
+    @property
+    def repeat(self) -> bool:
+        return self.id != self.key
 
 
 # ------------------------------------------------------------------------------- the queue
@@ -113,20 +123,72 @@ def _line(suite: str, number: int, cells: list[str], prefixes: Mapping[str, str]
         raise bad(f"unknown kind {kind!r}; the kinds are {', '.join(KINDS)}")
     if not found or found[2] != KINDS[kind]:
         raise bad(f"the id of a {kind} line has the form <prefix>-{KINDS[kind]}<nn>, not {ident!r}")
-    if found[1] not in prefixes:
+    if suite == SUPER:
+        if kind not in ("task", "operator") or found[1] != TASKS:
+            raise bad(f"{ident}: the superproject's queue has tasks and operator lines, {TASKS}-<n> and {TASKS}-O<nn>")
+    elif kind == "task":
+        raise bad(f"{ident}: a task stands in the superproject's queue only")
+    elif found[1] not in prefixes:
         raise bad(f"{ident}: scripts/gate.toml [records] has no package for the prefix {found[1]}")
-    if kind in ("batch", "plan"):
+    if kind in SESSIONS:
         if model not in MODELS or effort not in EFFORTS:
             raise bad(f"{ident}: model {model!r}, effort {effort!r}; {'/'.join(MODELS)} at high or above")
     elif model != "-" or effort != "-":
         raise bad(f"{ident}: a {kind} line starts no session, its model and effort are -")
     locks = _names(locks_cell)
-    unknown = [name for name in locks if name not in LOCKS]
+    known = (*LOCKS, SHARED, *([ALONE] if kind == "task" else []))
+    unknown = [name for name in locks if name not in known]
     if unknown:
-        raise bad(f"{ident}: unknown lock {unknown[0]!r}; the locks are {', '.join(LOCKS)}")
+        raise bad(f"{ident}: unknown lock {unknown[0]!r}; the locks are {', '.join(known)}")
+    if SHARED in locks and "STACK" in locks:
+        raise bad(f"{ident}: STACK is the whole stack, {SHARED} a share of it: name one of them")
     if kind != "batch" and not note:
         raise bad(f"{ident}: a {kind} line says in its note what is to be done")
     return Line(suite, number, status, ident, kind, model, effort, locks, _names(requires_cell), note)
+
+
+def held_by(name: str, held: Mapping[str, str]) -> str:
+    """Who keeps a line from the lock ``name``: ``STACK`` waits for every share of the stack, a share
+    only for a whole one. Empty when nobody does."""
+    if name == "STACK":
+        return held.get("STACK") or held.get(SHARED, "")
+    return held.get("STACK" if name == SHARED else name, "")
+
+
+def uses_stack(locks: Iterable[str]) -> bool:
+    return any(name in ("STACK", SHARED) for name in locks)
+
+
+def next_id(lines: Iterable[Line], prefix: str, letter: str) -> str:
+    """A free id for a line that the driver writes itself."""
+    found = (ID.match(line.id) for line in lines if line.prefix == prefix)
+    taken = [int(re.sub(r"\D", "", m[3])) for m in found if m and m[2] == letter]
+    return f"{prefix}-{letter}{max([OWN_IDS - 1, *taken]) + 1:02d}"
+
+
+def insert_lines(path: Path, rows: Iterable[str], after: str = "") -> None:
+    """Put new lines behind the line ``after``; without one before the first open line, or behind the
+    last line there is. Every other byte of the file stays."""
+    with path.open(encoding="utf-8", newline="") as f:
+        text = f.read()
+    end = "\r\n" if "\r\n" in text else "\n"
+    old = text.splitlines(keepends=True)
+    at, first_open = 0, None
+    for i, raw in enumerate(old):
+        cells = split_cells(raw) if raw.lstrip().startswith("|") else []
+        if len(cells) == len(CELLS):
+            at = i + 1 if not after or cells[1].strip("`") == after else at
+            if first_open is None and cells[0] == "todo":
+                first_open = i
+    if not after and first_open is not None:
+        at = first_open
+    if not at:
+        raise QueueError(f"{path.name} has no {f'line {after}' if after else 'table'}")
+    if not old[at - 1].endswith(("\n", "\r")):
+        old[at - 1] += end
+    old[at:at] = [row + end for row in rows]
+    with path.open("w", encoding="utf-8", newline="") as f:
+        f.write("".join(old))
 
 
 def set_status(path: Path, ident: str, status: str) -> None:
@@ -161,7 +223,58 @@ def queue(suite: str, root: Path) -> list[Line]:
     path = root / QUEUE
     if not path.is_file():
         raise QueueError(f"no {QUEUE}")
-    return parse_queue(suite, path.read_text(encoding="utf-8"), packages(root))
+    return parse_queue(suite, path.read_text(encoding="utf-8"), {} if suite == SUPER else packages(root))
+
+
+# ------------------------------------------------------------------ a task and its prompt block
+
+TASK_NOTE = re.compile(r'^`?([^\s"`]+\.md)`?\s+"([^"]+)"\s*(?:;\s*(.*))?$')
+
+
+def task_note(note: str) -> tuple[str, str, str]:
+    """``(the PROMPTS file, the heading, the remark)`` of a note ``<path>.md "<heading>"; <remark>``."""
+    found = TASK_NOTE.match(note)
+    if not found:
+        raise QueueError('the note of a task names its prompt as <path>.md "<heading>", then "; " and a remark')
+    return found[1], found[2], found[3] or ""
+
+
+def prompt_block(root: Path, note: str) -> str:
+    """The first fenced block under the heading that the note names: the whole prompt of the task. The
+    heading may be cut before its dash: ``SUP-6`` means ``SUP-6 — what no gate sees``."""
+    name, wanted, _ = task_note(note)
+    path = root / name
+    if not path.is_file():
+        raise QueueError(f"{name} is not there")
+    fence, here, found = "", False, 0
+    body: list[str] | None = None
+    block: list[str] = []
+    for row in path.read_text(encoding="utf-8").splitlines():
+        if fence:
+            if row.startswith(fence) and not row.strip(fence[0] + " "):
+                fence, body = "", None
+            elif body is not None:
+                body.append(row)
+        elif mark := re.match(r"^(`{3,}|~{3,})", row):
+            fence = mark[1]
+            if here:
+                here, body = False, block
+        elif head := re.match(r"^#+ (.*?)\s*$", row):
+            here = head[1] == wanted or head[1].startswith(f"{wanted} — ")
+            found += here
+    if found != 1 or not block:
+        what = f"{found} headings" if found != 1 else "no fenced block under the heading"
+        raise QueueError(f"{name} has {what} {wanted!r}")
+    return "\n".join(block).strip()
+
+
+def ledger_status(path: Path, ident: str) -> str:
+    """What the ledger of a PROMPTS file says of a step: the last cell of its row ``| `<id>` | ... |``."""
+    status = ""
+    for raw in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        if raw.startswith(f"| `{ident}` |"):
+            status = split_cells(raw)[-1]
+    return status
 
 
 def _sections(text: str) -> Iterator[tuple[str, str]]:
@@ -234,6 +347,26 @@ def batch_rows(root: Path, key: str) -> dict[str, str]:
     raise QueueError(f"{folder} has no batch {key}")
 
 
+def batch_requires(root: Path, key: str) -> set[str]:
+    """The rows and batches that a batch's own text wants done first: the ``requirements`` cells of its open
+    rows, or the ``**Requires:**`` line of its file. Ids that a text names in passing are among them."""
+    package = root / packages(root)[key.rsplit("-B", 1)[0]]
+    new = package / "batches" / f"{key}.md"
+    if new.is_file():
+        text = " ".join(re.findall(r"^\*\*Requires:\*\*(.*)$", new.read_text(encoding="utf-8"), re.M))
+    else:
+        rows = {row for row, status in batch_rows(root, key).items() if first_word(status) != "done"}
+        path, column, wanted = package / "TASK_CHECKLIST.md", -1, []
+        for raw in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+            cells = split_cells(raw) if raw.startswith("|") else []
+            if cells and cells[0] == "ID":
+                column = cells.index("requirements") if "requirements" in cells else -1
+            elif column >= 0 and len(cells) > column and cells[0].strip("`") in rows:
+                wanted.append(cells[column])
+        text = " ".join(wanted)
+    return set(ROW_ID.findall(text))
+
+
 def first_word(status: str) -> str:
     return re.split(r"[\s(:—–]", status.strip(), maxsplit=1)[0].strip("`*") or "missing"
 
@@ -259,8 +392,8 @@ def batch_file_problems(path: Path) -> list[str]:
     if fields.get("Model") and fields["Model"].strip("`") not in MODELS:
         problems.append(f"**Model:** is one word of {', '.join(MODELS)}")
     locks = _names(fields.get("Locks", ""))
-    if locks and locks != ("none",) and any(name not in LOCKS for name in locks):
-        problems.append(f"**Locks:** is none, or of {' '.join(LOCKS)}")
+    if locks and locks != ("none",) and any(name not in (*LOCKS, SHARED) for name in locks):
+        problems.append(f"**Locks:** is none, or of {' '.join((*LOCKS, SHARED))}")
     rows: list[str] = []
     for title, body in sections:
         if not title.startswith("## Row"):

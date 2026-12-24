@@ -1,8 +1,10 @@
 # SW_Development — PlantLibrary superproject
 
-It owns no product code: it pins the six suite repositories as submodules and carries the skills and agents they mirror,
-the gate they run, the static checks over all seven repositories, and the records of the cross-repository programs. This
-file binds every session started here and in a suite; each suite `CLAUDE.md` adds that suite's parameters.
+It owns no product code: it pins the six suite repositories as submodules and carries the skills and agents their
+sessions use, the gate they run, the driver, the static checks over all seven repositories, and the records of the
+cross-repository programs. This file binds every session started here and in a suite; each suite `CLAUDE.md` adds that suite's parameters.
+The driver gives a suite's session the skills and agents of this repository; started by hand in a suite it is
+`claude --add-dir ..`.
 
 ## Testing
 
@@ -41,10 +43,11 @@ file binds every session started here and in a suite; each suite `CLAUDE.md` add
 | `PlantLibrary_Workspace/` | Coordination, no product code: methodology, canonical system description, system-level packages |
 | `PlantLibrary_Server/`, `PlantLibrary_SharedContracts/` | The API server (Docker is its authoritative local runtime); the contract bundle every suite pins (OpenAPI export, schemas, sync and page contracts, design tokens, generated clients) |
 | `PlantLibrary_PyApp/`, `PlantLibrary_AndroidApp/`, `PlantLibrary_Dashboard/` | The clients: desktop (PySide6, SQLite, offline-first), Android (Kotlin, Compose), web (React, TypeScript, Vite) |
-| `.claude/`, `.agents/README.md` | Skills and agents, mirrored byte for byte into the suites; their origins and what is frozen |
-| `scripts/gate/`, `scripts/harness/`, `scripts/layout/`, `scripts/hygiene/` | The gate (each suite's steps: its own `scripts/gate.toml`); the static guards (`README.md` names the check for each edit); the move of a `STATE.md` to the page layout, its checker, `views/DECISIONS.md` made anew; the installed hygiene checker |
+| `.claude/`, `.agents/README.md` | The one home of the shared skills and agents, never copied into a suite; their origins and what is frozen |
+| `scripts/gate/`, `scripts/harness/`, `scripts/layout/`, `scripts/hygiene/` | The gate (each suite's steps: its own `scripts/gate.toml`); the static guards (`README.md` names the check for each edit); the move of a `STATE.md` to the page layout, its checker, `views/DECISIONS.md` made anew, and `skills_home.py`, which takes skill copies out of a suite; the installed hygiene checker |
+| `NOW.md`, `implementation/QUEUE.md`, `implementation/FINDINGS.md` | Written by the driver: what runs and what waits for the operator (not tracked); this repository's own queue, whose lines are tasks; the findings nobody owns yet. A suite has the last two as well |
 | `rework/`, `reviews/`, `handovers/`, `repo-hygiene/`, `onboarding/`, `hygiene/` | Declared deliverable roots: the open program, audits, handovers, two finished tracks; the hygiene pin and decision record |
-| `archive/` | Retired material (`D-2026-10-14-01`), mapped in its `README.md`; never a requirements source |
+| `archive/` | Retired material (`D-2026-10-14-01`; skills and agents under `skills/`), mapped in its `README.md`; never a requirements source |
 
 A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGIENE_DECISIONS.md`.
 
@@ -53,13 +56,16 @@ A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGI
 - **Plan and execute** from the suite's folder, always with the package path: `/plan-batch implementation/<Package> <what
   to plan>`; `/run-batch implementation/<Package> [batch-key]`, one batch per invocation.
 - **The gate** is the whole closeout: `python ../scripts/gate/gate.py` from the suite's folder; exit 0 green, 1 red, 2
-  could not run. `--record <KEY>` writes the batch's record, `--real <step> --locks <LOCK>` adds a real-tier step. A test
-  on the quarantine list proves nothing.
+  could not run. A session of the driver runs `--quick <KEY>` before its commit and the driver the complete gate at that
+  commit, a red one going back to the session; without the driver the session runs the complete one. `--record <KEY>`
+  writes the batch's record, `--real <step> --locks <LOCK>` adds a real-tier step. A test on the quarantine list proves nothing.
 - **In a package:** new batches in `batches/<KEY>.md`, decisions in `decisions/`, dated notes in `journal/`; `STATE.md` is
   a page of at most 200 lines, rewritten, never appended. Batches planned before 2026-12-22 drain in the three old files.
   A row's status (its `TASK_CHECKLIST.md` cell or its `## Row` heading) is the only progress truth.
-- **The driver** (from step `P-4`; until then the operator starts each session) runs one lane per suite from
-  `implementation/QUEUE.md`: a session per line, its checks, the pushes, the gitlink commits.
+- **The driver** (`scripts/orchestrator/README.md`) runs one lane per suite and one for the superproject from each
+  `implementation/QUEUE.md`: a session per line, its checks, the pushes, the gitlink commits. No act of the operator holds
+  up a batch: a row that lacks only their sign-off stays open with a decision file marked `[sign-off]`. A finding of a
+  report goes to `implementation/FINDINGS.md` of the suite that has to act.
 - **One writer per repository.** Each suite is its own repository on `main` with its own remote; the superproject, on
   `master` (remote `Mariusmak/PlantLibrary_complete`), records it as a gitlink: the suite commits first, then one
   superproject commit moves the gitlink.
@@ -70,12 +76,14 @@ A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGI
 ## Older wording
 
 Prompts, rows, anchors and package files written before 2026-12-22 are read like this, and none brings an old form back.
-A closeout in generations or chunks, its cap, ledger or runner, "scoped matrix": the gate. `validate-real-stack`: the
-session runs the row's validation itself. "Propose the commit", "never commits": the session commits on a green gate. The
-test slot: the locks of session rule 2. "One fresh session per step", the orchestrating session: a queue line of the
-driver. An evidence file for what a machine checks: the gate's record. A continuation entry, a decision or a register in
-`STATE.md`: a journal file or a decision file. The question register, a runbook's §Q, "listed for veto": the batch's
-journal file, or the open-questions page. `DRIVER_SCRIPT.md`, `_ACT_STATE.md`: never followed.
+A closeout in generations or chunks, its cap, ledger or runner, "scoped matrix": the gate. The gate or
+`gate.py --record <KEY>` asked of a session of the driver, before 2026-12-24: `gate.py --quick <KEY>`; one that ran the
+complete gate all the same ends as well. `validate-real-stack`: the session runs the row's validation itself. "Propose
+the commit", "never commits": the session commits on a green gate. The test slot: the locks of session rule 2. "One fresh
+session per step", the orchestrating session: a queue line of the driver. An evidence file for what a machine checks: the
+gate's record. A continuation entry, a decision or a register in `STATE.md`: a journal file or a decision file. The
+question register, a runbook's §Q, "listed for veto": the batch's journal file, or the open-questions page.
+`DRIVER_SCRIPT.md`, `_ACT_STATE.md`: never followed.
 
 ## Engineering standards
 
@@ -90,6 +98,8 @@ journal file, or the open-questions page. `DRIVER_SCRIPT.md`, `_ACT_STATE.md`: n
   then the gate, once, after the last edit. After a red: the failing case → its file → the named command. An improvised
   whole-suite run is never part of a batch's proof.
 - **Scratch stays under the suite's `.tmp/`:** git-ignored, reclaimable, never committed, never outside the repository.
+- **Pictures:** git gets a capture set's contact sheet, manifest and verdict; its full files go to the evidence store
+  outside the repositories (`PLANTLIBRARY_EVIDENCE`; `run-batch` §4.8). Never a picture of the operator's data.
 
 ## Session rules
 
@@ -99,7 +109,8 @@ journal file, or the open-questions page. `DRIVER_SCRIPT.md`, `_ACT_STATE.md`: n
    confirms it). Every other session runs on Opus; on Fable only where a wrong judgment costs weeks, with the reason
    stated; never on Haiku. A subagent runs on the model its definition names. An old row's `model` cell (`opus/sol`,
    `sonnet/terra`, `haiku/luna`) is a parsed contract and is left as it is.
-2. **Locks.** `STACK`, `EMULATOR`, `DESKTOP`, `SCREEN`, one holder each on this machine. The driver takes them for the
+2. **Locks.** `STACK`, `EMULATOR`, `DESKTOP`, `SCREEN`, one holder each on this machine; `STACK-R` is a share of the stack
+   for a step that works in a garden of its own and restarts, migrates and seeds nothing. The driver takes them for the
    step that names them; without it, the session makes sure nobody else holds one. A `SCREEN` step announces its start and
    end and asks nothing. Tests, builds and static checks need no lock; a suite runs one gate at a time.
 3. **Headless.** A session that cannot ask writes the question to `.tmp/orchestrator/question.md`, repeats it in its
@@ -116,9 +127,10 @@ journal file, or the open-questions page. `DRIVER_SCRIPT.md`, `_ACT_STATE.md`: n
 7. **Decision ids.** Mint a `D-<date>-<nn>` only after a search for that date's ids, in text and in file names, over the
    superproject, each submodule (`git -C <suite> grep`), and every branch and worktree.
 8. **Subagents.** Fan out in one message with a fixed return schema; a verdict is a claim, verified once on the critical
-   path; one that dies on a limit is finished inline or recorded as not read. Headless: in the foreground. The two in use
+   path; one that dies on a limit is finished inline or recorded as not read. Headless: in the foreground. The three in use
    under `.claude/agents/`, each with an inline fallback: `batch-plan-auditor` (Sonnet) audits a plan draft,
-   `batch-closeout-reviewer` (Opus) reviews a batch's product-source diff once, before the gate.
+   `batch-closeout-reviewer` (Opus) reviews a batch's product-source diff once, before the gate, `gui-reviewer` (Opus)
+   looks at a capture set against the page contracts.
 9. **Read-only sources.** The Conductor checkouts (`C:\Programmierung\Orchestrator_System` and its worktrees) and the kits
    (`C:\Programmierung\Design_Template_Kit`, `C:\Programmierung\Repo_Hygiene_Template_Kit`): git reads with
    `--no-optional-locks`, no writes; a live instance is read from its store `mode=ro`, never polled over REST; a kit

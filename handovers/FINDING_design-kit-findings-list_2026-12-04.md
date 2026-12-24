@@ -12,7 +12,8 @@ The list covers every Kit finding the register `rework/REGISTER_operator-questio
 
 Each state was checked read-only against the Kit's tags and master, with `git --no-optional-locks`.
 
-**Totals: 28 findings, 11 open, 17 fixed, 0 unknown.**
+**Totals: 30 findings, 13 open, 17 fixed, 0 unknown.** Rows 29 and 30 were added on 2026-12-24 (step `SUP-2` of the master
+runbook), from the master audit; they were not checked against the Kit's tags.
 
 Rows 17 (`RC-B6-18`) and 23 (`RC-C2-03`) are judged open from the source: neither has a changelog entry, and their code is unchanged. Row 26 (`RC-K4-02`) is judged open by reading the `check-literals` source; the check was not run.
 
@@ -57,3 +58,5 @@ Kit checked at: v1.0.0 v1.11.0 v1.12.0 (b01d8cc) v1.13.0 (6b822b3) v1.13.1 (bd2e
 | 26 | check-literals cannot tell an SVG url(#id) reference from a hex colour. | anchoring-kit/checks/check-literals.mjs:54 (HEX_COLOR) | RC-K4-02 (reuse register only) | open | HEX_COLOR lookbehind `(?<![\w.&])` does not exclude "(" before "#"; no url( handling in the file |
 | 27 | examples/anchored-target names Kit 0.7.0, which no tag carries. | examples/anchored-target/CLAUDE.md:13, AGENTS.md:13 | RC-K4-03 (reuse register only) | open | grep shows "Kit: ../.. @ 0.7.0" on master |
 | 28 | Gallery fragments C-26, C-29, C-30 reference pattern and glyph ids (pmk-gl-*) defined only in C-28 or C-27, so a page rendering one type alone lacks them. | gallery/components/C-29.html (href="#pmk-gl-bulb" etc.); defined at C-28.html:41 | RC-K4-04 (reuse register only) | open | C-29.html has 0 defs/symbol/pattern elements, C-28.html:41 defines `<symbol id="pmk-gl-bulb">`; no shared-defs fragment on master |
+| 29 | `design-gate` and `design-audit` cost 27,400 characters (about 6,800 tokens) in each design row, and two of their statements are stale: `run-batch` §4.3 (now §3.3), and "raises `request_human_decision`", a Conductor call where this project has the question file. Proposed: `design-gate` keeps §0, §4, §5 and §7 and moves §3's table and §6 to a reference file; `design-audit` keeps §4's table, §5 and §7 and moves §3, §4's notes and §6. No check changes. | anchoring-kit's two skills, as installed: `.claude/skills/design-gate/SKILL.md:72`, `:201`; `.claude/skills/design-audit/SKILL.md:202` | master audit 2026-12-24, `SK-14` (R-13); no RC id | open | measured in the client suites by the audit (`areas/02_skills.md`); 327 and 319 rows name the two |
+| 30 | The Kit names the GUI methodology by a path in the Workspace that goes stale when the methodology is archived (runbook step `SUP-8`). | `METHODOLOGY_SOURCE.md`; `wizard/emit-configuration.mjs:878` | master audit 2026-12-24, `areas/raw/03_census.md`, misfit 8; no RC id | open | the two citations as the census read them; the path itself holds until `SUP-8` |

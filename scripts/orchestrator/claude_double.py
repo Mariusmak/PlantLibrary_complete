@@ -6,6 +6,7 @@ It plays what the test put down for the queue line it is started for (``-n <ID>`
     write     {path: text}         files of the suite, written
     replace   {path: [old, new]}   text replaced in a file of the suite
     delete    [path]               files of the suite, deleted
+    commit_in [folder]             ``git add -A`` and a commit in a repository below, before the next
     commit    subject              ``git add -A`` and a commit
     lose      [path]               files of the suite, deleted after the commit
     question  text                 .tmp/orchestrator/question.md
@@ -17,8 +18,8 @@ It plays what the test put down for the queue line it is started for (``-n <ID>`
     exit      int                  the exit code (default 0)
 
 Each call is recorded in ``calls/``: its arguments, its prompt, the locks held while it ran, when
-it began and ended, and whether it saw the variables of a parent session. ``--version`` prints the
-file ``version`` (default 2.1.400).
+it began and ended, the evidence store it was told, and whether it saw the variables of a parent
+session. ``--version`` prints the file ``version`` (default 2.1.400).
 """
 
 from __future__ import annotations
@@ -60,7 +61,8 @@ def main(argv: list[str]) -> int:
     actions = json.loads(script.read_text("utf-8")) if script.is_file() else []
     action = actions.pop(0) if actions else {}
     script.write_text(json.dumps(actions), "utf-8")
-    locks = Path.cwd().parent / ".tmp" / "orchestrator" / "locks"
+    top = Path.cwd() if Path(".gitmodules").is_file() else Path.cwd().parent
+    locks = top / ".tmp" / "orchestrator" / "locks"
     call = {
         "id": ident,
         "argv": argv,
@@ -68,6 +70,7 @@ def main(argv: list[str]) -> int:
         "cwd": Path.cwd().name,
         "locks": sorted(p.name for p in locks.glob("*")) if locks.is_dir() else [],
         "nested": "CLAUDECODE" in os.environ,
+        "evidence": os.environ.get("PLANTLIBRARY_EVIDENCE"),
         "began": began,
     }
     record = plan / "calls" / f"{began}-{ident}.json"
@@ -90,6 +93,9 @@ def main(argv: list[str]) -> int:
         path.write_bytes(text.replace(old, new).encode("utf-8"))
     for name in action.get("delete", []):
         Path(name).unlink()
+    for name in action.get("commit_in", []):
+        git("-C", name, "add", "-A")
+        git("-C", name, "commit", "-q", "-m", action["commit"])
     if "commit" in action:
         git("add", "-A")
         git("commit", "-q", "-m", action["commit"])

@@ -13,3 +13,6 @@ Todo.md
 
 # the driver's scratch: .tmp/orchestrator/ (scripts/orchestrator/README.md)
 .tmp/
+
+# NOW.md: written by the driver after every step (scripts/orchestrator/now.py)
+/NOW.md

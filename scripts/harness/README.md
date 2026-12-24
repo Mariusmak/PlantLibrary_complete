@@ -11,8 +11,8 @@ Written at step `B7-1` of the master rework program
 evidence is `rework/EVIDENCE_harness-guards_2026-10-13.md`. Refreshed at step `B7-3` on 2026-10-13
 (`Q-B1-02` (a), RC-A2-18): the parity section re-verified after the Codex freeze (`B7-2`) and the
 suite-skill table (`B1-2`), one section per script, and the scratch section added (`Q-A2-06` (a)). The
-parity and scratch sections changed again at step `P-2` of the continuation runbook (2026-12-22). Rules
-adapted from the Conductor's `docs/harness/README.md` (Orchestrator_System @ `2e7adb3`, read-only).
+parity and scratch sections changed again at step `P-2` of the continuation runbook (2026-12-22), the parity
+section at step `SUP-2` of the master runbook (2026-12-24). Rules adapted from the Conductor's `docs/harness/README.md` (Orchestrator_System @ `2e7adb3`, read-only).
 Procedure for keeping it true: the `harness-upkeep` skill.
 
 ## The folder's rules
@@ -48,7 +48,7 @@ Procedure for keeping it true: the `harness-upkeep` skill.
 
 | Script | Purpose | Kind | Verified at |
 |---|---|---|---|
-| `check_harness_parity.py` | the Codex freeze, bridge coverage, the suite mirrors and the run-batch commit contract | check | step `P-2`, 2026-12-22 |
+| `check_harness_parity.py` | the Codex freeze, bridge coverage, the one home of the skills and the run-batch commit contract | check | step `SUP-2`, 2026-12-24 |
 | `check_package_newlines.py` | one line-ending style per package contract file | check | `a25b62e` |
 | `check_batch_packages.py` | every package through the Conductor's parser, with the parser's provenance | check | `a25b62e` |
 | `migrate_checklist_schema.py` | one-off V3 → 15-column checklist migration; **writes** | migration (closed) | not re-verified |
@@ -66,18 +66,16 @@ Procedure for keeping it true: the `harness-upkeep` skill.
 2. *Bridge coverage* — every superproject `.claude/skills/*` folder is a frozen bridge row (status
    `frozen`, `runtime-adapted` or `Kit-installed`) or a row of the `## Claude-only skills` table in
    `.agents/README.md`.
-3. *Suite mirrors* — in each present suite, the five shared skills (`plan-batch`,
-   `real-stack-testing`, `run-batch`, `test-driven-development`, `validate-real-stack`), the suite's
-   `SUITE_EXTRA_SKILLS` row and every superproject `.claude/agents/*.md` equal the superproject's copy.
-   A same-name suite folder outside that set is listed as a note, not compared; a suite-only folder
-   with no superproject counterpart is neither.
-4. *Run-batch commit contract* — the `.claude/skills/run-batch/SKILL.md` of every present repository
-   holds the five strings of the commit rule (the session commits by explicit path on a green gate, never
-   amends, never pushes) and none of the four retired strings of the proposed commit. The `.codex` copies
+3. *One home for skills* — a suite holds no `.claude/skills/` folder and no `.claude/agents/*.md` that the
+   superproject holds or has retired to `archive/skills/`, equal or not: a session gets the superproject's
+   through `claude --add-dir ..`, and a suite's own copy would win over it. A folder the superproject does
+   not know (the Design Kit's four, `scratch-gate`) is the suite's own.
+4. *Run-batch commit contract* — the superproject's `.claude/skills/run-batch/SKILL.md` holds the
+   strings of the commit rule (the session commits by explicit path on a green quick gate, never
+   amends, never pushes; the complete gate is the driver's, or the session's own without one) and none of the four retired strings of the proposed commit. The `.codex` copies
    keep the frozen text; check 1 holds them.
 5. *Codex compare* — only with `--with-codex-compare`: the superproject's `.claude/skills` against
-   `.codex/skills` (`validate-real-stack/SKILL.md` may differ) and the agent stem pairing
-   `.md`↔`.toml`. Off by default since the freeze; kept for an unfreeze.
+   `.codex/skills` and the agent stem pairing `.md`↔`.toml`, the retired ones left out. Off by default since the freeze; kept for an unfreeze.
 6. *Roots* — an absent or not-checked-out submodule folder is skipped with a printed line.
 
 Every content compare normalizes CRLF to LF; `__pycache__/` is ignored.
@@ -87,7 +85,7 @@ Every content compare normalizes CRLF to LF; `__pycache__/` is ignored.
 | Flag | Effect |
 |---|---|
 | (none) | checks 1–4 and 6 on the working trees, then the verdict |
-| `--self-test` | plants one defect per check in a temporary copy (suite skill, folder and agent drift, the extra-skill table, a required and a retired run-batch string, the freeze plants for `.codex/` and `AGENTS.md` including the exempt edits and CRLF↔LF flips that must not count, bridge coverage, the multi-root skip; the codex compare too when it is on), proves each, then checks the real tree |
+| `--self-test` | plants one defect per check in a temporary copy (an equal and a changed copy of a skill, a copy of an agent, a retired skill and a retired agent in a suite, a suite's own skill that must not count, a required and a retired run-batch string, the freeze plants for `.codex/` and `AGENTS.md` including the exempt edits and CRLF↔LF flips that must not count, bridge coverage, the multi-root skip; the codex compare too when it is on), proves each, then checks the real tree |
 | `--with-codex-compare` / `--no-with-codex-compare` | check 5 on or off; default off |
 | `--print-freeze-table REPO=COMMIT` | prints the freeze pins of one repository (`.` or a suite folder) from `git show COMMIT:<path>`; the only mode that calls git; its output goes into the pin tables, never edited by hand |
 
@@ -96,21 +94,21 @@ repositories, `.gitmodules` and `.agents/README.md`; `--print-freeze-table` read
 nothing (the self-test's copy lives in the system temp folder and is removed).
 
 **Exit codes and verdict line.** 0 · 1 · 2. `harness parity: note: …` lines (pending freezes, the bridge
-coverage state, listed folders), `harness parity: FAIL: …` per diagnostic, then
-`harness parity: pass — 7 repositories (superproject + 6 suites, 0 skipped); codex freeze green in 7 of 7 (0 pending); codex compare off; bridge coverage checked; 5 shared skills + agents per suite; run-batch commit contract`
+coverage state), `harness parity: FAIL: …` per diagnostic, then
+`harness parity: pass — 7 repositories (superproject + 6 suites, 0 skipped); codex freeze green in 7 of 7 (0 pending); codex compare off; bridge coverage checked; no copy of a superproject skill or agent in a suite; run-batch commit contract`
 (or `fail — <n> diagnostics; …`, or `error — could not run: …`).
 
-**Register and lane.** RC-A2-08, RC-A1-21, RC-A1-18…20 (the freeze), RC-A1-22 (`SUITE_EXTRA_SKILLS`);
-`Q-A2-04` (a), `Q-G-09` (a), `Q-A3-01` (a). Lane `B7` (`B7-1` wrote it, `B7-2` added the freeze and the
-bridge coverage); `B1-2` filled `SUITE_EXTRA_SKILLS`. Continuation runbook `P-2` moved check 4 from the
-proposed commit to the session's own (`Q-C2-817` (a)); the shared set stays five skills: `validate-real-stack`
-is history but mirrored, so that older rows and prompts resolve.
+**Register and lane.** RC-A2-08, RC-A1-21, RC-A1-18…20 (the freeze); `Q-A2-04` (a), `Q-G-09` (a),
+`Q-A3-01` (a). Lane `B7` (`B7-1` wrote it, `B7-2` added the freeze and the bridge coverage). Continuation
+runbook `P-2` moved check 4 from the proposed commit to the session's own (`Q-C2-817` (a)). Master runbook
+`SUP-2` turned check 3 round (audit SK-09, FO-04): until then the suites held equal mirrors, with a table of
+extra skills per suite (RC-A1-22).
 
 **Open debts.** None recorded. The unfreeze recipe is in the script's docstring and in
 `.agents/README.md`.
 
-**Owner.** Lane `B7` of the master rework; after the program, whoever changes a mirrored skill, an agent
-or the bridge README (the `harness-upkeep` skill). Verified at the commit of step `P-2` (2026-12-22).
+**Owner.** Lane `B7` of the master rework; after the program, whoever changes a skill, an agent
+or the bridge README (the `harness-upkeep` skill). Verified at the commit of step `SUP-2` (2026-12-24).
 
 ## `check_package_newlines.py`
 
@@ -207,7 +205,7 @@ name is recreated; the interior of `.tmp/` is the suite's.
 | any file under `.claude/skills/**` or `.claude/agents/**`, in the superproject or a suite | `check_harness_parity.py` |
 | a skill folder added to the superproject's `.claude/skills/` | its row in `.agents/README.md` (bridge or `## Claude-only skills`) in the same commit, then `check_harness_parity.py` (bridge coverage) |
 | `.agents/README.md` | `check_harness_parity.py` (bridge coverage), then the hygiene checker |
-| a mirror of a PlantLibrary-only skill added to a suite (RC-A1-22) | add the skill to that suite's `SUITE_EXTRA_SKILLS` row in the same commit, then `check_harness_parity.py` |
+| a skill or agent retired | `git mv` to `archive/skills/`, its row in `archive/README.md` and its line in `.agents/README.md` in the same commit, then `check_harness_parity.py` |
 | anything under `.codex/**`, or `AGENTS.md` outside its installer-owned blocks | nothing may change there (the freeze); `check_harness_parity.py` reports it; restore from the freeze commit |
 | the `run-batch/SKILL.md` | `check_harness_parity.py` (the commit-contract strings; changed wording changes `RUN_BATCH_REQUIRED` in the same commit) |
 | a suite's `scripts/harness/reclaim_scratch.py` added or re-ported | that suite's `scratch-gate/SKILL.md` updated in the same commit (its flags, sweep and lock), then `check_harness_parity.py` and the suite's hygiene checker |
@@ -224,9 +222,10 @@ name is recreated; the interior of `.tmp/` is the suite's.
   pins instead.
 - Bridge coverage reads the superproject's `.claude/skills/` only. A suite-only skill folder (the
   `scratch-gate` copies in PyApp and Server, the Design Template Kit's skills in the client suites) has
-  no superproject counterpart and is neither compared nor listed; the Kit's skills have the Kit's own
+  no superproject counterpart and is not reported; the Kit's skills have the Kit's own
   parity check, and the `scratch-gate` copies are recorded in `.agents/README.md`'s Claude-only table.
-- The suite compare covers the five shared skills, each suite's `SUITE_EXTRA_SKILLS` row and the
-  agents; a same-name folder outside that set is listed, not compared.
+- Check 3 goes by name: a superproject skill copied into a suite under another name is not seen. It reads
+  `.claude/` only; the copies the Design Kit's installer put under `.agents/` and `.github/` of the clients are
+  the Kit's parity check's.
 - The two package checks classify live and frozen packages by fixed tables; a package neither table
   names is counted, so a new package is guarded by default.

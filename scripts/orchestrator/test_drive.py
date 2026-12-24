@@ -29,6 +29,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import drive
+import findings
 import machine_lock
 import nightly
 import suites
@@ -138,7 +139,7 @@ def git(repo: Path, *args: str) -> str:
 
 
 def line(ident: str, kind: str = "batch", locks: str = "-", requires: str = "-", note: str = "") -> str:
-    session = "opus | high" if kind in ("batch", "plan") else "- | -"
+    session = "opus | high" if kind in suites.SESSIONS else "- | -"
     return f"| todo | {ident} | {kind} | {session} | {locks} | {requires} | {note} |"
 
 
@@ -160,7 +161,7 @@ def build(root: Path) -> None:
         repo.mkdir(exist_ok=True)
         git(repo, "init", "-q", "-b", main)
         git(repo, "remote", "add", "origin", remote.as_posix())
-        files = {".gitignore": ".tmp/\n__pycache__/\n"}
+        files = {".gitignore": ".tmp/\n__pycache__/\nNOW.md\n"}
         if name:
             code = prefix[:2]
             rows = "".join(f"| {code}-V1-R-0{n} | todo | none |\n" for n in range(1, 5))
@@ -226,6 +227,7 @@ class DriverCase(unittest.TestCase):
         url = f"http://127.0.0.1:{server.server_port}"
         env = {"CLAUDE_DOUBLE": str(self.plan), "GIT_TRACE": str(trace), "DOCKER_RIG": str(self.base)}
         env |= {"STACK_BASE_URL": url, "STACK_ISSUER": url, machine_lock.VARIABLE: str(self.base / "machine")}
+        env |= {"PLANTLIBRARY_EVIDENCE": str(self.base / "evidence")}
         patched = mock.patch.dict(os.environ, env)
         patched.start()
         self.addCleanup(patched.stop)
@@ -299,7 +301,7 @@ class DriverCase(unittest.TestCase):
 
     def scratch(self, name: str) -> str:
         path = self.root / drive.SCRATCH / name
-        return path.read_text("utf-8") if path.is_file() else ""
+        return str(drive.patient(lambda: path.read_text("utf-8"))) if path.is_file() else ""
 
     def step(self, suite: str) -> dict[str, Any] | None:
         lanes = json.loads(self.scratch("state.json") or '{"lanes": {}}')["lanes"]
@@ -337,6 +339,7 @@ class OneStep(DriverCase):
         self.assertEqual(given["--model"], "claude-opus-5-6")
         self.assertEqual((given["--effort"], given["--permission-mode"]), ("high", "auto"))
         self.assertTrue(given["--settings"].endswith("settings.driver.json"))
+        self.assertEqual(given["--add-dir"], str(self.root), "the skills and agents are the superproject's")
         self.assertFalse(call["nested"], "the child saw the parent session's variables")
         log = git(self.repo("PyApp"), "log", "--format=%s", "-3").splitlines()
         self.assertRegex(log[0], r"^drive: PY1-B01 done at [0-9a-f]{7}$")
@@ -398,6 +401,82 @@ class OneStep(DriverCase):
         self.assertFalse(self.pushed("PyApp"))
         self.assertIn("goes on in the session", self.drive("status")[1])
 
+    def test_a_red_complete_gate_goes_back_to_the_same_session_with_its_output(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        half = {"write": {"x.py": "x = 1\n", ".tmp/red": ""}}  # first something else is wrong, and set right
+        green = {"replace": {"check.py": ['".tmp/red"', '".tmp/no"']}, "commit": "repaired"}
+        self.acts("PY1-B01", half, finished("PY-V1-R-01"), green)
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        first, _, third = self.calls()
+        session = first["argv"][first["argv"].index("--session-id") + 1]
+        self.assertEqual(third["argv"][third["argv"].index("--resume") + 1], session)
+        for said in ("FAIL check", "a red test", "GATE RED", ".gate.txt", "--quick PY1-B01", "question.md"):
+            self.assertIn(said, third["prompt"])
+        self.assertEqual(len(self.scratch("gates.tsv").splitlines()), 3, "one gate per commit that is offered")
+        self.assert_published("PyApp")
+
+    def test_a_gate_that_stays_red_stops_the_lane_after_two_repairs(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        tries = [{"write": {"x.py": f"x = {n}\n"}, "commit": f"try {n}"} for n in range(4)]
+        self.acts("PY1-B01", finished("PY-V1-R-01", write={".tmp/red": ""}), *tries)
+        code, out = self.drive("run")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(self.calls()), 1 + drive.GATE_RESUMES)
+        self.assertRegex(self.step("PyApp")["check"], r"^e: .*exited 1")
+
+    def test_the_complete_gate_s_record_is_in_the_driver_s_commit(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.assertEqual(self.drive("run")[0], 0)
+        path = f"{PACKAGE}/validation/PY1-B01_gate.json"
+        changed = git(self.repo("PyApp"), "show", "--name-only", "--format=", "HEAD").splitlines()
+        self.assertEqual(sorted(changed), sorted([QUEUE, path]))
+        record = json.loads(git(self.repo("PyApp"), "show", f"HEAD:{path}"))
+        self.assertEqual((record["key"], record["verdict"], record["tier"]), ("PY1-B01", "green", "machine"))
+        self.assertEqual(record["head"], git(self.repo("PyApp"), "rev-parse", "HEAD~1"))
+        self.assertNotIn("session_record", record)
+
+    def test_a_session_of_the_old_text_that_ran_the_complete_gate_itself_ends_well(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")])
+        path = f"{PACKAGE}/validation/PY1-B01_gate.json"
+        theirs = {"key": "PY1-B01", "verdict": "green", "tier": "machine + stack"}
+        self.acts("PY1-B01", finished("PY-V1-R-01", write={path: json.dumps(theirs)}, result="Gate: pass, 500 s"))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.calls()), 1)
+        record = json.loads(git(self.repo("PyApp"), "show", f"HEAD:{path}"))
+        self.assertEqual((record["tier"], record["session_record"]), ("machine", theirs))
+        self.assert_published("PyApp")
+
+    def test_the_findings_of_a_report_have_their_form(self) -> None:
+        good = "F-PY1-B01-01 | Server | P1 | the list is not sorted | app/api.py:12"
+        report = "Batch: PY1-B01\nNotes: none\nFindings:\n{}\n"
+        self.queue(PyApp=[line("PY1-B01"), line("PY1-B02")])
+        self.acts("SV1-P51", {"write": {suites.QUEUE + ".note": "n\n"}, "delete": [findings.PAGE], "commit": "planned"})
+        wrong = "F-PY1-B01-02 | Server | high | no level | app/api.py"
+        self.acts(
+            "PY1-B01",
+            finished("PY-V1-R-01", result=report.format(f"{good}\n{wrong}")),
+            {"result": report.format(good)},
+        )
+        self.acts("PY1-B02", finished("PY-V1-R-02", result="```text\nBatch: PY1-B02\nFindings: none\n```"))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        [_, second], [_] = self.calls("PY1-B01"), self.calls("PY1-B02")
+        self.assertIn(wrong, second["prompt"])
+        self.assertNotIn(good, second["prompt"])
+        gates = [row.split("\t")[1] for row in self.scratch("gates.tsv").splitlines()[1:]]
+        self.assertEqual(gates.count("PyApp"), 2, "the form is looked at before the gate runs")
+        fine = ["", "no such block", "Findings:\nnone", f"**Findings:**\n- `{good}`", f"Findings:\n{good}\n\nNeeds you: x"]
+        fine += [f"```text\nFindings:\n{good}\n```\n\nAll is committed.", f"Findings:\n```\n{good}\n```\nThat is all."]
+        fine += ["```\nFindings: none\n```\nThe batch is done.", "Findings:\nnone\n\nThe batch is done.", f"Findings:\n{good}\n\nThe batch is done."]
+        self.assertEqual([findings.bad_findings(text, "PY1-B01") for text in fine], [[]] * 10)
+        self.assertEqual(findings.bad_findings(f"Findings:\n{good}", "PY1-B01.2"), [], "a repeat's lines name the batch")
+        bad = [good.replace("B01-01", "B02-01"), good.replace("Server", "Backend"), good.rsplit(" |", 1)[0], "it is broken"]
+        bad += [f"{good}\n\nF-PY1-B01-02: also this"]
+        self.assertEqual([len(findings.bad_findings(f"Findings:\n{text}", "PY1-B01")) for text in bad], [1] * 5)
+
     def test_a_session_error_and_a_step_without_a_commit(self) -> None:
         self.queue(PyApp=[line("PY1-B01")])
         self.acts("PY1-B01", {"exit": 1, "subtype": "error_max_turns"}, {})
@@ -454,14 +533,14 @@ class Rows(DriverCase):
     def test_a_plan_act_must_not_write_a_line_that_can_never_start(self) -> None:
         after, own = f"{PACKAGE}/note.md", "the order |\n"
         self.queue(PyApp=[line("PY1-P01", "plan", note="the order")])
-        circle = line("PY1-B01", requires="PY1-O01") + "\n" + line("PY1-O01", "operator", requires="PY1-B01", note="x")
+        circle = line("PY1-B01.2", requires="PY1-O01") + "\n" + line("PY1-O01", "operator", requires="PY1-B01.2", note="x")
         self.acts(
             "PY1-P01",
             {"replace": {QUEUE: [own, own + circle + "\n"]}, "commit": "a circle"},
             {"write": {after: "n\n"}, "commit": "the circle stays"},
         )
         self.drive("run", "--max-steps", "1")
-        self.assertIn(f"{QUEUE}: PY1-B01 can never start: PY1-O01 is todo", self.calls()[1]["prompt"])
+        self.assertIn(f"{QUEUE}: PY1-B01.2 can never start: PY1-O01 is todo", self.calls()[1]["prompt"])
         self.assertIn("PY1-O01 can never start", self.step("PyApp")["check"])
 
     def test_a_planned_batch_needs_its_form_and_its_queue_line(self) -> None:
@@ -516,14 +595,14 @@ class Lanes(DriverCase):
 
     def test_a_lane_waits_for_a_row_and_a_line_of_another_suite(self) -> None:
         self.queue(
-            PyApp=[line("PY1-B01", requires="SV-V1-R-02, SY1-O01"), line("PY1-B02")],
+            PyApp=[line("PY1-B01.2", requires="SV-V1-R-02, SY1-O01"), line("PY1-B02")],
             Server=[line("SV1-B02", requires="PY1-B02")],
             Workspace=[line("SY1-O01", "operator", note="sign it")],
         )
-        for ident, row in (("PY1-B01", "PY-V1-R-01"), ("PY1-B02", "PY-V1-R-02"), ("SV1-B02", "SV-V1-R-02")):
+        for ident, row in (("PY1-B01.2", "PY-V1-R-01"), ("PY1-B02", "PY-V1-R-02"), ("SV1-B02", "SV-V1-R-02")):
             self.acts(ident, finished(row))
         dry = self.drive("dry-run")[1]
-        self.assertIn("waits    PY1-B01: SV-V1-R-02 is todo; SY1-O01 is todo", dry)
+        self.assertIn("waits    PY1-B01.2: SV-V1-R-02 is todo; SY1-O01 is todo", dry)
         self.assertIn("starts   PY1-B02", dry)
         self.assertIn("waits    SV1-B02: PY1-B02 is todo", dry)
         self.assertIn("waits    SY1-O01: it is yours: sign it", dry)
@@ -534,7 +613,7 @@ class Lanes(DriverCase):
         self.assertEqual(self.drive("ack", "SY1-O01")[0], 0)
         self.assert_published("Workspace")
         self.assertEqual(self.drive("run")[0], 0)
-        self.assertEqual(self.calls()[-1]["id"], "PY1-B01")
+        self.assertEqual(self.calls()[-1]["id"], "PY1-B01.2")
 
     def test_a_server_step_that_did_not_end_keeps_the_stack(self) -> None:
         self.queue(
@@ -754,6 +833,8 @@ class Safety(DriverCase):
         listed = set(ours["permissions"]["deny"])
         self.assertLessEqual(set(mine["permissions"]["deny"]), listed)
         self.assertNotIn("Bash(git push*)", mine["permissions"]["deny"])
+        # the skills that are no part of the project stay out of a session's first turn (audit SK-10)
+        self.assertEqual((ours["disableBundledSkills"], ours["syncClaudeAiSkills"]), (True, False))
         for rule in ("git push*", "git commit --amend*", "git clean*", "docker volume rm*", "docker compose down -v*"):
             self.assertLessEqual({f"Bash({rule})", f"PowerShell({rule})"}, listed)
 
@@ -865,7 +946,7 @@ class Errors(DriverCase):
         thread.join(60)
         self.assertIn("Workspace starts nothing", results[0][1])
         trace = (self.base / "git.trace").read_text("utf-8", errors="replace")
-        self.assertEqual(trace.count("built-in: git fetch --quiet origin main"), 2)
+        self.assertEqual(trace.count("built-in: git fetch --quiet --no-recurse-submodules origin main"), 2)
 
 
 HOLD = """
@@ -1008,10 +1089,10 @@ class Gates(DriverCase):
 
 
 class Recommended(DriverCase):
-    def test_a_recommended_question_is_answered_at_once_and_a_sign_off_waits(self) -> None:
+    def test_a_recommended_question_is_answered_at_once_and_one_about_money_waits(self) -> None:
         self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")], Workspace=[line("SY1-B01")])
         self.acts("PY1-B01", {"question": "Which colour?\nOptions: (a) recommended: green; (b) blue\n"}, finished("PY-V1-R-01"))
-        self.acts("SY1-B01", {"question": "Is it good? [sign-off]\nOptions: (a) recommended: yes; (b) no\n"})
+        self.acts("SY1-B01", {"question": "Is it worth it? [money]\nOptions: (a) recommended: yes; (b) no\n"})
         code, out = self.drive("run", "--answer-recommended")
         self.assertEqual(code, 1)
         first, second = self.calls("PY1-B01")
@@ -1023,7 +1104,7 @@ class Recommended(DriverCase):
         self.assertEqual((self.step("Workspace")["phase"], len(self.calls("SY1-B01"))), ("waiting", 1))
         log = self.scratch("log.md")
         self.assertIn("PY1-B01: answered by the driver as recommended: recommended: green", log)
-        self.assertEqual(log.count("SY1-B01: its question stays yours: it is marked [sign-off]"), 1)
+        self.assertEqual(log.count("SY1-B01: its question stays yours: it is marked [money]"), 1)
 
     def test_without_the_option_every_question_waits(self) -> None:
         self.queue(PyApp=[line("PY1-B01")])
@@ -1228,8 +1309,9 @@ class DryRun(DriverCase):
                 line("PY1-B01"),
                 line("PY1-O01", "operator", requires="PY1-B01", note="listen"),
                 line("PY1-B01.2", requires="PY1-O01"),
-                line("PY1-B02", requires="PY1-O02"),
-                line("PY1-O02", "operator", requires="PY1-B02, PY1-B01", note="look"),
+                line("PY1-B02", requires="PY1-O01"),
+                line("PY1-B02.2", requires="PY1-O02"),
+                line("PY1-O02", "operator", requires="PY1-B02.2, PY1-B01", note="look"),
             ],
             Server=[line("SV1-B01", requires="PY1-P09")],
         )
@@ -1237,8 +1319,8 @@ class DryRun(DriverCase):
         self.assertEqual(
             [row.strip() for row in out.splitlines() if row.startswith("  never")],
             [
-                "never    PY1-B02: PY1-O02 is todo",
-                "never    PY1-O02: PY1-B02 is todo",
+                "never    PY1-B02.2: PY1-O02 is todo",
+                "never    PY1-O02: PY1-B02.2 is todo",
                 "never    SV1-B01: no queue has the line PY1-P09",
             ],
         )

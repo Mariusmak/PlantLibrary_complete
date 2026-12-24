@@ -1,11 +1,14 @@
 ---
 name: run-batch
-description: Execute one implementation batch from a batch package (batches/<KEY>.md, or for an older batch BATCH_PLAN.md + TASK_CHECKLIST.md + TASK_CONTEXT.md). Selects the next actionable batch or the one named in the argument, implements only its rows with their tests, runs each row's named validation and the suite's gate, updates row statuses, commits on a green gate, and prints a compact report. Use for "run the next batch", "execute PY1-B02", "continue the V1 implementation" in any suite.
+description: Execute one implementation batch from a batch package (batches/<KEY>.md, or for an older batch BATCH_PLAN.md + TASK_CHECKLIST.md + TASK_CONTEXT.md). Selects the next actionable batch or the one named in the argument, implements only its rows with their tests, runs each row's named validation and the suite's quick gate, updates row statuses, commits on a green gate, and prints a compact report. Use for "run the next batch", "execute PY1-B02", "continue the V1 implementation" in any suite.
 user-invocable: true
 argument-hint: "[suite-or-package-path] [batch-key]"
 ---
 
-<!-- run-batch skill version: 2.0.0-pl (2026-12-22) - replaces the unversioned text of master rework step B1-1.
+<!-- run-batch skill version: 2.2.0-pl (2026-12-24, master runbook step SUP-5: a capture set in git is sheet,
+     manifest and verdict, §4.8, and `gui-reviewer` looks at it, §6.1). 2.1.0-pl (2026-12-24, SUP-3: the session
+     runs the quick gate, the driver the one complete gate; the report ends with `Findings:`). 2.0.0-pl (2026-12-22) replaced the
+     unversioned text of master rework step B1-1.
      Basis: the operator's answers Q-C2-817, -819, -820, -822 to -825
      (rework/REGISTER_operator-questions_2026-10-13.md) and section 7 of
      rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md; written at step P-2 of
@@ -52,7 +55,8 @@ process: narrow reads, direct edits, compact output.
   skill wins: one line in the report.
 - **Older wording.** A row, anchor, batch head or prompt written before this version may ask
   for a closeout in generations or chunks, a closeout cap, `validate-real-stack`, a proposed
-  commit, an evidence file for something a machine checks, or an entry in `STATE.md`. Read
+  commit, an evidence file for something a machine checks, an entry in `STATE.md`, or the
+  complete gate from this session. Read
   each as this skill's equivalent (§4 to §6), as the superproject's `CLAUDE.md` "Older
   wording" says. Nothing is run or written in its old form.
 
@@ -98,8 +102,19 @@ process: narrow reads, direct edits, compact output.
    its length (the maximum is 3,600,000 ms).
 7. Long output goes to a file under the suite's `.tmp/`; search it, quote at most 20 lines.
 8. **What still gets written evidence:** a walkthrough on a real screen, device or stack (the
-   pack its skill describes, `validation/<BATCH-KEY>_<slug>.md` with its screenshots), and a
+   pack its skill describes, `validation/<BATCH-KEY>_<slug>.md` with its capture set), and a
    row whose done-when is a measurement or a document (where the row says). Nothing else.
+   - **A capture set in git is three things:** the contact sheet, the manifest with size and
+     SHA-256 of each file, and the verdict in words (in the pack). The full files, pictures, UI
+     dumps and logs, go to the evidence store, `$PLANTLIBRARY_EVIDENCE/<suite>/<row>-<yyyymmdd>-<nn>/`.
+     What git holds today stays; no new full picture is committed, whatever an older row says.
+   - The suite's capture command writes such a set (`--row <ROW-ID>`). Without one, or for pictures
+     of a real window, device or stack: take them into `.tmp/capture/<ROW-ID>/`, then `python
+     ../scripts/orchestrator/evidence.py file --row <ROW-ID> --from .tmp/capture/<ROW-ID> --out
+     implementation/<Package>/validation/evidence --data <generated|fixture|seeded>`; its head is
+     the form of the manifest, its `check <folder>` holds any set to it.
+   - **Never a picture of the operator's data:** generated, fixture or seeded data only, never the
+     operator's library, account, photos or desktop. Such a picture is not filed; say so in the report.
 
 ## 5. Route, and decide
 
@@ -123,6 +138,12 @@ process: narrow reads, direct edits, compact output.
    finding. No second pass: the gate checks the fixes. If you cannot spawn one, read `git
    diff` against the same criteria yourself. A diff of documents, tests or package files only
    gets no reviewer.
+   - **A batch that filed a capture set** has it looked at, once: give `gui-reviewer` the set's
+     folder, the page contracts (`design/contracts/pages/<platform>/`), the suite and the batch key.
+     A finding inside the batch's rows is fixed and its picture taken again; every other one
+     becomes a line of the report's `Findings:`, numbered on. Its verdict goes into the pack in a
+     few lines. If you cannot spawn one, look at the pictures yourself by the rules of
+     `.claude/agents/gui-reviewer.md` in the superproject. An operator's sign-off it does not replace.
 2. **Write the records first,** so that the gate reads the tree you commit, each file with its
    own line endings:
    - the rows' statuses, only this batch's lines. Partial work is `needs-reverify` with a
@@ -136,19 +157,30 @@ process: narrow reads, direct edits, compact output.
    - on the `STATE.md` page only the lines of `Running`, `Holds` and `Open blockers` this batch
      changes, never a dated entry. In a package without `journal/` and `decisions/` (not yet
      moved to this layout), one dated entry in `STATE.md` stands in for both.
-3. **The gate is the whole closeout.** From the suite's folder, once, after the last edit:
-   `python ../scripts/gate/gate.py --record <BATCH-KEY>`, with `--real <step>… --locks <LOCK>…`
-   added for a real-tier step the batch names. It must exit 0. An edit afterwards means running it
-   again. Its record `validation/<BATCH-KEY>_gate.json` is the evidence.
-   - A red this batch caused: fix it, run the gate again.
+3. **The gate is the whole closeout, in two parts.** After the rows' validations and the last
+   edit, from the suite's folder: `python ../scripts/gate/gate.py --quick <BATCH-KEY>` (lint,
+   format, hygiene, the design audit, the tests of what the batch changed and of the files its rows
+   name). It must exit 0; an edit afterwards means running it again.
+   - **The complete gate is the driver's.** It runs it once, at your commit, after this session has
+     ended, writes the record `validation/<BATCH-KEY>_gate.json`, and brings a red one back into
+     this session with its output. Do not run it as well.
+   - **A real-tier step the batch names** is yours, since you hold its lock: add `--real <step>…
+     --locks <LOCK>… --record <BATCH-KEY>` to the quick gate and commit that record.
+   - **Without the driver** (no "Unattended" part in your prompt) nobody runs it after you: run
+     `python ../scripts/gate/gate.py --record <BATCH-KEY>` in place of the quick gate.
+   - A red this batch caused: fix it, run the quick gate again. The same for a red that the driver
+     brings back: repair, quick gate, a new commit, the whole report again.
    - A red it did not cause: a finding. Do not repair it, weaken it or list it; the rows become
-     `needs-reverify`, and the batch stops without a commit.
-   - The gate itself runs a red once more alone and passes a test that is green then. When it
+     `needs-reverify`, and the batch stops without a commit. A session of the driver also writes
+     `.tmp/orchestrator/question.md`: the red, why it is not this batch's, the row that owns it,
+     the act you recommend. Without that file the driver sees only a step without a commit.
+   - The gate itself runs a red once more alone, passes a test that is green then and reports it as
+     "red in the crowd, green alone". When it
      says that a test belongs on the quarantine list, add that one line with its owner row.
      Never list a test of your own batch to get to green.
    - Exit 2 is not a pass: say what was missing.
 4. **Commit — yourself, on a green gate.** Stage by explicit path, never `git add -A`: the
-   touched paths, this batch's records and the gate's record. Subject
+   touched paths, this batch's records and the gate's record where you wrote one. Subject
    `<batch-key>: <batch title>`, body one line per row. Never amend, never push: pushing is the
    driver's or the operator's. No green gate, no commit.
 5. **Report and stop.** Never roll into the next batch.
@@ -158,13 +190,22 @@ Batch: <key + title>
 Rows: <ID status, ...>
 Changed: <paths, max 12; else "N files, see git show --stat">
 Validation: <command: pass/fail, one line each>
-Gate: <pass/fail, seconds, quarantined tests, real-tier steps>
+Gate: <quick or complete: pass/fail, seconds, red in the crowd, quarantined tests, real-tier steps>
 Review: <ran: n findings fixed / not needed>
 Commit: <sha / none (reason)>
 For review: <readings taken, each with its journal file; or none>
 Needs you: <question or act, or none>
 Notes: <max 5 bullets>
+Findings:
+F-<batch-key>-<nn> | <suite> | <P0-P3> | <one sentence> | <place>
 ```
 
 A suite guide may add report lines of its own. On failure add `Failure: <one sentence>` and
-`Next: <one concrete action>`.
+`Next: <one concrete action>`; both stand above `Findings:`.
+
+**`Findings:` is the last block.** A script reads it: one line per finding outside the batch's rows
+that no row owns yet (§5.1), numbered from `01`; the suite that has to act (a short name of §1, or
+`superproject`); P0 data loss or security, P1 a user is stopped or misled, P2 a defect with a way
+round it, P3 the rest; no `|` inside a field; the place is `path:line`, a screen or a command. For
+example `F-PY1-B31-01 | Server | P2 | The export drops a plant without a site. | app/export.py:88`.
+Nothing found: `none` under it, or no block.

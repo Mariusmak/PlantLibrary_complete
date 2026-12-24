@@ -15,7 +15,7 @@ Three kinds of step:
 | Kind | Where it runs | Form here | Who starts it |
 |---|---|---|---|
 | **Queue line** | a suite, through the driver | one line for `implementation/QUEUE.md`, section 6 | whoever supervises adds the line; the driver does the rest |
-| **`SUP-n`** | the superproject (it has no lane) | a complete prompt block, section 5 | a hand-started session, the driver stopped where the step says so |
+| **`SUP-n`** | the superproject | a complete prompt block, section 5 | since `SUP-4` the driver, from `implementation/QUEUE.md` of the superproject; before it a hand-started session |
 | **`KIT-1`** | the Repo Hygiene Kit's own checkout | a prompt block, section 5 | a hand-started session; the driver may run |
 
 All 64 queue lines of section 6 were parsed with the driver's own parser (`scripts/orchestrator/suites.py`,
@@ -260,7 +260,8 @@ Commit line: "harness: a GUI reviewer agent; capture sets as sheet and manifest,
 
 ### SUP-6 — what no gate sees
 
-Opus, high. The driver may run; restart after. Predecessors: `SUP-4`. Locks: none (the nightly takes its own).
+Opus, high. A line of the superproject's queue; restart the driver after it. Predecessors: `SUP-4`, `SUP-5` (both edit
+`nightly.py`). Locks: none (the nightly takes its own).
 
 ```
 Step SUP-6 of the PlantLibrary master runbook (rework/PROMPTS_master-runbook_2026-12-24.md). You work in G:\Programmierung\PlantLibrary on master. CLAUDE.md binds you.
@@ -301,23 +302,34 @@ Commit line: "layout: restructure.py and its rehearsal (audit FO-01 to FO-03, FO
 
 ### SUP-8 — the flip: new folders, new names, closed registers, guides
 
-Opus, high. Driver stopped (about three hours; every tree clean). Predecessors: `KIT-1`, `SUP-2`, `SUP-7`; the
-PyApp line `PY1-P11` done or its rows left out as `SUP-7` reports. Locks: none.
+Opus, high. A line of the superproject's queue with the lock `ALONE`: the driver starts it when no other lane has a step and
+starts none beside it (about three hours; every tree clean); restart the driver after it. Predecessors: `KIT-1`, `SUP-2`,
+`SUP-5`, `SUP-6`, `SUP-7`; the PyApp's `PY1-P11` and every line it wrote. The block was amended at `SUP-4` with the hand list
+of the rehearsal.
 
 ```
 Step SUP-8 of the PlantLibrary master runbook (rework/PROMPTS_master-runbook_2026-12-24.md). You work in G:\Programmierung\PlantLibrary on master and in the six suites on main. CLAUDE.md binds you.
 
-Check first: drive.py status shows no lane with a step; git status is clean in all seven repositories; the rehearsal evidence of SUP-7 is green; the Repo Hygiene Kit has the tag 0.4.0. Else write the fact to .tmp/orchestrator/question.md and stop.
+Check first: drive.py status shows no lane with a step but this one; git status is clean in all seven repositories; every red of the rehearsal evidence of SUP-7 has its cause there; the Repo Hygiene Kit has the tag v0.4.0; PY1-P11 and every line it wrote are done. Else write the fact to .tmp/orchestrator/question.md and stop.
+
+Read first: rework/EVIDENCE_restructure-rehearsal_2026-12-24.md, sections 3 to 6. Files have been born since: run plan again, and give each file that no line covers its rule before the first apply; implementation/FINDINGS.md (SUP-4, in every repository) is such a file and stays where it is, as implementation/QUEUE.md does.
 
 Scope, one repository after the other in this order: Workspace, SharedContracts, Server, Dashboard, AndroidApp, PyApp, superproject.
-1. Install Kit 0.4.0 by its installer and set name-form to date-first.
-2. restructure.py apply --repo <name>, then verify. The decision entries it needs (the docs/ root, the released holds, the changed roots and exemptions, the name form) get ids after the search of session rule 7 and cite MASTER_RUNBOOK section 3, R-11.
-3. In the superproject also: the paths in scripts/orchestrator/ (drive.py, nightly.py), the three guards, the skills that name reviews/ or a moved guide, .agents/README.md; the registers of 03_folders.md finding FO-07 (closed by script, the lines without an owner listed in NOW.md, then archived); the guide texts of areas/02_skills.md row 4 (SK-06, SK-11, SK-12, SK-17, SK-18, SK-22): each guide's layout table is the new tree, and the sentence about history packages becomes "everything under implementation/ is live".
-4. One commit per repository, each suite's gate once after its commit (session rule 2: one gate at a time per suite), then the superproject commit that moves the six gitlinks.
+1. Install Kit 0.4.0 and commit that first, by itself: install.py --target <repo>, then the same with --force. The name form has no pin key in 0.4.0: it is a column of the pin's roots table, and apply writes it as date-first.
+2. restructure.py apply --repo <name> --entry-id <D-id>, then verify. The decision entries it needs (the docs/ root, the released holds, the changed roots and exemptions, the name form) get ids after the search of session rule 7 and cite MASTER_RUNBOOK section 3, R-11. A root that ends hands its Renamed table to the root that takes its files: every old name still resolves after it. apply never commits; on a red it leaves the tree staged.
+3. By hand, in the same commit, what the rehearsal's section 5 lists and no script does. Line numbers are those of its day: find the text.
+   - Server: tests/stack/helpers.py builds docs/local_android_test_environment.md from pieces, now docs/guide/, and no static check sees it; scripts/seed_garden_plan_bound.py has a line that the longer path makes too long; scripts/orchestrator/nightly.py of the superproject reads the same document (USER_DOC).
+   - PyApp: docs joins the root list of tests/test_repo_hygiene.py, with the decision entry that the test asks for.
+   - Dashboard: implementation/System_V1_Implementation/CONTEXT_INDEX.md names ../../../rework/ as a folder; e2e/validation-smoke.spec.ts writes its evidence into the MVP package, which is archived by then.
+   - Workspace: System_Design_Architecture leaves the live list of scripts/gate_packages.py; the sentence "The first active package is" of implementation/README.md goes; its list of known link breaks grows by the moves, each line with its cause.
+   - The old name form as rule text, 13 places: each suite's CLAUDE.md, the superproject's, the README.md of Design_Migration_V1 in the PyApp (two), the Dashboard and the AndroidApp, and the Dashboard's Design_Migration_V1/CONTEXT_INDEX.md; the block of KIT-1 in this runbook quotes it and stays.
+   - The layout table of every guide is the new tree; in the superproject's also the lines on rework/, handovers/ and archive/.
+4. In the superproject also: the paths in scripts/orchestrator/ (drive.py, nightly.py), in scripts/gate.toml and in the notes of implementation/QUEUE.md; the three guards: the live and the frozen package lists of check_batch_packages.py (System_Design_Architecture is archived), the folder names of check_package_newlines.py, which does not notice one that is gone, the list of retired skills of check_harness_parity.py; the skills that name reviews/ or a moved guide; .agents/README.md; the registers of 03_folders.md finding FO-07: closed by script, a line without an owner goes into the Findings: block of your report, which brings it onto the FINDINGS page of its suite (NOW.md is the driver's and takes no text), then archived; the guide texts of areas/02_skills.md row 4 (SK-06, SK-11, SK-12, SK-17, SK-18, SK-22), in which the sentence about history packages becomes "everything under implementation/ is live".
+5. Per repository the Kit's commit and one commit for the rest, each suite's gate once after it (session rule 2: one gate at a time per suite), then the superproject commit that moves the six gitlinks. The driver runs every gate once more when you have ended, and then pushes.
 
 Constraints: nothing is deleted. A red hygiene check, link check or gate stops the flip at that repository with the tree as it is and the cause in your report; you do not go on to the next. AGENTS.md and .codex/** are not edited beyond the Kit installer's marker blocks. No push.
 
-Done when: in every repository the hygiene check is green with name-form date-first, verify finds no old name in live text, the gate is green, and drive.py dry-run reads the queues; your report lists per repository the moves, the references rewritten and the decision ids.
+Done when: in every repository the hygiene check is green with name-form date-first, verify finds no old name in live text and every old name in a Renamed table of a root that is still there, the gate is green, and drive.py dry-run reads the seven queues; your report lists per repository the moves, the references rewritten and the decision ids.
 
 Commit lines: per repository "layout: docs/ tree and date-first names (audit FO-01 to FO-03)"; superproject the same and "six gitlinks".
 ```
@@ -728,10 +740,10 @@ Nothing here stops a lane. Each line says what it unlocks.
 |---|---|---|
 | `SUP-1` | adopt the audit; driver safety and cheap speed-ups | adopted 2026-12-24 (this commit); orders A-1 to A-8 built on `driver/quick-wins-a` (`fd5266b`, `8b7ed0c`), merged at the next batch border |
 | `KIT-1` | Repo Hygiene Kit 0.4.0 | done 2026-12-24, Kit `2f05e40`, tag `v0.4.0` |
-| `SUP-2` | skills from one place | todo |
-| `SUP-3` | one gate per step | todo |
-| `SUP-4` | the driver without a supervisor | todo |
-| `SUP-5` | reviewer agent, evidence store | todo |
+| `SUP-2` | skills from one place | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-2-3` (this commit); the suites' part is `scripts/layout/skills_home.py`, run on clones only: done when it was applied to the six suites at a border |
+| `SUP-3` | one gate per step | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-2-3` (this commit); in force when the branch is merged and the driver restarted |
+| `SUP-4` | the driver without a supervisor | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-4` (this commit); in force when the branch is merged and the driver restarted. The suites' part is `scripts/orchestrator/share_stack.py`, one call a suite at a border: no open line qualified for `STACK-R`, so it changes the queues' heads only. `SUP-6` and `SUP-8` stand in `implementation/QUEUE.md`; `SUP-6` starts when the row of `SUP-5` here begins with `done` |
+| `SUP-5` | reviewer agent, evidence store | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-5` (this commit); in force when the branch is merged and the driver restarted; the nightly draws a client once its capture command exists (`WDM1-B50`, the batches of `PYDM1-P03` and `ADM1-P03`) |
 | `SUP-6` | what no gate sees | todo |
 | `SUP-7` | the move script and its rehearsal | done 2026-12-24 (this commit), `EVIDENCE_restructure-rehearsal_2026-12-24.md`; its section 5 lists what `SUP-8` edits by hand |
 | `SUP-8` | the flip | todo |

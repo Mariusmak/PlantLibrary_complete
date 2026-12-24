@@ -31,9 +31,15 @@ skill, an agent definition, this file, `.codex/**` or `AGENTS.md`; the
 `harness-upkeep` skill names which check follows which edit. It checks the
 Codex freeze in all seven repositories, that every `.claude/skills/*` folder
 of this repository is a frozen row of the bridge table or a row of the
-Claude-only table below, that each suite's shared skills and agents equal
-this repository's, and the commit rule of the run-batch copies. Exits nonzero
-on any drift; nothing runs it automatically.
+Claude-only table below, that no suite holds a copy of a skill or agent of
+this repository, and the commit rule of `run-batch`. Exits nonzero on any
+drift; nothing runs it automatically.
+
+**One home.** Since step `SUP-2` of the master runbook (2026-12-24, audit
+SK-09, FO-04) the skills and agents live here only. A session in a suite is
+started with `--add-dir` on this repository: the driver does it, by hand it is
+`claude --add-dir ..` from the suite's folder. Retired ones are in
+`../archive/skills/`, mapped in `../archive/README.md`.
 
 ## Codex bridge (frozen)
 
@@ -42,11 +48,11 @@ on any drift; nothing runs it automatically.
 | `plan-batch` | `../.claude/skills/plan-batch` | `../.codex/skills/plan-batch` | frozen (2026-10-13, D-2026-10-13-03) at 1.4.0; the Claude copy is 2.0.0-pl since P-2 (2026-12-22) |
 | `run-batch` | `../.claude/skills/run-batch` | `../.codex/skills/run-batch` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy is 2.0.0-pl since P-2 (2026-12-22) |
 | `real-stack-testing` | `../.claude/skills/real-stack-testing` | `../.codex/skills/real-stack-testing` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy's item 7 changed at B1-1 and P-2, its handoff section went at P-2 |
-| `validate-real-stack` | `../.claude/skills/validate-real-stack` | `../.codex/skills/validate-real-stack` | runtime-adapted; shared runner; frozen (2026-10-13, D-2026-10-13-03); the Claude copy is history, not used, since P-2 (Q-C2-819 (a)) |
+| `validate-real-stack` | retired: `../archive/skills/validate-real-stack` | `../.codex/skills/validate-real-stack` | frozen (2026-10-13, D-2026-10-13-03); not used since P-2 (Q-C2-819 (a)), archived at SUP-2 |
 | `test-driven-development` | `../.claude/skills/test-driven-development` | `../.codex/skills/test-driven-development` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy was re-based on the Conductor's OP-SK-A text at B1-1 |
 | `systematic-debugging` | `../.claude/skills/systematic-debugging` | `../.codex/skills/systematic-debugging` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy was re-based on the Conductor's OP-SK-A text at B1-1 |
 | `android-validation` | `../.claude/skills/android-validation` | `../.codex/skills/android-validation` | frozen (2026-10-13, D-2026-10-13-03) |
-| `design-adoption` | `../.claude/skills/design-adoption` | `../.codex/skills/design-adoption` | frozen (2026-10-13, D-2026-10-13-03); retired 2026-10-13 at `B5-7` for `design-gate` (Q-G-07 (a)): the Claude copy is a pointer, the Codex copy keeps the frozen text |
+| `design-adoption` | retired: `../archive/skills/design-adoption` | `../.codex/skills/design-adoption` | frozen (2026-10-13, D-2026-10-13-03); retired 2026-10-13 at `B5-7` for `design-gate` (Q-G-07 (a)), its pointer archived at SUP-2; the Codex copy keeps the frozen text |
 | `gui-validation` | `../.claude/skills/gui-validation` | `../.codex/skills/gui-validation` | frozen (2026-10-13, D-2026-10-13-03) |
 | `sync-contracts` | `../.claude/skills/sync-contracts` | `../.codex/skills/sync-contracts` | frozen (2026-10-13, D-2026-10-13-03) |
 | `ui-ux-pro-max` | `../.claude/skills/ui-ux-pro-max` | `../.codex/skills/ui-ux-pro-max` | frozen (2026-10-13, D-2026-10-13-03); superproject only (the Kit wizard's fallback root, RC-A1-24) |
@@ -59,36 +65,33 @@ on any drift; nothing runs it automatically.
 | --- | --- | --- | --- |
 | `batch-closeout-reviewer` | `../.claude/agents/batch-closeout-reviewer.md` | `../.codex/agents/batch-closeout-reviewer.toml` | `opus` high, maxTurns 30 / `gpt-5.6-terra` high (frozen) |
 | `batch-plan-auditor` | `../.claude/agents/batch-plan-auditor.md` | `../.codex/agents/batch-plan-auditor.toml` | `sonnet` high, maxTurns 24 / `gpt-5.6-terra` medium (frozen) |
-| `real-stack-validator` | `../.claude/agents/real-stack-validator.md` | `../.codex/agents/real-stack-validator.toml` | `sonnet` low, maxTurns 16 / `gpt-5.6-terra` low (frozen) |
+| `real-stack-validator` | retired: `../archive/skills/real-stack-validator.md` | `../.codex/agents/real-stack-validator.toml` | `sonnet` low, maxTurns 16 / `gpt-5.6-terra` low (frozen) |
+| `gui-reviewer` | `../.claude/agents/gui-reviewer.md` | none (added after the freeze) | `opus` high, maxTurns 150 / none |
 
-The three Claude definitions are the Conductor's (`Orchestrator_System` @
+`gui-reviewer` is this repository's own, added at `SUP-5` (2026-12-24, audit
+SK-24): it looks at capture sets, for `run-batch` §6 and for the nightly. The
+three others are the Conductor's (`Orchestrator_System` @
 `2e7adb3`, RC-A1-04…06), adopted at B1-1. Since step `P-2` (2026-12-22) the
-reviewer runs once, before the gate, for a product-source diff only, and the
-validator is history, not used (`Q-C2-819` (a)). They preload
-`real-stack-testing` (all three) and `plan-batch` (the auditor), so those
+reviewer runs once, before the gate, for a product-source diff only; the
+validator, not used since then (`Q-C2-819` (a)), was archived at `SUP-2`. The
+two of them in use preload `real-stack-testing` (both) and `plan-batch` (the auditor), so those
 skills and the agents change in one commit. A session's foreground commands
 may take up to 3,600,000 ms; `../.claude/settings.json` sets
 `BASH_MAX_TIMEOUT_MS` to match. The Conductor's `v5-section-reader` is not
 taken: it reads the Conductor's v5 proposal, and no PlantLibrary package has
 a Section-Mapped authority document (RC-A1-07).
 
-## Suite copies
+## In the suites
 
-The six suites mirror the shared skills (`plan-batch`, `real-stack-testing`,
-`run-batch`, `test-driven-development`, `validate-real-stack`) and the three
-agents from this repository; the parity check compares them. The copies
-below are not compared yet.
-
-| Skill | Suite copy | Superproject source | Status |
-| --- | --- | --- | --- |
-| shared skills and agents | each suite's `.claude/skills/` and `.claude/agents/` | `../.claude/skills/`, `../.claude/agents/` | changed here and mirrored at P-2 (2026-12-22), one commit per repository |
-| `gui-validation` | `PlantLibrary_PyApp/.claude/skills/gui-validation` (a 38-line pointer that does not resolve) | `../.claude/skills/gui-validation` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
-| `design-adoption` | `PlantLibrary_Workspace/.claude/skills/design-adoption` | `../.claude/skills/design-adoption` | refreshed at B1-2 (Q-A1-04, Q-B7-01); the same pointer since `B5-7` (Q-G-07 (a)) |
-| `gui-validation` | `PlantLibrary_Workspace/.claude/skills/gui-validation` | `../.claude/skills/gui-validation` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
-| `sync-contracts` | `PlantLibrary_Workspace/.claude/skills/sync-contracts` | `../.claude/skills/sync-contracts` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
-| `ui-ux-pro-max` | `PlantLibrary_Workspace/.claude/skills/ui-ux-pro-max` | `../.claude/skills/ui-ux-pro-max` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
-| `verify-stack` | `PlantLibrary_Workspace/.claude/skills/verify-stack` (149 lines, behind this copy's 188) | `../.claude/skills/verify-stack` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
-| `webapp-testing` | `PlantLibrary_Workspace/.claude/skills/webapp-testing` | `../.claude/skills/webapp-testing` | refreshed at B1-2 (Q-A1-04, Q-B7-01) |
+No suite holds a copy of anything above: `scripts/layout/skills_home.py`
+removed the byte-equal ones at step `SUP-2`, each against the blob this
+repository had held, and the parity check fails on a new one. A suite's own
+skills stay in its `.claude/skills/`: the Design Kit's four (`design-gate`,
+`design-audit`, `gallery-governance`, `impeccable`) in the three clients and
+`scratch-gate` in PyApp and Server. The clients' `.agents/skills/` and
+`.github/skills/` copies went with them (no tool in use reads them); both
+names are in each client's `design/conformance/frozen_runtimes.txt`, so the
+Kit neither compares nor writes them again.
 
 ## Claude-only skills
 
@@ -113,12 +116,12 @@ Declined at B1-3: `dependency-audit` (the Conductor's, Trail of Bits-derived, CC
 | `plan-batch` | `../.claude/skills/plan-batch` | the Conductor's 1.5.1 (`Orchestrator_System` @ `2e7adb3`) until P-2; since then 2.0.0-pl, rewritten from this repository's text after PhotoViewer's 2.0.0-pv (`Q-C2-816` … `-825`); original |
 | `run-batch` | `../.claude/skills/run-batch` | the Conductor's text before its one-command closeout (`e21e7f0`) until P-2; since then 2.0.0-pl, ported from PhotoViewer's 2.0.0-pv (`Q-C2-817`, `-819`, `-820`, `-822` … `-825`); original |
 | `real-stack-testing` | `../.claude/skills/real-stack-testing` | the Conductor's, item 7 adapted (RC-A1-03, P-2); original |
-| `validate-real-stack` | `../.claude/skills/validate-real-stack` | the Conductor's (RC-A1-27), with a history line since P-2; original |
+| `validate-real-stack` | `../archive/skills/validate-real-stack` | the Conductor's (RC-A1-27), with a history line since P-2; original |
 | `test-driven-development` | `../.claude/skills/test-driven-development` | obra/superpowers `8ca22db`, edited by the Conductor (OP-SK-A) and at B1-1 (stack-neutral commands, RC-A1-08); MIT (`LICENSE`) |
 | `systematic-debugging` | `../.claude/skills/systematic-debugging` | obra/superpowers `8ca22db`, edited by the Conductor (OP-SK-A) and at B1-1 (stack-neutral commands; keeps `condition-based-waiting-example.ts` and `find-polluter.sh`, RC-A1-09); MIT (`LICENSE`) |
 | `webapp-testing` | `../.claude/skills/webapp-testing` | third-party; upstream not named in the copy (`SKILL.md` front matter: `license: Complete terms in LICENSE.txt`); Apache-2.0, `LICENSE.txt` "Copyright 2026 Anthropic, PBC."; no upstream pin in the copy; added here at `bdcb8f4` (2026-07-17) with a PlantLibrary_Dashboard section (`Q-B1-01` (a), B1-3) |
 | `ui-ux-pro-max` | `../.claude/skills/ui-ux-pro-max` | third-party; no licence file in the copy; origin per `SKILL.md` (front matter `name: ui-ux-pro-max`, "UI/UX Pro Max - Design Intelligence"; no upstream URL, author, version or pin); added here at `0b3a0c0` (2026-07-14) (`Q-B1-01` (a), B1-3) |
-| `android-validation`, `design-adoption`, `gui-validation`, `sync-contracts`, `verify-stack` | `../.claude/skills/<name>` | PlantLibrary originals |
+| `android-validation`, `gui-validation`, `sync-contracts`, `verify-stack`; `design-adoption` (archived) | `../.claude/skills/<name>` | PlantLibrary originals |
 
 ## Not installed here
 
