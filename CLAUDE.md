@@ -98,6 +98,8 @@ question register, a runbook's §Q, "listed for veto": the batch's journal file,
   then the gate, once, after the last edit. After a red: the failing case → its file → the named command. An improvised
   whole-suite run is never part of a batch's proof.
 - **Scratch stays under the suite's `.tmp/`:** git-ignored, reclaimable, never committed, never outside the repository.
+- **Pictures:** git gets a capture set's contact sheet, manifest and verdict; its full files go to the evidence store
+  outside the repositories (`PLANTLIBRARY_EVIDENCE`; `run-batch` §4.8). Never a picture of the operator's data.
 
 ## Session rules
 
@@ -125,9 +127,10 @@ question register, a runbook's §Q, "listed for veto": the batch's journal file,
 7. **Decision ids.** Mint a `D-<date>-<nn>` only after a search for that date's ids, in text and in file names, over the
    superproject, each submodule (`git -C <suite> grep`), and every branch and worktree.
 8. **Subagents.** Fan out in one message with a fixed return schema; a verdict is a claim, verified once on the critical
-   path; one that dies on a limit is finished inline or recorded as not read. Headless: in the foreground. The two in use
+   path; one that dies on a limit is finished inline or recorded as not read. Headless: in the foreground. The three in use
    under `.claude/agents/`, each with an inline fallback: `batch-plan-auditor` (Sonnet) audits a plan draft,
-   `batch-closeout-reviewer` (Opus) reviews a batch's product-source diff once, before the gate.
+   `batch-closeout-reviewer` (Opus) reviews a batch's product-source diff once, before the gate, `gui-reviewer` (Opus)
+   looks at a capture set against the page contracts.
 9. **Read-only sources.** The Conductor checkouts (`C:\Programmierung\Orchestrator_System` and its worktrees) and the kits
    (`C:\Programmierung\Design_Template_Kit`, `C:\Programmierung\Repo_Hygiene_Template_Kit`): git reads with
    `--no-optional-locks`, no writes; a live instance is read from its store `mode=ro`, never polled over REST; a kit

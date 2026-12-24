@@ -1,5 +1,6 @@
 """The nightly: every suite's gate with its real tier, one suite after the other, and what changed
-since the night before. ``drive.py nightly`` starts it; no session, no model, no push.
+since the night before. ``drive.py nightly`` starts it; no push, and no model but the one that looks
+at the clients' pictures (``nightly_pictures.py``).
 
 It says that it wants to run (``nightly.lock``; from then on the driver starts nothing), waits until no step
 runs and all four locks are free, takes them, notes each suite's commit, brings the stack up from the
@@ -41,6 +42,7 @@ from pathlib import Path
 from typing import Any
 
 import machine_lock
+import nightly_pictures
 import suites
 from drive import (
     HEAVY_SUITE,
@@ -401,7 +403,11 @@ def step_of(ident: str) -> str:
 
 
 def summarize(
-    nights: Sequence[SuiteRun], groups: Mapping[str, list[str]], owners: Mapping[str, str], span: str
+    nights: Sequence[SuiteRun],
+    groups: Mapping[str, list[str]],
+    owners: Mapping[str, str],
+    span: str,
+    pictures: str = "",
 ) -> list[str]:
     """The night in at most ``MAX_LINES`` lines."""
     base, new, green, still, unseen = (groups[name] for name in ("base", "new", "green", "still", "unseen"))
@@ -413,6 +419,8 @@ def summarize(
     lines.append("; ".join(f"{run.suite} {run.pin[:7]} {run.state} {run.seconds / 60:.0f} min" for run in nights))
     if gaps:
         lines.append(f"Not run: {'; '.join(gaps)}")
+    if pictures:
+        lines.append(pictures)
     sections = [
         ("Newly red", new),
         ("Newly green, take its line out of nightly_baseline.txt", green),
@@ -538,13 +546,14 @@ def one_night(driver: Any, home: Path, names: Sequence[str], docker: Sequence[st
         except (DriveError, OSError, ValueError, KeyError) as error:
             run.state, run.why = "not run", f"{type(error).__name__}: {error}"
         driver.log(f"nightly: {run.suite} {run.state}{': ' + run.why if run.why else f', {len(run.reds)} red'}")
+    pictures = nightly_pictures.render(driver, nights, home, folder, values, stack)
     last, baseline = (
         json.loads((home / name).read_text(encoding="utf-8")) if (home / name).is_file() else {}
         for name in ("last.json", "baseline.json")
     )
     known, groups = compare(nights, last, f"{began:%Y-%m-%d}")
     span = f"{began:%Y-%m-%d %H:%M} to {dt.datetime.now():%H:%M}"
-    lines = summarize(nights, groups, owners, span)
+    lines = summarize(nights, groups, owners, span, pictures)
     reds = known["reds"]
     write_json(folder / "reds.json", {"groups": groups, "reds": reds, "owners": {i: owners.get(i, "") for i in reds}})
     text = "\n".join(lines) + "\n"

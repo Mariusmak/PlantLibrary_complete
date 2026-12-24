@@ -72,8 +72,8 @@ it may have left every repository half changed. A task that changes the driver o
 ## The nightly
 
 `python scripts/orchestrator/drive.py nightly` (`nightly.py`) runs every suite's gate with its real tier, one suite after
-the other, at the commit each suite stands at when it begins, and says what changed since the night before. No session, no
-push; nothing outside `.tmp/` is written. It holds all four locks. While it waits or runs, the driver starts no step; it waits
+the other, at the commit each suite stands at when it begins, and says what changed since the night before. No push, and no
+model but the one that looks at the pictures (below); nothing is written outside `.tmp/` and the evidence store. It holds all four locks. While it waits or runs, the driver starts no step; it waits
 for the running steps and for held locks, four hours at most (`--wait`), then skips the night and says what it waited for.
 
 | What | Where |
@@ -82,6 +82,14 @@ for the running steps and for held locks, four hours at most (`--wait`), then sk
 | What was red at each step's first look | `baseline.json` beside it; what is red now and since when: `last.json` |
 | One night whole: each gate's output and record, each red with its reason, the log of each red step | `nightly/<date>_<time>/` |
 | Who owns a known red | `nightly_baseline.txt` here, kept by hand: a new red gets a line with its row, a green one loses it |
+
+**The pictures** (`nightly_pictures.py`, its head is the contract). After the gates each client with a capture command
+(`[capture]` in its `scripts/gate.toml`, or `npm run capture`) draws all its pages from generated or fixture data. What the
+command finds wrong is a red of the step `capture`; then the agent `gui-reviewer` (Opus) looks at the set, forty pictures a
+session, the clients side by side. Its new findings stand in the night's folder, `findings/<suite>.md`, each the `Findings:` block of a
+batch's report; one that it saw on an earlier night keeps its id. A commit whose pictures were looked at is not drawn
+again. One line of the summary, `Pictures:`, says how many were looked at; "NOT looked at" and "without a verdict" mean what
+they say, and the next night tries again. The cost of each session is in `log.md`.
 
 **`run` starts it by itself** when the last whole night is older than 26 hours, no lane is busy and no lock is held; not in a
 run limited by `--lanes`, `--only` or `--max-steps`, not with `--no-nightly`, and not beside another project's gate (the
@@ -129,6 +137,20 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   after three times it no longer keeps the driver up. Its output: `runs/<ID>.stack.txt`. It does not start Docker Desktop.
 - **An error in one lane** (git, a file) is said once and tried again at each poll; the other lanes go on. After ten polls it no
   longer keeps the driver up. A message in `inbox/` that cannot be read becomes `.bad`.
+
+## The evidence store
+
+`evidence.py`, its head is the form. Every session, gate and nightly gets `PLANTLIBRARY_EVIDENCE`: the folder the variable already
+names, else `G:/Programmierung/_evidence/PlantLibrary`, made when missing. It lies outside every repository: one inside is
+refused, and then the variable is not set and a capture command keeps its pictures in scratch and says so. Git holds a
+set's sheets, manifest and verdict; the store holds the files, under `<suite>/<row>-<yyyymmdd>-<nn>/`. Nothing clears it and it
+is one copy; the pictures of a capture command can be drawn again, those of a walkthrough cannot.
+
+| | From a suite's folder |
+|---|---|
+| File pictures taken by hand | `python ../scripts/orchestrator/evidence.py file --row ROW --from .tmp/capture/ROW --out implementation/PACKAGE/validation/evidence --data seeded` |
+| Hold a set to its form and to the store | `python ../scripts/orchestrator/evidence.py check implementation/PACKAGE/validation/evidence/RUN` |
+| Where is it | `python ../scripts/orchestrator/evidence.py where` |
 
 ## What a session may not do
 

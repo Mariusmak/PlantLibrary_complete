@@ -53,6 +53,7 @@ import findings
 import machine_lock
 import repin
 import suites
+from evidence import announce
 from machine_lock import process_started
 from suites import ALONE, SHARED, SUPER, Line, QueueError
 
@@ -260,8 +261,10 @@ def claude_version(command: Sequence[str]) -> tuple[int, ...] | None:
 
 
 def child_environment() -> dict[str, str]:
-    """Without the variables of a Claude session the driver itself was started from."""
+    """Without the variables of a Claude session the driver itself was started from, and with the
+    evidence store's: every session, gate and nightly gets its environment here."""
     env = dict(os.environ)
+    announce(env)
     if "CLAUDECODE" in env:
         for name in list(env):
             session = name.startswith(("CLAUDE_CODE_", "CLAUDE_AGENT_SDK")) and "GIT_BASH" not in name

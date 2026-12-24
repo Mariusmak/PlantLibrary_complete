@@ -66,12 +66,15 @@ started with `--add-dir` on this repository: the driver does it, by hand it is
 | `batch-closeout-reviewer` | `../.claude/agents/batch-closeout-reviewer.md` | `../.codex/agents/batch-closeout-reviewer.toml` | `opus` high, maxTurns 30 / `gpt-5.6-terra` high (frozen) |
 | `batch-plan-auditor` | `../.claude/agents/batch-plan-auditor.md` | `../.codex/agents/batch-plan-auditor.toml` | `sonnet` high, maxTurns 24 / `gpt-5.6-terra` medium (frozen) |
 | `real-stack-validator` | retired: `../archive/skills/real-stack-validator.md` | `../.codex/agents/real-stack-validator.toml` | `sonnet` low, maxTurns 16 / `gpt-5.6-terra` low (frozen) |
+| `gui-reviewer` | `../.claude/agents/gui-reviewer.md` | none (added after the freeze) | `opus` high, maxTurns 150 / none |
 
-The three Claude definitions are the Conductor's (`Orchestrator_System` @
+`gui-reviewer` is this repository's own, added at `SUP-5` (2026-12-24, audit
+SK-24): it looks at capture sets, for `run-batch` §6 and for the nightly. The
+three others are the Conductor's (`Orchestrator_System` @
 `2e7adb3`, RC-A1-04…06), adopted at B1-1. Since step `P-2` (2026-12-22) the
 reviewer runs once, before the gate, for a product-source diff only; the
 validator, not used since then (`Q-C2-819` (a)), was archived at `SUP-2`. The
-two in use preload `real-stack-testing` (both) and `plan-batch` (the auditor), so those
+two of them in use preload `real-stack-testing` (both) and `plan-batch` (the auditor), so those
 skills and the agents change in one commit. A session's foreground commands
 may take up to 3,600,000 ms; `../.claude/settings.json` sets
 `BASH_MAX_TIMEOUT_MS` to match. The Conductor's `v5-section-reader` is not

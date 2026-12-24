@@ -740,10 +740,10 @@ Nothing here stops a lane. Each line says what it unlocks.
 |---|---|---|
 | `SUP-1` | adopt the audit; driver safety and cheap speed-ups | adopted 2026-12-24 (this commit); orders A-1 to A-8 built on `driver/quick-wins-a` (`fd5266b`, `8b7ed0c`), merged at the next batch border |
 | `KIT-1` | Repo Hygiene Kit 0.4.0 | done 2026-12-24, Kit `2f05e40`, tag `v0.4.0` |
-| `SUP-2` | skills from one place | built 2026-12-24 on `driver/sup-2-3` (this commit); the suites' part is `scripts/layout/skills_home.py`, run on clones only: done when it was applied to the six suites at a border |
-| `SUP-3` | one gate per step | built 2026-12-24 on `driver/sup-2-3` (this commit); in force when the branch is merged and the driver restarted |
-| `SUP-4` | the driver without a supervisor | built 2026-12-24 on `driver/sup-4` (this commit); in force when the branch is merged and the driver restarted. The suites' part is `scripts/orchestrator/share_stack.py`, one call a suite at a border: no open line qualified for `STACK-R`, so it changes the queues' heads only. `SUP-6` and `SUP-8` stand in `implementation/QUEUE.md`; `SUP-6` starts when the row of `SUP-5` here begins with `done` |
-| `SUP-5` | reviewer agent, evidence store | todo |
+| `SUP-2` | skills from one place | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-2-3` (this commit); the suites' part is `scripts/layout/skills_home.py`, run on clones only: done when it was applied to the six suites at a border |
+| `SUP-3` | one gate per step | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-2-3` (this commit); in force when the branch is merged and the driver restarted |
+| `SUP-4` | the driver without a supervisor | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-4` (this commit); in force when the branch is merged and the driver restarted. The suites' part is `scripts/orchestrator/share_stack.py`, one call a suite at a border: no open line qualified for `STACK-R`, so it changes the queues' heads only. `SUP-6` and `SUP-8` stand in `implementation/QUEUE.md`; `SUP-6` starts when the row of `SUP-5` here begins with `done` |
+| `SUP-5` | reviewer agent, evidence store | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-5` (this commit); in force when the branch is merged and the driver restarted; the nightly draws a client once its capture command exists (`WDM1-B50`, the batches of `PYDM1-P03` and `ADM1-P03`) |
 | `SUP-6` | what no gate sees | todo |
 | `SUP-7` | the move script and its rehearsal | todo |
 | `SUP-8` | the flip | todo |
