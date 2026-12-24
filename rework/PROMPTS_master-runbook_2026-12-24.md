@@ -727,11 +727,11 @@ Nothing here stops a lane. Each line says what it unlocks.
 | Sign off the Dashboard's gate report (`WDM1-B36`) and the AndroidApp's (`ADM1-B23.2`) | release readiness `SY1-B05` |
 | GitHub, Dashboard and AndroidApp repositories: the variables and the token their CI needs to read SharedContracts | green remote CI |
 | Remove the scratch volumes and images the restore drill of `SV1-B06` left (listed in the Server's `STATE.md`): a volume, so yours | disk space only |
-| Say whether the validation run of July used real plants or a real account (`areas/03_folders.md` FO-06: two tracked database folders in the Workspace, not opened by any session) | whether they may stay in the pushed history |
+| Settled 2026-12-24: the two database folders of the July validation run (`areas/03_folders.md` FO-06) hold test data. The run's own record (`EV-005`, `EV-011`) names fresh data folders, the server on this machine and a first upload of 17 data sources and 11 tags, no plant; a count of patterns over the files found no key and only `example.com` addresses. The database and the backup were not opened | nothing: they may stay |
 | Put the deny entries into your own `~/.claude/settings.json` (`areas/02_skills.md`, `SK-20`): a session you start by hand has no deny list | safety of hand-started sessions |
 | Name a second place for the evidence store if you want a copy (`areas/03_folders.md` FO-05) | nothing |
 | The Design Kit's next release from its findings list (the old `O-8`), now with `SK-14` and one stale path | shorter design skills |
-| A frost and heat warning on the phone needs a weather service that is sent the garden's place: decide whether you want it (`areas/07_features.md` F4, line 10) | that one feature |
+| A frost and heat warning on the phone needs a weather service that is sent the garden's place (`areas/07_features.md` F4, line 10): the audit's state stands, not planned ("As recommended", the operator, 2026-12-24) | that one feature, when the operator asks for it |
 | The budget: at the measured 5 USD a step, the repairs are about 40 steps, the rest of V1 about 30, V2 without planner 2 about 90, planner 2 about 100 | how far the features go |
 
 ## 9. Ledger
