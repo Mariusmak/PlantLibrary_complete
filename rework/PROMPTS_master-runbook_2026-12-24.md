@@ -745,7 +745,7 @@ Nothing here stops a lane. Each line says what it unlocks.
 | `SUP-4` | the driver without a supervisor | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-4` (this commit); in force when the branch is merged and the driver restarted. The suites' part is `scripts/orchestrator/share_stack.py`, one call a suite at a border: no open line qualified for `STACK-R`, so it changes the queues' heads only. `SUP-6` and `SUP-8` stand in `implementation/QUEUE.md`; `SUP-6` starts when the row of `SUP-5` here begins with `done` |
 | `SUP-5` | reviewer agent, evidence store | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-5` (this commit); in force when the branch is merged and the driver restarted; the nightly draws a client once its capture command exists (`WDM1-B50`, the batches of `PYDM1-P03` and `ADM1-P03`) |
 | `SUP-6` | what no gate sees | todo |
-| `SUP-7` | the move script and its rehearsal | todo |
+| `SUP-7` | the move script and its rehearsal | done 2026-12-24 (this commit), `EVIDENCE_restructure-rehearsal_2026-12-24.md`; its section 5 lists what `SUP-8` edits by hand |
 | `SUP-8` | the flip | todo |
 | Wave 0 lines | section 6 | in the suites' queues: a line's status there is the truth |
 | Waves 1 to 5 | section 6 | queued when their condition holds |
