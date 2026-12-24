@@ -63,7 +63,7 @@ A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGI
 - **One writer per repository.** Each suite is its own repository on `main` with its own remote; the superproject, on
   `master` (remote `Mariusmak/PlantLibrary_complete`), records it as a gitlink: the suite commits first, then one
   superproject commit moves the gitlink.
-- **The open program** is `rework/PROMPTS_continuation-runbook_2026-12-14.md`; its section L is its steps' only status.
+- **The open program** is `rework/PROMPTS_master-runbook_2026-12-24.md`; its section 9 is its steps' only status.
 - **Before a commit here:** `python scripts/hygiene/repo_hygiene_check.py check` with zero violations, and the check
   `scripts/harness/README.md` names for the edit made.
 
