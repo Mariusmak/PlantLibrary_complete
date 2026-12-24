@@ -16,7 +16,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 
 | Id | Question | Options (recommended first) | What waits | Asked |
 |---|---|---|---|---|
-| `Q-C2-834` | May Add and Resolve conflict keep showing the scientific name the phone itself saved for a plant type you have just created, until the next sync brings the official one? | (a) recommended: yes, both keep it, and the done-when of AN-DM1-ROW-01 gets that one exception; no code changes - (b) no: both show only the synced name, as Today, Plants and the plant page already do; a small code change in both | AndroidApp, `ADM1-B33.2` | 2026-12-24 |
+| — | none is open | | | |
 
 The operator's own acts, which are no questions, are step `A-3` of the continuation runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
