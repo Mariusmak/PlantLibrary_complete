@@ -532,7 +532,6 @@ def one_night(driver: Any, home: Path, names: Sequence[str], docker: Sequence[st
     values = stack_environment(server)
     stack = ""
     steps = [step for name in names for step in real_steps(cfg.repo(name), values, "")[0]]
-    steps += [nightly_pictures.settings(cfg.repo(name)) for name in names]
     if any("STACK" in step.get("locks", []) for step in steps):
         changed = changed_paths(server)
         stack = f"the stack's source, the Server's tree, has {len(changed)} changed path(s)" if changed else ""

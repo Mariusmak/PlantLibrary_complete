@@ -5,7 +5,8 @@ A suite takes part once it has a capture command: the table ``[capture]`` of its
 
     [capture]
     command = ["{python}", "scripts/capture/capture.py"]   # {python} and {root} as in the gate's steps
-    locks = ["EMULATOR"]                                   # what it needs of the four locks; default none
+    locks = ["EMULATOR"]                                   # what it needs of the four locks; default none.
+                                                           # STACK: the one the gates' real steps brought up
     timeout = 3600                                         # seconds; this is the default
 
 or, without that table, a script ``capture`` in its ``package.json`` (the Dashboard's ``npm run capture``).
