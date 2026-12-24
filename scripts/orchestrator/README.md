@@ -1,10 +1,14 @@
 # scripts/orchestrator — the driver
 
-`drive.py` runs the six suites' queues (`PlantLibrary_<Suite>/implementation/QUEUE.md`), one lane per suite: a headless
-Claude Code session per line, its checks without a model, the pushes, the gitlink commits. Built at step `P-4` of
-`rework/PROMPTS_continuation-runbook_2026-12-14.md` from section 6 of
-`rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md`. The commands are the head of `drive.py`; what a queue
-line may say is the head of each `QUEUE.md`.
+`drive.py` runs seven queues, one lane each: the six suites' (`PlantLibrary_<Suite>/implementation/QUEUE.md`) and the
+superproject's own (`implementation/QUEUE.md`, lane `Super`): a headless Claude Code session per line, its checks without a
+model, the pushes, the gitlink commits. Built at step `P-4` of `rework/PROMPTS_continuation-runbook_2026-12-14.md` from
+section 6 of `rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md`, and made to run without a supervisor at step
+`SUP-4` of `rework/PROMPTS_master-runbook_2026-12-24.md`. The commands are the head of `drive.py`; what a queue line may say is
+the head of each `QUEUE.md`.
+
+**`NOW.md` at the top of the superproject is where to look**: what runs, what waits for you with its command, what was decided in
+your name, last night's reds. The driver writes it after every step; `drive.py now` writes and prints it at any time.
 
 ## What the operator does
 
@@ -15,9 +19,10 @@ line may say is the head of each `QUEUE.md`.
 | The night | `run`; it ends when nothing can start and says where each lane stands |
 | Nobody is there to answer | `run --answer-recommended`: see "Questions the driver answers" |
 | No nightly in between | `run --no-nightly` |
-| Whenever | `status`: what runs, what waits for you, the costs |
+| Whenever | `NOW.md`; `status` has the queues in numbers and the costs |
+| You have read what was decided in your name | `reviewed`: it prints the list once more and `NOW.md` begins a new one |
 | A lane waits with a question | `answer <ID> "<text>"`; the session goes on with it. The question is also a line of the open-questions page |
-| An operator line is done | `ack <ID>` |
+| An operator line is done | `ack <ID>`; for a sign-off that means "accepted", and what is not right goes into the decision file first |
 | A step failed | `status` says which check. `answer <ID> "<what to do>"` goes on in its session; `ack <ID>` starts it anew; `close <ID> --at <sha>` ends it after a repair by hand |
 | Stop | `pause`, or Ctrl+C: running sessions go on, the next `run` takes them up |
 
@@ -27,11 +32,42 @@ With `--answer-recommended`, the operator's standing instruction of 2026-12-24, 
 same poll with its option (a), when that one is marked `recommended`; the session records it as a decision for review, and
 `log.md` names it. These stay yours, and `log.md` says why:
 
-- one with a mark in its first line: `[sign-off]`, `[data]`, `[money]`, `[publish]`, `[volume]` (`templates/unattended.txt`
-  tells the session to set it, and to leave a row open with a decision file when only a sign-off is missing);
+- one with a mark in its first line: `[data]`, `[money]`, `[publish]`, `[volume]` (`templates/unattended.txt` tells the session
+  to set it), and `[sign-off]` of a plan act or a task, or beside another mark;
 - one without the mark that sounds like it ("accept", "delete", "release", a password ...): too wide on purpose, it costs a wait;
 - one whose option (a) is an act of yours ("you", "the operator"), or that has no recommended first option;
 - the fourth of one step.
+
+## What holds no batch
+
+**An act of the operator** (master audit PR-13, decision R-1). The first run of a batch does not wait for an operator line that
+it requires: its prompt names the act, it does the rest and leaves the row open. A repeat (`.2`), a plan act and a task do wait.
+
+**A sign-off.** A batch that asks a question marked `[sign-off]`, and nothing else, gets no answer: the driver sends the session back
+to leave the row open with a decision file that carries the mark (`templates/sign_off.txt`), once; a second such question waits.
+This needs no `--answer-recommended`. When a step ends with a row that such a file names, the driver writes two lines behind it,
+in the commit that closes the step: the operator's (`-O51` and up) and the batch's next run, which waits for it. When the batch
+required an operator line that is still open, that one is taken and no second is written. `NOW.md` shows each act with what it
+unlocks.
+
+**A finding** (PR-05). The lines of a report's `Findings:` block go to `implementation/FINDINGS.md` of the suite that has to act
+(`findings.py`): the suite's own with the commit that closes the step, another's while that lane is idle, in a commit
+of its own; until then they are safe in `state.json`. The second run of a batch counts from 01 again, so its ids get the
+number of the run. A page with five lines, or one of P0 or P1, gets a plan line (`-P51` and up) behind the step, or before the first
+open line, unless one is open already. That plan act fails its check while a line that it found is still on the page. The
+superproject has a page and no plan acts: `NOW.md` says when it holds enough for a task.
+
+## The superproject's lane
+
+A line of kind `task` names its prompt by file and heading; the first fenced block there is the prompt, `templates/task.txt` is
+added. The session works in this folder on `master`; a session has twice the time of a batch. The gate is `scripts/gate.toml`:
+paths that the driver commits beside it (`beside`) are no change of the tree. A task's commits are pushed only after its gate;
+until then they hold the push of `master`, not the lanes. `ALONE`: the task starts when no other lane has a step, a waiting or a
+failed one included. From the moment its `requires` are met and no lane stands at such a one, no lane starts anything new, so
+that they run empty for it. It may commit in the suites: each one that it
+moved is checked, gated against the commit it stood at, and pushed before `master`. An `ALONE` task that waits or failed keeps the lock:
+it may have left every repository half changed. A task that changes the driver or the gate is in force after a restart, and
+`NOW.md` says so.
 
 ## The nightly
 
@@ -66,7 +102,14 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
 
 ## Locks, gates and the machine
 
-- **The four locks** belong to a session. When it has ended and its tree and files are in order, the driver gives them back and
+- **The stack has shares.** `STACK-R` instead of `STACK`: any number of steps at once, each with its own file
+  `locks/STACK-R.<ID>`; `STACK` waits for all of them and keeps all out. Only for a batch whose specs make a garden of their own
+  and which restarts, migrates and seeds nothing. On 2026-12-24 no open line did (`share_stack.py` lists each with its
+  reason): the specs of the PyApp, the Dashboard and the AndroidApp work in the seeded garden.
+- **Whose turn it is.** A line that lacks nothing but its locks stands in line from the moment the driver sees it, over a restart
+  too; `log.md` names what it waits for, and how long it did. After an hour its locks are kept for it, the longest waiting
+  first, so that one that needs two is not passed for ever by lines that need one.
+- **The locks** belong to a session. When it has ended and its tree and files are in order, the driver gives them back and
   only then runs the gate; `STACK` of a Server step stays until the step is done. A red check takes them again before the session
   goes on, and no new step gets one it waits for.
 - **One complete gate a step, the driver's.** The session runs `gate.py --quick <KEY>` and commits (`run-batch` §6). A red
@@ -77,8 +120,10 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   with `skip_if_only` is light when the step changed package files only (head of `scripts/gate/gate.py`). The nightly runs `--full`.
 - **The machine's lock** (`machine_lock.py`, its head is the format): the PyApp's gate, and in the nightly also a gate with an
   emulator, waits up to 45 minutes for another project's heavy run, says so, and then goes on without it. Folder:
-  `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not covered: a gate that a session runs itself, and a whole
-  `EMULATOR` session, which would hold the machine for hours.
+  `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not covered: a gate that a session runs itself.
+- **The machine's emulator slot** (`emulator`, the same folder and format): a step with `EMULATOR` holds it as long as its session
+  lasts, a nightly gate with an emulator as long as it runs. It does not start into another project's heavy run: it
+  waits for that up to 45 minutes, and does not take `heavy` itself, for that would be hours.
 - **Before a `STACK` step** the driver asks the API's `/api/v1/health/ready`. No answer: it starts the containers as the nightly
   does, unless the Server's tree has changes. That fails: the step is not started, the lane tries again every five minutes, and
   after three times it no longer keeps the driver up. Its output: `runs/<ID>.stack.txt`. It does not start Docker Desktop.
@@ -100,7 +145,8 @@ shared ones, and no suite holds a copy (`scripts/harness/check_harness_parity.py
 
 ## What it keeps, all under `.tmp/orchestrator/`
 
-`state.json` (the step each lane stands at), `log.md`, `costs.tsv` (one line per run; a resumed session reports its cost so
+`state.json` (the step each lane stands at, the lines that wait for locks, the findings on their way), `log.md`, `review.jsonl` and
+`reviewed` (the list behind "decided in your name"), `costs.tsv` (one line per run; a resumed session reports its cost so
 far, so a session's cost is its highest line),
 `gates.tsv` (the driver's own gate runs), `runs/` (each session's prompt and result; each gate run's output as
 `<ID>_<time>.gate.txt`, beside it a red one's record as `.gate.json`, a green one's as `.record.json`), `questions/`, `locks/`, `limits.log`. A step's status
@@ -111,11 +157,15 @@ one commit in its suite, not three.
 
 - **A row that is not done** ends a batch only when a decision file of the same step names it, or when it was `gated` or
   `deferred` before and still is.
-- **Findings:** a batch's report may end with `Findings:` lines (`run-batch` §6). A line without the form is a failed check;
-  a report without the block is not. They are read, not yet collected anywhere (`SUP-4`).
+- **Findings:** a report may end with `Findings:` lines (`run-batch` §6). A line without the form is a failed check; a report
+  without the block is not.
 - **`requires`:** the id of a queue line is met when the line is `done`, whatever rows it left open. Where one row matters,
-  the line requires the row. A repeat is a line of its own: `PY1-B10` does not wait for `PY1-B10.2`.
+  the line requires the row. A repeat is a line of its own: `PY1-B10` does not wait for `PY1-B10.2`. `<plan id>*` is met when the
+  plan act and every line it wrote are done; the lines stand in the body of the commit that closed it (`Added: ...`), and
+  one closed by hand without the driver has no such record. `SUP-<n>` without a queue line is met by its ledger row.
 - **A circle:** `dry-run` ends with the lines that no order of steps can start; a plan act that adds one fails its check.
+- **The order in a queue:** `dry-run` names each batch whose text (`requirements` cells, `**Requires:**`) names an open row or batch of a
+  later line of the same queue. Some are named in passing: it is a question, not an error.
 - **`STACK`** is kept by a Server step that waits or failed: the stack runs from the Server's working tree.
 - **`master` is pushed** only while every commit it is ahead by is the driver's. Somebody else's commit there holds the push,
   with a line, until it is pushed; the suites' pushes and the gitlink commits go on.
@@ -127,7 +177,8 @@ one commit in its suite, not three.
 
 `python -m unittest discover -s scripts/orchestrator`: scratch repositories with bare remotes, the real gate, stand-ins for
 the `claude` executable (`claude_double.py`) and for `docker`, a local HTTP server in place of the stack; no model, no network.
-About seven minutes one after the other; the tests can run side by side, eight at a time in two. The guard was also read over
+`test_drive.py` is the rig and one lane's step, `test_lanes.py` the lanes beside each other, `test_pages.py` what the driver writes for
+people. About fifteen minutes one after the other on a busy machine; the tests can run side by side, twelve at a time in two. The guard was also read over
 the 50,399 shell commands of the sessions up to 2026-12-24, and its hook seen to refuse in Claude Code 2.1.357. The re-pin was
 replayed on a clone of the AndroidApp from design `1.20.0` to `1.21.0`: every synced and generated file came out byte for byte
 as in the session's commit `ad8863b`; the pin's wording differs.

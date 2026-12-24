@@ -479,3 +479,29 @@ No directive line: `archive/` is declared by `D-2026-10-14-01`, and no root, exe
 Verify after: `repo-hygiene: pass with holds — 0 violations, 3 held`; `harness parity: pass` once the six suites are done.
 
 Commit line: `harness: one home for skills; retired skills archived; six gitlinks`
+
+## 2026-12-24 — the driver's page and the superproject's own queue
+
+### D-2026-12-24-71 — `NOW.md` and `implementation` allowlisted
+
+Step `SUP-4` of `rework/PROMPTS_master-runbook_2026-12-24.md` (master audit PR-05, PR-06, HA-25), under its section 3, R-1.
+The driver writes for the operator what runs, what waits for them and what was decided in their name, and it runs this
+repository as a lane of its own. Id: `-01` to `-12`, `-21` to `-43`, `-50`, `-51`, `-61`, `-62`, `-90` and `-91` are taken over
+this repository, the six submodules, the branches and the worktrees; sessions at work today go on counting, so this entry
+leaves a gap and takes `-71`.
+
+Dispositions:
+
+1. `NOW.md` at the root: written by `scripts/orchestrator/now.py` after every step, never tracked (`.gitignore`), never edited
+   by hand. It is a view: deleted, it is written again.
+2. `implementation/` at the root holds two files and no package: `QUEUE.md`, the lines of the superproject's lane, and
+   `FINDINGS.md`, which the driver makes with the first finding whose owner is the superproject. It is no deliverable root: both
+   names are fixed by the driver, the same in every suite.
+3. No root, exemption, hold or name form changes. The flip (`SUP-8`) keeps both where they are.
+
+- allowlist: NOW.md — the driver's page for the operator, git-ignored (step SUP-4)
+- allowlist: implementation — the superproject's queue and findings page, no package (step SUP-4)
+
+Verify after: `repo-hygiene: pass with holds — 0 violations, 3 held`.
+
+Commit line: that of step `SUP-4`

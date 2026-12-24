@@ -57,6 +57,7 @@ from drive import (
 )
 
 FOLDER = "nightly"
+STEP = "PLANTLIBRARY_STEP"  # the driver names its step to each session: a nightly that a task starts runs beside it
 OWNERS = Path(__file__).resolve().parent / "nightly_baseline.txt"
 HOLDS = "nightly\n"  # what its lock files say
 MAX_LINES = 15
@@ -125,7 +126,7 @@ def busy(cfg: Any, held: Mapping[str, str]) -> list[str]:
     driver = DriverLock(cfg).holder() is not None
     for suite, lane in lanes.items():
         step = lane.get("step")
-        if step and step["phase"] == "running":
+        if step and step["phase"] == "running" and step["id"] != os.environ.get(STEP):
             alive = step.get("created") and process_started(step["pid"]) == step["created"]
             if driver or alive:  # a session outlives its driver
                 found.append(f"{step['id']} runs in {suite}")
@@ -259,7 +260,7 @@ def real_steps(repo: Path, values: Mapping[str, str], stack: str) -> tuple[list[
     skipped: dict[str, str] = {}
     for step in settings.get("real", []):
         unset = [name for name in step.get("needs_env", []) if not (values.get(name) or os.environ.get(name))]
-        if stack and "STACK" in step.get("locks", []):
+        if stack and suites.uses_stack(step.get("locks", [])):
             skipped[step["name"]] = stack
         elif unset:
             skipped[step["name"]] = f"{', '.join(unset)} not set"
@@ -304,12 +305,14 @@ def run_suite(
     record = repo / ".tmp" / "gate" / "record.json"
     record.unlink(missing_ok=True)
     command = [sys.executable, "-B", str(cfg.root / "scripts" / "gate" / "gate.py"), "--full"]
-    heavy = run.suite == HEAVY_SUITE or any("EMULATOR" in step.get("locks", []) for step in steps)
+    emulator = any("EMULATOR" in step.get("locks", []) for step in steps)
+    heavy = run.suite == HEAVY_SUITE or emulator
     who = f"PlantLibrary nightly: gate {run.suite}"
     machine = machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, say) if heavy else contextlib.nullcontext()
+    phone = machine_lock.held(machine_lock.EMULATOR, who, MACHINE_WAIT_S, say) if emulator else contextlib.nullcontext()
     command += ["--real", *names, "--locks", *suites.LOCKS] if names else []
     say(f"nightly: {run.suite} at {run.pin[:7]}, machine tier{''.join(f' + {name}' for name in names)}")
-    with machine:
+    with machine, phone:
         if screen:
             say("SCREEN  the nightly takes the real screen now: keep off mouse and keyboard")
         started = time.monotonic()
@@ -485,7 +488,7 @@ def wait_for_quiet(driver: Any, wait_h: float) -> list[str]:
     end = time.monotonic() + wait_h * 3600
     quiet = 0  # looks in a row that found nothing at work
     while True:
-        why = busy(cfg, driver.held())
+        why = busy(cfg, driver.held(but=os.environ.get(STEP, "")))
         driver.once("nightly", f"the nightly waits: {'; '.join(why)}" if why else "")
         quiet = 0 if why else quiet + 1
         # twice: a step the driver was just starting when the nightly spoke up is seen by then
@@ -524,7 +527,7 @@ def one_night(driver: Any, home: Path, names: Sequence[str], docker: Sequence[st
     values = stack_environment(server)
     stack = ""
     steps = [step for name in names for step in real_steps(cfg.repo(name), values, "")[0]]
-    if any("STACK" in step.get("locks", []) for step in steps):
+    if any(suites.uses_stack(step.get("locks", [])) for step in steps):
         changed = changed_paths(server)
         stack = f"the stack's source, the Server's tree, has {len(changed)} changed path(s)" if changed else ""
         stack = stack or bring_up_stack(server, values, docker, folder / "stack.txt")

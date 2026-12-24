@@ -5,9 +5,9 @@ user-invocable: true
 argument-hint: "[suite-or-package-path] [what to plan]"
 ---
 
-<!-- plan-batch skill version: 2.1.0-pl (2026-12-24, master runbook step SUP-3: no row on another row's leg,
-     §3 and §7). 2.0.0-pl (2026-12-22) replaced 1.5.1-pl (2026-10-13, the
-     Conductor's 1.5.1 with one item changed).
+<!-- plan-batch skill version: 2.2.0-pl (2026-12-24, master runbook step SUP-4: a share of the stack, no batch
+     behind an operator's line, the findings page, §2 and §4). 2.1.0-pl (step SUP-3): no row on another row's leg,
+     §3 and §7. 2.0.0-pl (2026-12-22) replaced 1.5.1-pl (2026-10-13, the Conductor's 1.5.1 with one item changed).
      Basis: the operator's answers Q-C2-817, -819, -822 to -825
      (rework/REGISTER_operator-questions_2026-10-13.md) and sections 3, 4 and 7 of
      rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md; written at step P-2 of
@@ -47,7 +47,10 @@ validation?
    needs more than about 3 batches, write the skeleton and detail only the first ones: plans
    written far ahead of reality rot.
 4. **A finding is one short act:** one batch file of at most 60 lines, or one more row in a
-   batch that is still open, never a round of planning.
+   batch that is still open, never a round of planning. **The page `implementation/FINDINGS.md`**
+   collects what batches found and no row owns. An act that is asked for it gives every line there
+   a row, or closes it with a reason in the journal file, and takes the line off the page in the
+   same commit; the driver counts what is left.
 5. **Not a batch:** a re-pin that changes nothing but synced files and the pin (a script does
    it; until the driver exists it is one row beside other work); a package's own bookkeeping
    (a journal file). **Design findings are collected:** one Design Configuration version per
@@ -104,7 +107,7 @@ script reads the head, the row headings and the validation blocks.
 **Goal:** <one or two sentences: the outcome a user or the system sees>
 **Requires:** <facts: `<row ID>` or `<batch KEY>` done, `<path>` exists, `<thing>` at `<version>`; or none>
 **Model:** <opus | sonnet>
-**Locks:** <none, or of STACK EMULATOR DESKTOP SCREEN>
+**Locks:** <none, or of STACK EMULATOR DESKTOP SCREEN; STACK-R in place of STACK for a share, see below>
 **Real tier:** <none, or the gate steps this batch adds>
 **Notes:** <known failure modes; what belongs to another package; or none>
 
@@ -137,6 +140,11 @@ script reads the head, the row headings and the validation blocks.
   or security; `sonnet` when every row is risk L, documents, or work a script checks
   completely. Both run at high effort. The names resolve in the superproject's `CLAUDE.md`,
   session rule 1.
+- **Locks:** `STACK-R` only when every spec of the batch makes a garden of its own and nothing in it
+  restarts, migrates or seeds the stack: others use it at the same moment. In doubt `STACK`.
+- **No batch waits for the operator.** An act only they can do is a line of its own (`-O`); what needs
+  it is one row, which stays open with a decision file marked `[sign-off]`, and the driver queues
+  the batch's next run behind that line.
 - Standing invariants and the gate live once in the package's `SCOPE.md`, never per row.
 - **The queue.** Each new batch gets one line in the suite's `implementation/QUEUE.md`, in the
   form that file's head gives (status, id, kind, model, effort, locks, requires, note), in run

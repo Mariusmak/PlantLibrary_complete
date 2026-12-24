@@ -1,0 +1,5 @@
+What this step requires of the operator is not done yet, and the step does not wait for it:
+
+$acts
+
+Do everything of the batch that does not need it. Leave open only the row that does, with a decision file of this step that names the row and the line above, says what is to be looked at or done, and carries the mark [sign-off]. The driver then queues the batch once more, behind that line.

@@ -1,0 +1,8 @@
+The complete gate, which the driver ran at your commit $commit, is not green. Its output:
+
+$output
+
+The same is in $path; a red one's full record lies beside it as .gate.json, and the steps' logs are under .tmp/gate/ of the repository that it names until the next gate runs there.
+
+- A red this task caused: repair it, run the red test or check by itself, commit, and end the step with the whole report again. The driver runs the complete gate once more.
+- A red it did not cause: change nothing to get around it. Write .tmp/orchestrator/question.md: the red, why it is not this task's, who owns it, the act you recommend.

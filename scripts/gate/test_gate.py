@@ -649,6 +649,31 @@ class CouldNotRun(GateCase):
         self.assertEqual(2, len(self.record()["steps"]))
         self.assertEqual(2, self.gate("--real", "other")[0])
 
+    def test_the_whole_stack_covers_a_share_and_not_the_reverse(self) -> None:
+        for lock, held, code in (("STACK-R", "STACK", 0), ("STACK-R", "STACK-R", 0), ("STACK", "STACK-R", 2)):
+            self.settings(
+                "[[step]]\nname = 'a'\ncommand = ['{python}', '-c', '0']\n"
+                f"[[real]]\nname = 'stack'\nlocks = ['{lock}']\ncommand = ['{{python}}', '-c', '0']\n"
+            )
+            self.assertEqual(code, self.gate("--real", "stack", "--locks", held)[0], (lock, held))
+
+    def test_what_others_commit_beside_a_run_is_no_change_of_the_tree(self) -> None:
+        """The superproject: the driver moves a gitlink on master while the gate of a task runs there."""
+        change = "import subprocess as s; open('{}', 'a').write('x'); s.run(['git', *'{} commit -qam y'.split()], check=True)"
+        who = "-c user.name=t -c user.email=t@example.invalid"
+        self.write(".gitignore", ".tmp/\n")
+        for name in ("pages/queue.md", "mine.md"):
+            self.write(name, "one\n")
+        for args in (["init", "-q"], ["add", "."], [*who.split(), "commit", "-qm", "x"]):
+            subprocess.run(["git", *args], cwd=self.suite, check=True, capture_output=True)
+        base = "skip_if_only = ['*.md']\ncommand = ['{python}', '-c', 'raise SystemExit(0)']\n"
+        for beside, path, code in (("pages/*", "pages/queue.md", 0), ("pages/*", "mine.md", 2), ("other/*", "pages/queue.md", 2)):
+            step = f'command = ["{{python}}", "-c", "{change.format(path, who)}"]\n'
+            self.write("scripts/gate.toml", f"beside = ['{beside}']\nsuite = 'S'\npython = [{sys.executable!r}]\n[[step]]\nname = 'a'\n{step}[[step]]\nname = 'b'\n{base}")
+            subprocess.run(["git", *who.split(), "commit", "-qam", "settings", "--allow-empty"], cwd=self.suite, check=True)
+            got, out = self.gate("--base", "HEAD")
+            self.assertEqual(code, got, (beside, path, out))
+
     def test_a_second_gate_in_the_same_suite_does_not_start(self) -> None:
         sleep = "import time; open('up', 'w'); time.sleep(6)"
         self.settings(f'[[step]]\nname = "a"\ncommand = ["{{python}}", "-c", "{sleep}"]\n')

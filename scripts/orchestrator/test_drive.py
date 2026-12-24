@@ -29,6 +29,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import drive
+import findings
 import machine_lock
 import nightly
 import suites
@@ -138,7 +139,7 @@ def git(repo: Path, *args: str) -> str:
 
 
 def line(ident: str, kind: str = "batch", locks: str = "-", requires: str = "-", note: str = "") -> str:
-    session = "opus | high" if kind in ("batch", "plan") else "- | -"
+    session = "opus | high" if kind in suites.SESSIONS else "- | -"
     return f"| todo | {ident} | {kind} | {session} | {locks} | {requires} | {note} |"
 
 
@@ -160,7 +161,7 @@ def build(root: Path) -> None:
         repo.mkdir(exist_ok=True)
         git(repo, "init", "-q", "-b", main)
         git(repo, "remote", "add", "origin", remote.as_posix())
-        files = {".gitignore": ".tmp/\n__pycache__/\n"}
+        files = {".gitignore": ".tmp/\n__pycache__/\nNOW.md\n"}
         if name:
             code = prefix[:2]
             rows = "".join(f"| {code}-V1-R-0{n} | todo | none |\n" for n in range(1, 5))
@@ -299,7 +300,7 @@ class DriverCase(unittest.TestCase):
 
     def scratch(self, name: str) -> str:
         path = self.root / drive.SCRATCH / name
-        return path.read_text("utf-8") if path.is_file() else ""
+        return str(drive.patient(lambda: path.read_text("utf-8"))) if path.is_file() else ""
 
     def step(self, suite: str) -> dict[str, Any] | None:
         lanes = json.loads(self.scratch("state.json") or '{"lanes": {}}')["lanes"]
@@ -451,6 +452,7 @@ class OneStep(DriverCase):
         good = "F-PY1-B01-01 | Server | P1 | the list is not sorted | app/api.py:12"
         report = "Batch: PY1-B01\nNotes: none\nFindings:\n{}\n"
         self.queue(PyApp=[line("PY1-B01"), line("PY1-B02")])
+        self.acts("SV1-P51", {"write": {suites.QUEUE + ".note": "n\n"}, "delete": [findings.PAGE], "commit": "planned"})
         wrong = "F-PY1-B01-02 | Server | high | no level | app/api.py"
         self.acts(
             "PY1-B01",
@@ -463,15 +465,16 @@ class OneStep(DriverCase):
         [_, second], [_] = self.calls("PY1-B01"), self.calls("PY1-B02")
         self.assertIn(wrong, second["prompt"])
         self.assertNotIn(good, second["prompt"])
-        self.assertEqual(len(self.scratch("gates.tsv").splitlines()), 3, "the form is looked at before the gate runs")
+        gates = [row.split("\t")[1] for row in self.scratch("gates.tsv").splitlines()[1:]]
+        self.assertEqual(gates.count("PyApp"), 2, "the form is looked at before the gate runs")
         fine = ["", "no such block", "Findings:\nnone", f"**Findings:**\n- `{good}`", f"Findings:\n{good}\n\nNeeds you: x"]
         fine += [f"```text\nFindings:\n{good}\n```\n\nAll is committed.", f"Findings:\n```\n{good}\n```\nThat is all."]
         fine += ["```\nFindings: none\n```\nThe batch is done.", "Findings:\nnone\n\nThe batch is done.", f"Findings:\n{good}\n\nThe batch is done."]
-        self.assertEqual([drive.bad_findings(text, "PY1-B01") for text in fine], [[]] * 10)
-        self.assertEqual(drive.bad_findings(f"Findings:\n{good}", "PY1-B01.2"), [], "a repeat's lines name the batch")
+        self.assertEqual([findings.bad_findings(text, "PY1-B01") for text in fine], [[]] * 10)
+        self.assertEqual(findings.bad_findings(f"Findings:\n{good}", "PY1-B01.2"), [], "a repeat's lines name the batch")
         bad = [good.replace("B01-01", "B02-01"), good.replace("Server", "Backend"), good.rsplit(" |", 1)[0], "it is broken"]
         bad += [f"{good}\n\nF-PY1-B01-02: also this"]
-        self.assertEqual([len(drive.bad_findings(f"Findings:\n{text}", "PY1-B01")) for text in bad], [1] * 5)
+        self.assertEqual([len(findings.bad_findings(f"Findings:\n{text}", "PY1-B01")) for text in bad], [1] * 5)
 
     def test_a_session_error_and_a_step_without_a_commit(self) -> None:
         self.queue(PyApp=[line("PY1-B01")])
@@ -529,14 +532,14 @@ class Rows(DriverCase):
     def test_a_plan_act_must_not_write_a_line_that_can_never_start(self) -> None:
         after, own = f"{PACKAGE}/note.md", "the order |\n"
         self.queue(PyApp=[line("PY1-P01", "plan", note="the order")])
-        circle = line("PY1-B01", requires="PY1-O01") + "\n" + line("PY1-O01", "operator", requires="PY1-B01", note="x")
+        circle = line("PY1-B01.2", requires="PY1-O01") + "\n" + line("PY1-O01", "operator", requires="PY1-B01.2", note="x")
         self.acts(
             "PY1-P01",
             {"replace": {QUEUE: [own, own + circle + "\n"]}, "commit": "a circle"},
             {"write": {after: "n\n"}, "commit": "the circle stays"},
         )
         self.drive("run", "--max-steps", "1")
-        self.assertIn(f"{QUEUE}: PY1-B01 can never start: PY1-O01 is todo", self.calls()[1]["prompt"])
+        self.assertIn(f"{QUEUE}: PY1-B01.2 can never start: PY1-O01 is todo", self.calls()[1]["prompt"])
         self.assertIn("PY1-O01 can never start", self.step("PyApp")["check"])
 
     def test_a_planned_batch_needs_its_form_and_its_queue_line(self) -> None:
@@ -591,14 +594,14 @@ class Lanes(DriverCase):
 
     def test_a_lane_waits_for_a_row_and_a_line_of_another_suite(self) -> None:
         self.queue(
-            PyApp=[line("PY1-B01", requires="SV-V1-R-02, SY1-O01"), line("PY1-B02")],
+            PyApp=[line("PY1-B01.2", requires="SV-V1-R-02, SY1-O01"), line("PY1-B02")],
             Server=[line("SV1-B02", requires="PY1-B02")],
             Workspace=[line("SY1-O01", "operator", note="sign it")],
         )
-        for ident, row in (("PY1-B01", "PY-V1-R-01"), ("PY1-B02", "PY-V1-R-02"), ("SV1-B02", "SV-V1-R-02")):
+        for ident, row in (("PY1-B01.2", "PY-V1-R-01"), ("PY1-B02", "PY-V1-R-02"), ("SV1-B02", "SV-V1-R-02")):
             self.acts(ident, finished(row))
         dry = self.drive("dry-run")[1]
-        self.assertIn("waits    PY1-B01: SV-V1-R-02 is todo; SY1-O01 is todo", dry)
+        self.assertIn("waits    PY1-B01.2: SV-V1-R-02 is todo; SY1-O01 is todo", dry)
         self.assertIn("starts   PY1-B02", dry)
         self.assertIn("waits    SV1-B02: PY1-B02 is todo", dry)
         self.assertIn("waits    SY1-O01: it is yours: sign it", dry)
@@ -609,7 +612,7 @@ class Lanes(DriverCase):
         self.assertEqual(self.drive("ack", "SY1-O01")[0], 0)
         self.assert_published("Workspace")
         self.assertEqual(self.drive("run")[0], 0)
-        self.assertEqual(self.calls()[-1]["id"], "PY1-B01")
+        self.assertEqual(self.calls()[-1]["id"], "PY1-B01.2")
 
     def test_a_server_step_that_did_not_end_keeps_the_stack(self) -> None:
         self.queue(
@@ -942,7 +945,7 @@ class Errors(DriverCase):
         thread.join(60)
         self.assertIn("Workspace starts nothing", results[0][1])
         trace = (self.base / "git.trace").read_text("utf-8", errors="replace")
-        self.assertEqual(trace.count("built-in: git fetch --quiet origin main"), 2)
+        self.assertEqual(trace.count("built-in: git fetch --quiet --no-recurse-submodules origin main"), 2)
 
 
 HOLD = """
@@ -1085,10 +1088,10 @@ class Gates(DriverCase):
 
 
 class Recommended(DriverCase):
-    def test_a_recommended_question_is_answered_at_once_and_a_sign_off_waits(self) -> None:
+    def test_a_recommended_question_is_answered_at_once_and_one_about_money_waits(self) -> None:
         self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")], Workspace=[line("SY1-B01")])
         self.acts("PY1-B01", {"question": "Which colour?\nOptions: (a) recommended: green; (b) blue\n"}, finished("PY-V1-R-01"))
-        self.acts("SY1-B01", {"question": "Is it good? [sign-off]\nOptions: (a) recommended: yes; (b) no\n"})
+        self.acts("SY1-B01", {"question": "Is it worth it? [money]\nOptions: (a) recommended: yes; (b) no\n"})
         code, out = self.drive("run", "--answer-recommended")
         self.assertEqual(code, 1)
         first, second = self.calls("PY1-B01")
@@ -1100,7 +1103,7 @@ class Recommended(DriverCase):
         self.assertEqual((self.step("Workspace")["phase"], len(self.calls("SY1-B01"))), ("waiting", 1))
         log = self.scratch("log.md")
         self.assertIn("PY1-B01: answered by the driver as recommended: recommended: green", log)
-        self.assertEqual(log.count("SY1-B01: its question stays yours: it is marked [sign-off]"), 1)
+        self.assertEqual(log.count("SY1-B01: its question stays yours: it is marked [money]"), 1)
 
     def test_without_the_option_every_question_waits(self) -> None:
         self.queue(PyApp=[line("PY1-B01")])
@@ -1305,8 +1308,9 @@ class DryRun(DriverCase):
                 line("PY1-B01"),
                 line("PY1-O01", "operator", requires="PY1-B01", note="listen"),
                 line("PY1-B01.2", requires="PY1-O01"),
-                line("PY1-B02", requires="PY1-O02"),
-                line("PY1-O02", "operator", requires="PY1-B02, PY1-B01", note="look"),
+                line("PY1-B02", requires="PY1-O01"),
+                line("PY1-B02.2", requires="PY1-O02"),
+                line("PY1-O02", "operator", requires="PY1-B02.2, PY1-B01", note="look"),
             ],
             Server=[line("SV1-B01", requires="PY1-P09")],
         )
@@ -1314,8 +1318,8 @@ class DryRun(DriverCase):
         self.assertEqual(
             [row.strip() for row in out.splitlines() if row.startswith("  never")],
             [
-                "never    PY1-B02: PY1-O02 is todo",
-                "never    PY1-O02: PY1-B02 is todo",
+                "never    PY1-B02.2: PY1-O02 is todo",
+                "never    PY1-O02: PY1-B02.2 is todo",
                 "never    SV1-B01: no queue has the line PY1-P09",
             ],
         )

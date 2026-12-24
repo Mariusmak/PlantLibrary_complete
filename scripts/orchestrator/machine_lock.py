@@ -37,8 +37,15 @@ Waiting
     Is bounded. Who waited too long goes on without the lock and says so in its log: the lock saves
     time and false reds, it protects no data.
 
-The one lock in use is ``heavy``: a test run with many workers (the PyApp's gate, PhotoViewer's gate)
-or one with an emulator in it. Do not take it around a whole session: hours, for a gate of minutes.
+The locks in use, by name
+    ``heavy``      a test run with many workers (the PyApp's gate, PhotoViewer's gate) or a nightly
+                   gate with an emulator in it. Do not take it around a whole session: hours, for a gate
+                   of minutes.
+    ``emulator``   an Android emulator is up, for as long as the session or the gate that uses it: hours.
+                   Who wants to start a second one takes this lock first. A session with an emulator
+                   also looks at ``heavy`` before it starts, and waits, bounded, while another project
+                   holds it (``wait_for``); it does not take it. Who starts a heavy run may read
+                   ``emulator``, to use fewer workers; nobody has to wait for it.
 
     with machine_lock.held("heavy", "PlantLibrary driver: gate PyApp", wait_s=2700, log=print) as mine:
         ...                                      # mine: False when the wait ran out
@@ -61,6 +68,7 @@ from typing import Any
 FOLDER = "G:/Programmierung/_machine/locks"
 VARIABLE = "MACHINE_LOCK_DIR"
 HEAVY = "heavy"
+EMULATOR = "emulator"
 DENIED = -1  # a live process that this one may not ask
 
 
@@ -170,6 +178,27 @@ def release(name: str, token: str) -> None:
         with contextlib.suppress(OSError, ValueError, AttributeError):
             if json.loads(path.read_text(encoding="utf-8")).get("token") == token:
                 _patient(lambda: path.unlink(missing_ok=True))
+
+
+def wait_for(
+    name: str, who: str, wait_s: float, log: Callable[[str], object], but: str = "", poll_s: float = 5.0
+) -> bool:
+    """Wait, bounded, until nobody holds the lock, without taking it. A holder whose text begins with
+    ``but`` does not count: one's own project. False: it is still held, and the caller goes on."""
+    started, said = time.monotonic(), ""
+    while other := holder(name):
+        by = str(other.get("holder") or "somebody")
+        waited = time.monotonic() - started
+        if but and by.startswith(but):
+            return True
+        if waited >= wait_s:
+            log(f"{who}: goes on beside {by}, which has the machine's lock {name!r}, after {waited / 60:.0f} min")
+            return False
+        if by != said:
+            said = by
+            log(f"{who}: does not start beside {by}, which has the machine's lock {name!r}: waits")
+        time.sleep(min(poll_s, max(wait_s - waited, 0.01)))
+    return True
 
 
 @contextlib.contextmanager

@@ -1,0 +1,42 @@
+# The superproject's own gate. From this folder: python scripts/gate/gate.py
+# What each key means is the head of scripts/gate/gate.py. The driver runs it at the last commit of a
+# task of this lane (implementation/QUEUE.md); in a suite's folder each suite has its own.
+
+suite = "superproject"
+# The base interpreter, whatever virtual environment is active (Q-C2-46); it has pytest.
+python = ["py", "-3.14"]
+# The driver commits these on master while the gate runs.
+beside = [
+    "PlantLibrary_*",
+    "implementation/QUEUE.md",
+    "implementation/FINDINGS.md",
+    "rework/REGISTER_open-questions_2026-12-22.md",
+]
+
+[[step]]
+name = "hygiene"
+command = ["{python}", "-B", "scripts/hygiene/repo_hygiene_check.py", "check"]
+
+# The three guards read the suites' checkouts too: a red there is the suite's, and its lane's to repair.
+[[step]]
+name = "parity"
+command = ["{python}", "-B", "scripts/harness/check_harness_parity.py"]
+
+[[step]]
+name = "newlines"
+command = ["{python}", "-B", "scripts/harness/check_package_newlines.py"]
+
+[[step]]
+name = "packages"
+command = ["{python}", "-B", "scripts/harness/check_batch_packages.py", "--parser-src", "{root}/../Orchestrator_System/src"]
+
+# The tests of the gate, the driver and the layout tools: scratch repositories and stand-ins, no model, no
+# stack. Four processes: the driver's lanes work beside this one.
+[[step]]
+name = "tests"
+kind = "pytest"
+paths = ["scripts/gate", "scripts/layout", "scripts/orchestrator"]
+processes = 4
+test_timeout = 300
+timeout = 1800
+skip_if_only = ["**/*.md"]

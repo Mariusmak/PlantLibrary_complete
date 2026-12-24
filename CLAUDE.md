@@ -1,8 +1,8 @@
 # SW_Development — PlantLibrary superproject
 
 It owns no product code: it pins the six suite repositories as submodules and carries the skills and agents their
-sessions use, the gate they run, the static checks over all seven repositories, and the records of the cross-repository
-programs. This file binds every session started here and in a suite; each suite `CLAUDE.md` adds that suite's parameters.
+sessions use, the gate they run, the driver, the static checks over all seven repositories, and the records of the
+cross-repository programs. This file binds every session started here and in a suite; each suite `CLAUDE.md` adds that suite's parameters.
 The driver gives a suite's session the skills and agents of this repository; started by hand in a suite it is
 `claude --add-dir ..`.
 
@@ -45,6 +45,7 @@ The driver gives a suite's session the skills and agents of this repository; sta
 | `PlantLibrary_PyApp/`, `PlantLibrary_AndroidApp/`, `PlantLibrary_Dashboard/` | The clients: desktop (PySide6, SQLite, offline-first), Android (Kotlin, Compose), web (React, TypeScript, Vite) |
 | `.claude/`, `.agents/README.md` | The one home of the shared skills and agents, never copied into a suite; their origins and what is frozen |
 | `scripts/gate/`, `scripts/harness/`, `scripts/layout/`, `scripts/hygiene/` | The gate (each suite's steps: its own `scripts/gate.toml`); the static guards (`README.md` names the check for each edit); the move of a `STATE.md` to the page layout, its checker, `views/DECISIONS.md` made anew, and `skills_home.py`, which takes skill copies out of a suite; the installed hygiene checker |
+| `NOW.md`, `implementation/QUEUE.md`, `implementation/FINDINGS.md` | Written by the driver: what runs and what waits for the operator (not tracked); this repository's own queue, whose lines are tasks; the findings nobody owns yet. A suite has the last two as well |
 | `rework/`, `reviews/`, `handovers/`, `repo-hygiene/`, `onboarding/`, `hygiene/` | Declared deliverable roots: the open program, audits, handovers, two finished tracks; the hygiene pin and decision record |
 | `archive/` | Retired material (`D-2026-10-14-01`; skills and agents under `skills/`), mapped in its `README.md`; never a requirements source |
 
@@ -61,8 +62,10 @@ A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGI
 - **In a package:** new batches in `batches/<KEY>.md`, decisions in `decisions/`, dated notes in `journal/`; `STATE.md` is
   a page of at most 200 lines, rewritten, never appended. Batches planned before 2026-12-22 drain in the three old files.
   A row's status (its `TASK_CHECKLIST.md` cell or its `## Row` heading) is the only progress truth.
-- **The driver** (from step `P-4`; until then the operator starts each session) runs one lane per suite from
-  `implementation/QUEUE.md`: a session per line, its checks, the pushes, the gitlink commits.
+- **The driver** (`scripts/orchestrator/README.md`) runs one lane per suite and one for the superproject from each
+  `implementation/QUEUE.md`: a session per line, its checks, the pushes, the gitlink commits. No act of the operator holds
+  up a batch: a row that lacks only their sign-off stays open with a decision file marked `[sign-off]`. A finding of a
+  report goes to `implementation/FINDINGS.md` of the suite that has to act.
 - **One writer per repository.** Each suite is its own repository on `main` with its own remote; the superproject, on
   `master` (remote `Mariusmak/PlantLibrary_complete`), records it as a gitlink: the suite commits first, then one
   superproject commit moves the gitlink.
@@ -104,7 +107,8 @@ question register, a runbook's §Q, "listed for veto": the batch's journal file,
    confirms it). Every other session runs on Opus; on Fable only where a wrong judgment costs weeks, with the reason
    stated; never on Haiku. A subagent runs on the model its definition names. An old row's `model` cell (`opus/sol`,
    `sonnet/terra`, `haiku/luna`) is a parsed contract and is left as it is.
-2. **Locks.** `STACK`, `EMULATOR`, `DESKTOP`, `SCREEN`, one holder each on this machine. The driver takes them for the
+2. **Locks.** `STACK`, `EMULATOR`, `DESKTOP`, `SCREEN`, one holder each on this machine; `STACK-R` is a share of the stack
+   for a step that works in a garden of its own and restarts, migrates and seeds nothing. The driver takes them for the
    step that names them; without it, the session makes sure nobody else holds one. A `SCREEN` step announces its start and
    end and asks nothing. Tests, builds and static checks need no lock; a suite runs one gate at a time.
 3. **Headless.** A session that cannot ask writes the question to `.tmp/orchestrator/question.md`, repeats it in its

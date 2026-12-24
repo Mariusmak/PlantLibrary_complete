@@ -25,9 +25,13 @@ Settings (TOML)
 ``suite``      the name printed. ``python``: the interpreter's command, resolved once and put in
                for ``{python}``. ``cores = "performance"`` pins the gate and all it starts to the
                performance cores of a hybrid processor.
+``beside``     path patterns that somebody else commits or writes while the gate runs: in the
+               superproject the gitlinks, its queue and the pages of the driver. They are no change of
+               the work, and one of them that moves is no tree that changed under the run.
 ``[records]``  the part of a batch key before ``-B`` -> the folder of ``<KEY>_gate.json``.
 ``[[step]]``   a machine-tier step; ``[[real]]`` a real-tier step, which may name ``locks`` and
                ``needs_env`` (variables that must be set, so that a leg cannot pass by skipping).
+               ``STACK-R`` is a share of the stack: who holds ``STACK`` holds that too, not the reverse.
 
 A step has a ``name`` and either a ``command`` or ``kind = "pytest"``. Both take ``env``,
 ``unset_env`` and ``timeout`` (seconds, for the command or for one pytest process). ``{python}``,
@@ -271,7 +275,11 @@ def git_paths(root: Path, *args: str) -> list[str]:
     return [entry for entry in done.stdout.decode("utf-8", "replace").split("\0") if entry]
 
 
-def changed_since(root: Path, base: str | None) -> list[str]:
+def matches(path: str, patterns: Sequence[str]) -> bool:
+    return any(PurePosixPath(path).full_match(pattern) for pattern in patterns)
+
+
+def changed_since(root: Path, base: str | None, beside: Sequence[str] = ()) -> list[str]:
     """What the work changed: against ``base`` and against ``UPSTREAM``, so that neither a commit
     that was pushed nor one before ``base`` is missed. Empty when there is nothing to compare."""
     if base and not git(root, "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"):
@@ -291,23 +299,22 @@ def changed_since(root: Path, base: str | None) -> list[str]:
             paths.add(path)
     paths.update(git_paths(root, *diff, "--name-only", "--diff-filter=ADT", "HEAD"))
     paths.update(git_paths(root, "ls-files", "-z", "-o", "--exclude-standard"))
-    return sorted(paths)
+    return sorted(path for path in paths if not matches(path, beside))
 
 
 def is_light(step: Mapping, changed: Sequence[str]) -> bool:
-    patterns = step.get("skip_if_only", [])
-    return bool(changed) and all(
-        any(PurePosixPath(path).full_match(pattern) for pattern in patterns) for path in changed
-    )
+    return bool(changed) and all(matches(path, step.get("skip_if_only", [])) for path in changed)
 
 
-def tree_state(root: Path) -> str:
-    """Head, status and content of the working tree: a run must not change it."""
-    parts = [
-        git(root, "rev-parse", "HEAD"),
-        git(root, "status", "--porcelain", "-uall"),
-        git(root, "diff", "HEAD"),
-    ]
+def tree_state(root: Path, beside: Sequence[str] = ()) -> str:
+    """Head, status and content of the working tree: a run must not change it. With ``beside`` not the
+    head itself but the files it holds, without those."""
+    head = git(root, "rev-parse", "HEAD")
+    if beside:
+        entries = git(root, "ls-tree", "-r", "-z", "HEAD").split("\0")
+        head = "\0".join(entry for entry in entries if not matches(entry.partition("\t")[2] or "-", beside))
+    rest = ["--", ".", *(f":(exclude,glob){pattern}" for pattern in beside)]
+    parts = [head, git(root, "status", "--porcelain", "-uall", *rest), git(root, "diff", "HEAD", *rest)]
     return hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 
@@ -778,6 +785,7 @@ def resolve_python(command: Sequence[str]) -> str:
 
 def real_steps(settings: Mapping, names: Sequence[str], held: Sequence[str]) -> list[dict]:
     known = {step["name"]: step for step in settings.get("real", [])}
+    held = [*held, *(["STACK-R"] if "STACK" in held else [])]
     chosen = []
     for name in names:
         if name not in known:
@@ -847,15 +855,16 @@ def gate(root: Path, args: argparse.Namespace) -> int:
         python = resolve_python(settings.get("python", [sys.executable]))
         asks = quick or (not args.full and any("skip_if_only" in step for step in steps))
         base = args.base or ("HEAD" if quick else None)
-        changed_paths = changed_since(root, base) if asks else []
+        beside = settings.get("beside", [])
+        changed_paths = changed_since(root, base, beside) if asks else []
         context = Context(root, folder, python, args.processes, changed_paths, quick, named)
         started = time.monotonic()
         at = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
         head = git(root, "rev-parse", "HEAD").strip()
         changed = len(git(root, "status", "--porcelain", "-uall").splitlines())
-        before = tree_state(root)
+        before = tree_state(root, beside)
         results = [run_step(step, context) for step in steps]
-        if tree_state(root) != before:
+        if tree_state(root, beside) != before:
             results.append(Result("tree", details=["the tree changed while the gate ran"]))
         states = {result.state for result in results}
         verdict = next(state for state in (RED, NOT_RUN, GREEN) if state in states)
