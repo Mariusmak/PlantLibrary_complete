@@ -449,12 +449,12 @@ set by its plan act under session rule 1.
 - **`PY2-P03`** (wave 4). Queue when: V1 is tagged in this suite.
 
   ```
-  | todo | PY2-P03 | plan | opus | high | - | PY1-P12 | Plan into System_V2_Implementation the findings of priority P2 that no row owns: G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_pyapp_core.md, G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_pyapp_gui.md, G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/screens/desktop/INDEX_desktop.md and the PyApp lines of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/01_unowned_findings.md; grouped by module, at most six rows a batch; a finding that a done row already repaired is struck with its commit. Also the label sheet of slice F4-S2 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: a QR label per plant that the phone opens. Risk M. |
+  | todo | PY2-P03 | plan | opus | high | - | PY1-P12 | Plan into System_V2_Implementation the findings of priority P2 that no row owns: G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_pyapp_core.md, G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_pyapp_gui.md, G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/screens/desktop/INDEX_desktop.md and the PyApp lines of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/01_unowned_findings.md; grouped by module, at most six rows a batch; a finding that a done row already repaired is struck with its commit. The label sheet of slice F4-S2 is planned by PY2-P20. Risk M. |
   ```
 - **`PYGP2-P01`** (wave 3). Queue when: slice GP2-A is built in this suite (the batches of PYGP1-P02).
 
   ```
-  | todo | PYGP2-P01 | plan | opus | high | - | PYGP1-P02, SCGP2-P01 | Plan into Garden_Planner_V2 slice GP2-B of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the desktop: the canvas fills the window and the panels fold away; tools with icon, name and key; a palette that shows the drawings, with search, favourites and used lately; names on plants; inspector fields for everything drawn (line width, kind, text, height); snapping edge to edge with guides; layers with a lock; a list that does not cut its names (sources G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_garden_planner.md GP-11 to GP-15, GP-19, GP-20, GP-26, GP-28). The page contract of SCGP2-P01 comes first. Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
+  | todo | PYGP2-P01 | plan | opus | high | - | PYGP1-P02, SCGP2-P01 | Plan into Garden_Planner_V2 slice GP2-B of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the desktop: the canvas fills the window and the panels fold away; tools with icon, name and key; a palette that shows the drawings, with search, favourites and used lately; names on plants; inspector fields for everything drawn (line width, kind, text, height); layers with a lock (snapping with guides is built by PYGP2-P20); a list that does not cut its names (sources G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_garden_planner.md GP-11 to GP-15, GP-19, GP-20, GP-26, GP-28). The page contract of SCGP2-P01 comes first. Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
   ```
 - **`PYGP2-P02`** (wave 4). Queue when: slice GP2-B is built in this suite.
 
@@ -469,7 +469,7 @@ set by its plan act under session rule 1.
 - **`PYGP2-P04`** (wave 5). Queue when: the batches of SVGP2-P01 are built.
 
   ```
-  | todo | PYGP2-P04 | plan | opus | high | - | PYGP2-P01, SCGP2-P03, SVGP2-P01 | Plan into Garden_Planner_V2 slices GP2-F and GP2-G of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the desktop, against the contract of SCGP2-P03 and the Server's SVGP2-P01: a photo, site plan or map picture as the background, set to scale by two points and their distance, faded and locked; curved edges; align, distribute, group; dimension lines that stay. Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
+  | todo | PYGP2-P04 | plan | opus | high | - | PYGP2-P01, SCGP2-P03, SVGP2-P01 | Plan into Garden_Planner_V2 slices GP2-F and GP2-G of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the desktop, against the contract of SCGP2-P03 and the Server's SVGP2-P01: a photo, site plan or map picture as the background, set to scale by two points and their distance, faded and locked; curved edges; group; dimension lines that stay (align and distribute are built by PYGP2-P20); a picture as an own object through the same media route, and the SVG import that only converts (slice OB-6 of G:/Programmierung/_orchestrator_cr/features_2026-12-24/PL-order/DESIGN.md, heading Point 2: own objects). Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
   ```
 - **`PYGP2-P05`** (wave 5). Queue when: the plant file of SC2-P02 is reviewed and the vectors of SCGP2-P03 are built.
 
@@ -492,7 +492,7 @@ set by its plan act under session rule 1.
 - **`SV1-P05`** (wave 2).
 
   ```
-  | todo | SV1-P05 | plan | opus | xhigh | - | SC1-P05 | Create the package implementation/System_V2_Implementation with the prefix SV2 (scripts/gate.toml [records], the hygiene roots, SCOPE.md with the standing invariants of the V1 package); the package argument of this line is only its carrier. Plan the Server's share of slices F1-S3, F1-S7 and F2-S2 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md against the contract of SharedContracts line SC1-P05: reference pictures of a species copied into the object store with author, licence and source (stored unasked only when CC0, public domain, CC BY or CC BY-SA; the licence is parsed per picture and never trusted from a filter); thumbnails in three widths made by the worker; routes to list a plant's photos, attach a reference picture, download for a profile shared with the garden, delete, choose the preview (SV-01, SV-11); signed addresses on the public base address; care facts writable with source and confirmed flag (SV-03); a seed with six real CC0 photos and their credit. Every row's proof meets PostgreSQL and a real object store. Risk H. |
+  | todo | SV1-P05 | plan | opus | xhigh | - | SC1-P05 | Create the package implementation/System_V2_Implementation with the prefix SV2 (scripts/gate.toml [records], the hygiene roots, SCOPE.md with the standing invariants of the V1 package); the package argument of this line is only its carrier. Plan the Server's share of slices F1-S3, F1-S7 and F2-S2 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md against the contract of SharedContracts line SC1-P05: reference pictures of a species copied into the object store with author, licence and source (stored unasked only when CC0, public domain, CC BY or CC BY-SA; the licence is parsed per picture and never trusted from a filter); thumbnails in three widths made by the worker; routes to list a plant's photos, attach a reference picture, download for a profile shared with the garden, delete, choose the preview (SV-01, SV-11); signed addresses on the public base address; care facts writable with source and confirmed flag (SV-03); the upload takes organ with the word label that SC2-P20 announces; a seed with six real CC0 photos and their credit. Every row's proof meets PostgreSQL and a real object store. Risk H. |
   ```
 - **`SVGP1-P01`** (wave 2).
 
@@ -502,7 +502,7 @@ set by its plan act under session rule 1.
 - **`SV2-P01`** (wave 3). Queue when: the batches of SV1-P05 are built.
 
   ```
-  | todo | SV2-P01 | plan | opus | high | - | SV1-P05 | Plan into System_V2_Implementation what phone and web need next (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F5-S5, F4-S4, F4-S6; source G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_server_contracts.md SV-08): the members of a garden for its owner (list, add by e-mail, change role, remove) and a user created on the first valid bearer token; a care task created by push; a harvest event with an amount. Risk H. |
+  | todo | SV2-P01 | plan | opus | high | - | SV1-P05 | Plan into System_V2_Implementation what phone and web need next (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F5-S5, F4-S4, F4-S6; source G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_server_contracts.md SV-08): a care task created by push. The members of a garden, the user on the first valid token and the harvest with its amount are planned by SV2-P21 and SV2-P20. Risk H. |
   ```
 - **`SV2-P02`** (wave 4). Queue when: V1 is tagged in this suite.
 
@@ -540,7 +540,7 @@ set by its plan act under session rule 1.
 - **`SCGP1-P01`** (wave 1).
 
   ```
-  | todo | SCGP1-P01 | plan | fable | xhigh | - | SY1-P04 | Create the package implementation/Garden_Planner_V2 with the prefix SCGP2 (scripts/gate.toml [records], the hygiene roots, SCOPE.md with the standing invariants of the V1 package); the package argument of this line is only its carrier. Plan slice GP2-A of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3: sync-contracts/plan_elements.json becomes the one source of the object catalogue (id, name, other names, category, default, smallest and largest size, ratio lock, layer, a scaling mode of stretch, tile, nine-slice or radial, optional properties); the manifest, the gallery fixture and the element sheet are generated from it; surface and line kinds become entries; the catalogue ships as its own versioned bundle apart from the design version (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/MASTER_RUNBOOK.md section 3, R-8, recorded by SY1-P04); the rules that both clients and the Server implement become shared vectors (resize of a rotated shape, overlap, re-homing, the Server's limits). Nothing a user sees changes. Fable, because this format sets the price of every later planner slice in four suites. Risk H. |
+  | todo | SCGP1-P01 | plan | fable | xhigh | - | SY1-P04 | Create the package implementation/Garden_Planner_V2 with the prefix SCGP2 (scripts/gate.toml [records], the hygiene roots, SCOPE.md with the standing invariants of the V1 package); the package argument of this line is only its carrier. Plan slice GP2-A of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3: sync-contracts/plan_elements.json becomes the one source of the object catalogue (id, name, other names, category, default, smallest and largest size, ratio lock, layer, a scaling mode of stretch, tile, nine-slice or radial, optional properties); the manifest, the gallery fixture and the element sheet are generated from it; surface and line kinds become entries; the catalogue ships as its own versioned bundle apart from the design version (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/MASTER_RUNBOOK.md section 3, R-8, recorded by SY1-P04); the rules that both clients and the Server implement become shared vectors (resize of a rotated shape, overlap, re-homing, the Server's limits). The prefix u- of an object id is reserved for objects made by users and the bundle's check holds that; each client's catalogue lookup is one function with two sources, the bundle and the garden's own objects, the second empty for now; the drawing vocabulary (the primitives and the eleven paint roles) is a schema of the bundle (G:/Programmierung/_orchestrator_cr/features_2026-12-24/PL-order/DESIGN.md, heading What must be added to SC1-P05 and SCGP1-P01). Nothing a user sees changes. Fable, because this format sets the price of every later planner slice in four suites. Risk H. |
   ```
 - **`SC2-P01`** (wave 2).
 
@@ -555,7 +555,7 @@ set by its plan act under session rule 1.
 - **`SC2-P03`** (wave 3).
 
   ```
-  | todo | SC2-P03 | plan | opus | high | - | SV2-P01 | Plan into System_V2_Implementation the contract step for Server line SV2-P01 (the members of a garden, a care task created by push, a harvest event with an amount): entities, export, diff, the regenerated clients. Risk M. |
+  | todo | SC2-P03 | plan | opus | high | - | SV2-P01 | Plan into System_V2_Implementation the contract step for Server line SV2-P01 (a care task created by push; the members of a garden and the harvest are served by SC2-P23 and SC2-P22): entities, export, diff, the regenerated clients. Risk M. |
   ```
 - **`SC2-P04`** (wave 3). Queue when: `SC1-P05` is done (the package exists).
 
@@ -605,7 +605,7 @@ set by its plan act under session rule 1.
   ```
   | todo | WD2-P01 | plan | opus | high | - | WD1-P04, SC2-P01 | Plan into System_V2_Implementation slices F1-S6, F2-S3 (web) and F5-S4 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: one PlantPicture component (fixed box, lazy, a drawn placeholder by growth habit instead of a grey square, the credit when large) on Plants as table and cards, the garden plant, the species page, Add plant and the planner's palette; Your photos with upload and the choice of the preview; the species page shows growth, safety and the twelve care months and hides an empty group; correct this fact. Risk M. |
   ```
-- **`WD2-P02`** (wave 4). Queue when: the batches of SC2-P03 are built.
+- **`WD2-P02`** (wave 4). **Falls away** (section 10): `WD2-P22` plans it, larger. Never queued.
 
   ```
   | todo | WD2-P02 | plan | opus | high | - | WD1-P04, SC2-P03 | Plan into System_V2_Implementation slice F5-S5 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: the members of a garden in Settings, against the contract step SC2-P03. Risk M. |
@@ -623,7 +623,7 @@ set by its plan act under session rule 1.
 - **`WGP2-P01`** (wave 3). Queue when: slice GP2-A is built in this suite (the batches of WGP1-P04).
 
   ```
-  | todo | WGP2-P01 | plan | opus | high | - | WGP1-P04, SCGP2-P01 | Plan into Garden_Planner_V2 slice GP2-B of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the web: the canvas fills the window and the panels fold away; tools with icon, name and key; a palette that shows the drawings, with search, favourites and used lately; names on plants; inspector fields for everything drawn (line width, kind, text, height); snapping edge to edge with guides; layers with a lock; a list that does not cut its names (sources G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_garden_planner.md GP-11 to GP-15, GP-19, GP-20, GP-26, GP-28). The page contract of SCGP2-P01 comes first. Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
+  | todo | WGP2-P01 | plan | opus | high | - | WGP1-P04, SCGP2-P01 | Plan into Garden_Planner_V2 slice GP2-B of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the web: the canvas fills the window and the panels fold away; tools with icon, name and key; a palette that shows the drawings, with search, favourites and used lately; names on plants; inspector fields for everything drawn (line width, kind, text, height); layers with a lock (snapping with guides is built by WGP2-P21); a list that does not cut its names (sources G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_garden_planner.md GP-11 to GP-15, GP-19, GP-20, GP-26, GP-28). The page contract of SCGP2-P01 comes first. Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
   ```
 - **`WGP2-P02`** (wave 4). Queue when: slice GP2-B is built in this suite.
 
@@ -638,7 +638,7 @@ set by its plan act under session rule 1.
 - **`WGP2-P04`** (wave 5). Queue when: the batches of SVGP2-P01 are built.
 
   ```
-  | todo | WGP2-P04 | plan | opus | high | - | WGP2-P01, SCGP2-P03, SVGP2-P01 | Plan into Garden_Planner_V2 slices GP2-F and GP2-G of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the web, against the contract of SCGP2-P03 and the Server's SVGP2-P01: a photo, site plan or map picture as the background, set to scale by two points and their distance, faded and locked; curved edges; align, distribute, group; dimension lines that stay. Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
+  | todo | WGP2-P04 | plan | opus | high | - | WGP2-P01, SCGP2-P03, SVGP2-P01 | Plan into Garden_Planner_V2 slices GP2-F and GP2-G of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md F3 for the web, against the contract of SCGP2-P03 and the Server's SVGP2-P01: a photo, site plan or map picture as the background, set to scale by two points and their distance, faded and locked; curved edges; group; dimension lines that stay (align and distribute are built by WGP2-P21); a picture as an own object through the same media route (slice OB-6 of G:/Programmierung/_orchestrator_cr/features_2026-12-24/PL-order/DESIGN.md, heading Point 2: own objects). Every row closes with the capture set of the planner in both themes at three window sizes, judged by the GUI reviewer agent against the page contract. Risk M. |
   ```
 - **`WGP2-P05`** (wave 5). Queue when: the plant file of SC2-P02 is reviewed and the vectors of SCGP2-P03 are built.
 
@@ -681,22 +681,22 @@ set by its plan act under session rule 1.
 - **`AN1-P05`** (wave 1).
 
   ```
-  | todo | AN1-P05 | plan | opus | high | - | AN1-P02, SY1-P04 | Create the package implementation/System_V2_Implementation with the prefix AN2 (scripts/gate.toml [records], the hygiene roots, SCOPE.md with the standing invariants of the V1 package); the package argument of this line is only its carrier. Plan slices F4-S1 and F4-S5 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: edit a plant on the phone (status, place, name, health, delete with undo; source G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_android.md AN-10); Done and Snooze on the reminder itself, and a reminder inside quiet hours moves to their end instead of vanishing (AN-16); a tick on Water records a watering event, with undo (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/MASTER_RUNBOOK.md section 3, R-21: do not ask again). No contract change. Their lines stand after the V1 lines. Risk M. |
+  | todo | AN1-P05 | plan | opus | high | - | AN1-P02, SY1-P04 | Create the package implementation/System_V2_Implementation with the prefix AN2 (scripts/gate.toml [records], the hygiene roots, SCOPE.md with the standing invariants of the V1 package); the package argument of this line is only its carrier. Plan slices F4-S1 and F4-S5 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: edit a plant on the phone (status, place, name, health, delete with undo; source G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/raw/05_code_android.md AN-10); Done and Snooze on the reminder itself, and a reminder inside quiet hours moves to their end instead of vanishing (AN-16); a tick on Water records a watering event, with undo (G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/MASTER_RUNBOOK.md section 3, R-21: do not ask again). No contract change. The line of the batch that edits a plant (F4-S1) stands directly behind this line and before ADM1-P02, because the operator's order of 2026-12-24 asks for editing on the phone; the other lines stand after the V1 lines. Risk M. |
   ```
 - **`AN2-P01`** (wave 3). Queue when: the batches of SC2-P01 are built (the regenerated client exists).
 
   ```
-  | todo | AN2-P01 | plan | opus | high | - | AN1-P05, SC2-P01 | Plan into System_V2_Implementation slices F1-S5 and F2-S3 (phone) of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: one rule for the picture of a plant (the chosen photo, else the newest, else the species' reference picture, else a drawn placeholder by growth habit), Room version 4, pictures on the list, Today, Tasks, Add and on the plant page with the credit; the plant page shows growth, safety and the twelve care months, and a fact can be corrected. Proof on the emulator: reinstall, sign in, sync, the picture is there; airplane mode, it is still there. Risk H. |
+  | todo | AN2-P01 | plan | opus | high | - | AN1-P05, SC2-P01 | Plan into System_V2_Implementation slices F1-S5 and F2-S3 (phone) of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: one rule for the picture of a plant (the chosen photo, else the newest, else the species' reference picture, else a drawn placeholder by growth habit), Room version 4, pictures on the list, Today, Tasks, Add and on the plant page with the credit; the plant page shows growth, safety and the twelve care months, and a fact can be corrected. The mark of a label photo that AN2-P20 keeps on the phone goes up as organ label, and a photo's menu has mark as label or plant, caption, make it the plant's picture and delete. Proof on the emulator: reinstall, sign in, sync, the picture is there; airplane mode, it is still there. Risk H. |
   ```
 - **`AN2-P02`** (wave 4). Queue when: the batches of AN2-P01 are built.
 
   ```
-  | todo | AN2-P02 | plan | opus | high | - | AN2-P01 | Plan into System_V2_Implementation slices F4-S2 and F4-S3 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: a plant opens from a QR or NFC label through plantlibrary://plant/{id}; the photo timeline with the true dates and a then-and-now view. Risk M. |
+  | todo | AN2-P02 | plan | opus | high | - | AN2-P01 | Plan into System_V2_Implementation slices F4-S2 and F4-S3 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md: (the label of F4-S2 is planned by AN2-P22) the photo timeline with the true dates and a then-and-now view. Risk M. |
   ```
 - **`AN2-P03`** (wave 4). Queue when: the batches of SC2-P03 are built.
 
   ```
-  | todo | AN2-P03 | plan | opus | high | - | AN1-P05, SC2-P03 | Plan into System_V2_Implementation slices F4-S4 and F4-S6 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md against the contract step SC2-P03: own tasks with repeat; one tap for many plants (watered the whole bed), all event types, a harvest with its amount. Risk M. |
+  | todo | AN2-P03 | plan | opus | high | - | AN1-P05, SC2-P03 | Plan into System_V2_Implementation slices F4-S4 and F4-S6 of G:/Programmierung/_orchestrator_cr/audit/PlantLibrary/areas/07_features.md against the contract step SC2-P03: own tasks with repeat; one tap for many plants (watered the whole bed), all event types. The harvest with its amount is planned by AN2-P21. Risk M. |
   ```
 - **`AN2-P04`** (wave 4). Queue when: the batches of SCGP1-P01 are built (the catalogue bundle exists).
 
@@ -774,3 +774,39 @@ Nothing here stops a lane. Each line says what it unlocks.
 
 Already queued from this audit before this file was written: `SV1-P02` (done; `SV1-B19`, `SV1-B20`), `SV1-P03`
 (done; `SV1-B21`), `WD1-P02` (done; `WD1-B24`, `WD1-B25`), `WD1-P03`, `WGP1-P03`.
+
+## 10. The operator's orders of the evening of 2026-12-24
+
+About 23:07 the operator ordered, for PlantLibrary: the web planner with the desktop planner's functions; own objects
+made on the desktop, synced and placeable on the web; align to other objects; the phone's main use, a new plant by its
+name with several photos of plant and label, to be edited later; text read from a label; NFC tags and QR codes that open
+a plant; harvest logged on the phone; several gardens, created, shared and switched on all three clients; an account that
+a person registers themselves; and more useful features, worked out by Fable 5.2 sessions. About 23:15: an administration
+of the whole ecosystem, on the web if that is enough, with a separate account if useful. "Start sessions for the points
+above with the recommended model on your own so the things will be planned and implemented".
+
+Three designs answer it. They lie in `rework/PROPOSAL_features_2026-12-25/` (a copy; the lines name the working copies in
+`G:/Programmierung/_orchestrator_cr/features_2026-12-24/`):
+
+| Folder | What | Decisions | Lines |
+|---|---|---|---|
+| `order/` | the nine points of the first order: `DESIGN.md`, the planner's matrix `PARITY.md` | `R-23` to `R-55` | 34, ids `P20` to `P30` |
+| `admin/` | the Administration: `PROPOSAL.md` for the operator, `DESIGN.md` | `R-A1` to `R-A47` | 18, ids from `P61` |
+| `ideas/` | fifteen further features, `N1` to `N15` | `PI-01` to `PI-29` | 42, ids from `P31` |
+
+The decisions marked with a diamond there may be vetoed by the operator; silence means they stand. They were taken under the
+delegation of 2026-12-24 and are filed by the Workspace's lines `SY2-P20`, `SY2-P31` and `SY2-P61`.
+
+**The order of work** from here on (it changes section 4 and the target order of section 6 where they differ):
+
+1. Repairs of P0 and P1 and the running V1 lines, as before.
+2. The V2 packages come earlier: `SV1-P05`, `AN1-P05`, `WD1-P04`, `PY1-P12`; so does `GP2-A` on both planners.
+3. The lines of `order/`, by its table "The order over all suites". What the operator can use first: the desktop's garden
+   from a list, the phone's new plant, harvest, tags and codes.
+4. The Administration's ground `SV2-P61` before registration (`SV2-P22`); then its groups C to H.
+5. The lines of `ideas/`, group A first; then the other V2 lines of section 6, each when its "Queue when" holds.
+6. `SV2-P01` and `SC2-P03` (what is left of them: a task created by push) before `SC2-P31`.
+
+Thirteen lines of section 6 were changed for this (`SCGP1-P01` in its queue too) and one falls away (`WD2-P02`). A
+line of the three files is put into a queue with the changes that `order/QUEUE_LINES.md` ("Against PL-ideas", "Against
+PL-admin") and `admin/QUEUE_LINES.md` ("Lines of the other plans that change") name.
