@@ -7,7 +7,12 @@ python = ["py", "-3.14"]
 
 [[step]]
 name = "unit-tests"
-command = ["{root}/gradlew.bat", "testDebugUnitTest", "--continue", "--console=plain"]
+# One process instead of three, ended with the check: the Kotlin compiler's own process and the daemon that stays
+# took about 4 GB beside the sessions, and the machine's memory ran out (2026-12-25).
+command = [
+  "{root}/gradlew.bat", "testDebugUnitTest", "--continue", "--console=plain",
+  "--no-daemon", "--max-workers=2", "-Pkotlin.compiler.execution.strategy=in-process",
+]
 timeout = 1800
 
 [step.env]
