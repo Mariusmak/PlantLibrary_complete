@@ -16,6 +16,7 @@ from test_drive import PACKAGE, finished, git, line, text
 
 import clean_checkout
 import consumers
+import machine_lock
 
 READS = """
 import json, sys
@@ -63,6 +64,18 @@ class Consumers(test_drive.DriverCase):
     def step_with(self, client: str, *more: dict, **files: str) -> tuple[int, str]:
         self.acts("SC1-B01", finished("SC-V1-R-01", write={CLIENT: client, **files}), *more)
         return self.drive("run")
+
+    def test_the_try_waits_for_the_machine(self) -> None:
+        self.acts("SC1-B01", finished("SC-V1-R-01", write={CLIENT: '{"name": 1, "care": 3}\n'}))
+        with machine_lock.held(machine_lock.HEAVY, "PhotoViewer: gate", 0, print) as mine:
+            self.assertTrue(mine)
+            thread, results = self.beside("run")
+            self.wait_until(lambda: "consumers SC1-B01: waits for the machine's lock 'heavy': PhotoViewer: gate" in self.scratch("log.md"))
+            self.assertNotIn("the consumers took", self.scratch("log.md"))
+        thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+        self.assertIn("the consumers took", self.scratch("log.md"))
+        self.assertIsNone(machine_lock.holder(machine_lock.HEAVY))
 
     def test_a_contract_that_breaks_a_consumer_is_not_pushed(self) -> None:
         before = git(self.repo("SharedContracts"), "rev-parse", "origin/main")

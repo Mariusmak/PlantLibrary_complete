@@ -17,6 +17,7 @@ import textwrap
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 GATE = Path(__file__).resolve().parent / "gate.py"
 PYTEST_STEP = """
@@ -685,6 +686,35 @@ class CouldNotRun(GateCase):
         code, out = self.gate()
         self.assertEqual((2, True), (code, "another gate" in out))
         self.assertEqual(0, first.wait())
+
+    def test_a_sessions_gate_holds_the_machines_lock_and_another_one_takes_none(self) -> None:
+        machine = self.suite / "machine"
+        self.write("look.py", "from pathlib import Path\np = Path('machine/heavy.lock')\nPath('seen').write_text(p.read_text() if p.is_file() else '')\n")
+        self.settings('[[step]]\nname = "a"\ncommand = ["{python}", "look.py"]\n')
+        for who in ("PlantLibrary session: gate PyApp PY1-B01", ""):
+            code, out = self.gate(PLANTLIBRARY_GATE_TURN=who, MACHINE_LOCK_DIR=str(machine))
+            self.assertEqual(0, code, out)
+            seen = (self.suite / "seen").read_text("utf-8")
+            self.assertEqual(who, json.loads(seen)["holder"] if seen else "")
+            self.assertFalse((machine / "heavy.lock").exists())
+
+    def test_a_sessions_gate_waits_for_another_heavy_run(self) -> None:
+        sys.path.insert(0, str(GATE.parents[1] / "orchestrator"))
+        import machine_lock
+
+        self.settings('[[step]]\nname = "a"\ncommand = ["{python}", "-c", "open(\'up\', \'w\')"]\n')
+        turn = {"PLANTLIBRARY_GATE_TURN": "a session", "MACHINE_LOCK_DIR": str(self.suite / "machine")}
+        with mock.patch.dict(os.environ, turn):
+            with machine_lock.held(machine_lock.HEAVY, "PhotoViewer: gate", 0, print) as mine:
+                self.assertTrue(mine)
+                waiting = subprocess.Popen(
+                    [sys.executable, "-B", str(GATE)], cwd=self.suite, stdout=subprocess.PIPE, text=True, encoding="utf-8"
+                )
+                self.assertIn("a session: waits for the machine's lock 'heavy': PhotoViewer: gate", waiting.stdout.readline())
+                self.assertFalse((self.suite / "up").exists())
+            out = waiting.communicate(timeout=60)[0]
+        self.assertEqual(0, waiting.returncode, out)
+        self.assertTrue((self.suite / "up").exists())
 
     def test_a_tree_that_changes_under_the_run_has_no_verdict(self) -> None:
         self.write(".gitignore", ".tmp/\n")

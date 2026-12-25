@@ -78,6 +78,7 @@ passes, is skipped or no longer exists is red until its line goes. A listed test
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
 import datetime as dt
 import hashlib
@@ -105,6 +106,8 @@ LOAD_DAYS = 14
 UPSTREAM = "origin/main"
 LIGHT = "light (package files only)"
 LOAD_LIMIT = 3
+TURN = "PLANTLIBRARY_GATE_TURN"  # set by the driver for its sessions (drive.py, GATE_TURN)
+TURN_WAIT_S = 45 * 60.0  # as long as the driver waits; then the gate goes on without the lock
 QUICK_FILES = 40  # of the pytest files that touch a change; what a session waits for
 GREEN, RED, NOT_RUN = "green", "red", "not run"
 EXIT = {GREEN: 0, RED: 1, NOT_RUN: 2}
@@ -910,6 +913,18 @@ def gate(root: Path, args: argparse.Namespace) -> int:
         lock.close()
 
 
+def machine_turn() -> contextlib.AbstractContextManager[object]:
+    """The machine's lock ``heavy`` for a gate that a session of the driver runs itself: the driver
+    names it in the variable, and takes the lock on its own for the gates it runs."""
+    who = os.environ.get(TURN)
+    if not who:
+        return contextlib.nullcontext()
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "orchestrator"))
+    import machine_lock
+
+    return machine_lock.held(machine_lock.HEAVY, who, TURN_WAIT_S, lambda text: print(text, flush=True))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--record", metavar="KEY", help="write the batch's record")
@@ -923,7 +938,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
-        return gate(Path.cwd(), args)
+        with machine_turn():
+            return gate(Path.cwd(), args)
     except CouldNotRun as error:
         print(f"GATE NOT RUN  {error}")
         return EXIT[NOT_RUN]

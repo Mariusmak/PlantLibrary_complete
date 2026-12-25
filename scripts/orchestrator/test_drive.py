@@ -1088,6 +1088,16 @@ class Gates(DriverCase):
         self.assertIsNone(machine_lock.holder(machine_lock.HEAVY))
 
 
+    def test_a_sessions_own_gate_is_told_to_take_the_machines_lock(self) -> None:
+        self.queue(PyApp=[line("PY1-B01")], Workspace=[line("SY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        self.acts("SY1-B01", finished("SY-V1-R-01"))
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.calls("PY1-B01")[0]["turn"], "PlantLibrary session: gate PyApp PY1-B01")
+        self.assertIsNone(self.calls("SY1-B01")[0]["turn"])
+
+
 class Recommended(DriverCase):
     def test_a_recommended_question_is_answered_at_once_and_one_about_money_waits(self) -> None:
         self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")], Workspace=[line("SY1-B01")])

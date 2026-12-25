@@ -140,9 +140,11 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   a red gate. Red before as well: `log.md` says so and the step goes on. A break that is meant needs a decision file of the step with the mark `[breaks <Suite>]`;
   it is pushed, and stands under "decided in your name". A check that cannot run (no network for `npm ci`) fails the step: `close <ID> --at <sha>` tries it again. Not covered: the device
   tests of the AndroidApp. Replayed over `SC1-B25` (contract 1.10.0), it names the 71 client tests of the PyApp that the push had turned red.
-- **The machine's lock** (`machine_lock.py`, its head is the format): the PyApp's gate, and in the nightly also a gate with an
-  emulator, waits up to 45 minutes for another project's heavy run, says so, and then goes on without it. Folder:
-  `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not covered: a gate that a session runs itself.
+- **The machine's lock** (`machine_lock.py`, its head is the format): a gate of the PyApp, the Dashboard or the AndroidApp, the
+  driver's and since 2026-12-25 also one that a session runs itself (`PLANTLIBRARY_GATE_TURN` in its environment, read by `gate.py`), the try
+  of contracts with their consumers, and in the nightly the PyApp's gate and one with an emulator: each waits up to 45 minutes for another
+  heavy run, says so, and then goes on without it. Folder: `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not
+  covered: tests that a session starts without the gate, and what an emulator itself takes.
 - **The machine's emulator slot** (`emulator`, the same folder and format): a step with `EMULATOR` holds it as long as its session
   lasts, a nightly gate with an emulator as long as it runs. It does not start into another project's heavy run: it
   waits for that up to 45 minutes, and does not take `heavy` itself, for that would be hours.

@@ -71,6 +71,7 @@ def main(argv: list[str]) -> int:
         "locks": sorted(p.name for p in locks.glob("*")) if locks.is_dir() else [],
         "nested": "CLAUDECODE" in os.environ,
         "evidence": os.environ.get("PLANTLIBRARY_EVIDENCE"),
+        "turn": os.environ.get("PLANTLIBRARY_GATE_TURN"),
         "began": began,
     }
     record = plan / "calls" / f"{began}-{ident}.json"

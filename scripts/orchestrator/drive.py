@@ -83,7 +83,11 @@ STACK_RETRY_S = 5 * 60.0
 STACK_TRIES = 3  # so often the driver stays up for a stack that does not start
 READY_S = 10.0
 NIGHTLY_H = 26.0  # `run` starts a nightly when the last whole one is older
-HEAVY_SUITE = "PyApp"  # its gate has a slot of its own, and takes the machine's lock
+HEAVY_SUITE = "PyApp"  # its gate has a slot of its own
+# Their gates take the machine's lock, the driver's and a session's own (GATE_TURN), and so does the try of the
+# contracts with their consumers: in the night to 2026-12-25 each met PhotoViewer's gate and the 32 GB ran out.
+MACHINE_SUITES = (HEAVY_SUITE, "Dashboard", "AndroidApp")
+GATE_TURN = "PLANTLIBRARY_GATE_TURN"  # read by scripts/gate/gate.py: who asks for the lock
 GATE_RESUMES = 2  # how often a red complete gate goes back to the session that made the commit
 MACHINE_WAIT_S = 45 * 60.0  # PhotoViewer's gate takes 8 to 17 minutes
 RESERVE_S = 60 * 60.0  # a line that waited so long for its locks gets the next turn at each
@@ -1385,6 +1389,7 @@ class Driver:
         arguments = session_arguments(
             self.cfg, step["id"], step["model"], step["effort"], step["session"], resume
         )
+        turn = {GATE_TURN: f"PlantLibrary session: gate {suite} {step['id']}"} if suite in MACHINE_SUITES else {}
         with (
             (runs / f"{name}.prompt.txt").open("rb") as stdin,
             (runs / f"{name}.json").open("wb") as stdout,
@@ -1393,7 +1398,7 @@ class Driver:
             process = subprocess.Popen(
                 [*command, *arguments],
                 cwd=self.cfg.repo(suite),
-                env={**child_environment(), nightly.STEP: step["id"]},
+                env={**child_environment(), nightly.STEP: step["id"], **turn},
                 stdin=stdin,
                 stdout=stdout,
                 stderr=stderr,
@@ -1544,8 +1549,9 @@ class Driver:
         self.log(f"{step['id']}: the contracts {new[:7]} are tried with {', '.join(commits)} before the push")
         stem = self.cfg.scratch / "runs" / f"{step['id']}_{dt.datetime.now():%m%d-%H%M%S}.consumers"
         stem.parent.mkdir(parents=True, exist_ok=True)
-        started = time.monotonic()
-        with self.gates[False]:
+        who = f"PlantLibrary driver: consumers {step['id']}"
+        with self.gates[False], machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, self.log):
+            started = time.monotonic()
             try:
                 found = consumers.check(self.cfg.root, new, old, commits, child_environment(), stem, nightly.red_tests)
             except clean_checkout.CannotCheckOut as error:
@@ -1657,7 +1663,7 @@ class Driver:
         who = f"PlantLibrary driver: gate {suite} {name}"
         machine = machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, self.log)
         record = self.cfg.repo(suite) / ".tmp" / "gate" / "record.json"
-        with self.gates[heavy], machine if heavy else contextlib.nullcontext():
+        with self.gates[heavy], machine if suite in MACHINE_SUITES else contextlib.nullcontext():
             before = record.stat().st_mtime_ns if record.is_file() else 0
             started = time.monotonic()
             done = subprocess.run(
