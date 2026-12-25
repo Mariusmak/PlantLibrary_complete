@@ -17,7 +17,6 @@ import json
 import re
 import shutil
 from collections.abc import Callable, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -77,8 +76,8 @@ def check(
         return text, reds or {"the gate"}
 
     def each(suites: Sequence[str], when: str) -> dict[str, tuple[str, set[str]]]:
-        with ThreadPoolExecutor(max_workers=max(1, len(suites))) as pool:
-            return dict(zip(suites, pool.map(lambda name: one(name, when), suites), strict=True))
+        # one after the other: Gradle, vitest and pytest at once took the rest of 32 GB (2026-12-25)
+        return {name: one(name, when) for name in suites}
 
     try:
         found = each(sorted(commits), "after")
