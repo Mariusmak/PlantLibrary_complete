@@ -45,22 +45,30 @@ build. Orders A and B go ahead of other V2 work.
 
 ## 2. State at the change
 
-Written at 11:08 on 2026-12-25.
+Written at 11:23 on 2026-12-25.
 
-**Interim text; it is rewritten when the last steps have ended.**
+**Both projects are quiet:** no driver runs, no machine lock is held, no question waits, everything finished is pushed.
 
-- PlantLibrary: driver run 20 (a background command of the old session) finishes `PY1-B41` and `SV2-B10`, starts nothing new and ends by itself.
-- PhotoViewer: no driver runs. `PV1-B308` in lane b was cut off at about 10:31; its files lie uncommitted in the lane's folder.
+- **PlantLibrary:** done today among others `SC2-B07` (`0df7beb`, harvest and tags in the contract), `SC2-B08` (`7595850`, shared gardens announced),
+  `SV2-B10` (`7342dea`, the Server's harvest part), `PY1-B41` (`26edb2a`, drawings stay on the plan). All four V2 packages exist. No step is
+  interrupted. Startable by `drive.py status`: `SV2-B11`, `SCGP2-B01`, `AN1-B27`; also `PY1-B42`, whose requirement `PY1-B41` is done.
+- **PhotoViewer, main lane:** done today among others `PV1-B311` (`bcc1d44d`) and the plan `P3f-7d` (`3a7f99fd`). Next is `PV1-B312`. Clean and pushed.
+- **PhotoViewer, lane b:** `PV1-B308` was cut off at about 10:31 on 2026-12-25 for want of memory and stands as `running`. Its work lies
+  uncommitted in `G:\Programmierung_PhotoViewer\PhotoLane_b` (3 files changed, 7 new): keep it. Go on with
+  `drive.py --lane b answer PV1-B308 "<what happened, go on>"`; the lane is four commits behind main, all of the queue or a plan.
+- `git status` of the PyApp names 64 design files as modified: only stale stat entries, no changes.
+- Last log numbers used: `C_driver_run20`, `PV_driver_run20`, `PVb_driver_run6`.
+- The old session's recurring check is switched off; it starts nothing any more.
 
 Heads on the remotes:
 
 | Repository | Commit |
 |---|---|
-| superproject, before the commit of this text | `9e71a3c8` |
+| superproject, before the commit of this text | `a77d8725` |
 | Workspace | `aed76f2c` |
 | SharedContracts | `5e5f7c0f` |
-| Server | `00d32a00` |
-| PyApp | `4a312195` |
+| Server | `449a964f` |
+| PyApp | `9742f926` |
 | Dashboard | `7e413511` |
 | AndroidApp | `0d80b9d9` |
 | PhotoViewer | `7004dee1` |
