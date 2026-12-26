@@ -57,10 +57,23 @@ So: **both projects are paused until the operator has decided** (section 3, step
 
 ## 2. State at the change
 
-<!-- state -->
-Written while the approved PhotoViewer chain still ran; the old session fills this section in at the chain's end. **As long as this
-sentence stands here, the old session may still be at work: look for the line `HANDED OVER` in `STATUS.md` before you start anything.**
-<!-- /state -->
+Written at 01:25 on 2026-12-26, after the last approved Fable step.
+
+**Both projects are quiet and paused on the operator's word:** no driver runs, no lock is held, no question waits, no step is cut off, everything
+finished is pushed. The old session's recurring check is switched off; it starts nothing any more.
+
+- **The approved Fable steps are all done:** `SCGP2-P20` (`9c246c1`, own plan objects), `D-13.1` (`148f1878`, design drafts of the new window), `DA-13`
+  (`b62f32f1`, the drafts judged: 40 approved, 19 changed, 2 added, `D-2026-12-26-01`), `NF-C1` (`c4f67531`, the copy into a library, `D-2026-12-26-04`).
+  Before and between them `PV1-B315` (`890eb522`), `F4-0` (`e2216d27`), `AM-19` (`1b7a41d6`), `AM-20` (`caa07f06`), `AM-21` (`fa3902b4`).
+- **PlantLibrary:** startable by `drive.py status`: `AN1-P52`, `WGP1-B15`, `PY1-B42`, `SV2-B17`, `SC1-P52`.
+- **PhotoViewer, main lane:** next in the queue is `PV1-B314`. By `DA-13` the Kit act `D-13.2` (menu C-34, changes to C-24 and C-31) runs before
+  `D-13.3`. With `AM-20` and `AM-21` done, the plan lines `S6-A` and `PK-1` have their first condition met; look at the lanes' plan, section 7, for the rest.
+- **PhotoViewer, lane b:** clean, `PV1-B309` is next; it is 47 commits behind main and takes them in at its start.
+- `git status` of the PyApp names 64 design files as modified: only stale stat entries, no changes.
+- Last log numbers used: `C_driver_run30`, `PV_driver_run29`, `PVb_driver_run7`.
+
+Heads on the remotes: superproject before the commit of this text `593bbffe`, Workspace `aed76f2c`, SharedContracts `fd935536`, Server `cf926be9`, PyApp
+`70996b1c`, Dashboard `7e413511`, AndroidApp `cdd2a9f3`, PhotoViewer `ccaf0502`.
 
 Done by this session on 2026-12-25, all pushed:
 - PlantLibrary: the plans `SC2-P61`, `SC2-P04`, `SVGP1-P01`, `ADM1-P02`, `PYGP1-P02`, `PY1-P54`, `SV1-P52`, `SCGP2-P20` (Fable, own plan objects); the
@@ -88,9 +101,9 @@ PlantLibrary has no Fable line left in any queue or plan. PhotoViewer has three,
 
 | Order | Fable step | What has to run before it | How near |
 |---|---|---|---|
-| 1 | the cut of the search (stage 4), and probably its design drafts | `AM-19` (in the approved chain), then `S4-0` (Opus, a document step) and `Q-1.20` (Sonnet). `S4-0` writes the loop and names the cut's model; the runbook expects Fable | **near**: two small steps. Two reservations: `S4-0`'s block also reads the close register of stage 3f and the consolidation's record, which do not exist yet, so its queue line has to say that it uses what there is and names what is missing; and the cut measures the file-name index at size L, which needs the machine to itself |
+| 1 | the cut of the search (stage 4), and probably its design drafts | `AM-19` is done; `S4-0` (Opus, a document step) and `Q-1.20` (Sonnet). `S4-0` writes the loop and names the cut's model; the runbook expects Fable | **near**: two small steps. Two reservations: `S4-0`'s block also reads the close register of stage 3f and the consolidation's record, which do not exist yet, so its queue line has to say that it uses what there is and names what is missing; and the cut measures the file-name index at size L, which needs the machine to itself |
 | 2 | the first row of `HV-1` (which facts each photo has recorded) | stage 3f's rest (`PV1-B314`, `PV1-B313`, `E-6.2`, `P3f-8` and its batches, `Q-1.17`, `C3f`), then `I-3`, `I-4`, `OP-A`, `P-CONS` and its colour-profile batch, then the plan `HV-1` | far: days of Opus work |
-| 3 | `P3g-C`, the cut of the new window | all of row 2's steps up to all batches of `P-CONS`, then `I-5`, `Q-1.19`, `D-13.3` | far |
+| 3 | `P3g-C`, the cut of the new window | all of row 2's steps up to all batches of `P-CONS`, then `I-5`, `Q-1.19`, `D-13.2`, `D-13.3` | far |
 
 Three plans stand on Opus and could be switched to Fable, **only after asking the operator when one is ready:**
 - `SV2-P22` (registration and the reset link): needs `SC2-B09`, `SC2-B10` and the Server's `SV2-B08`, `SV2-B09`, `SV2-B12` to `SV2-B14` built. Seven builds.
@@ -119,9 +132,9 @@ Orders A and B go ahead of other V2 work. `drive.py status` names what is starta
 
 **PhotoViewer**
 - Main lane: `PV1-B314`, `PV1-B313`, `E-6.2`, `P3f-8` and its batches, `Q-1.17`, then `C3f` and the groups of the runbook's 7.3 to 7.8. The document
-  steps `F4-0`, `AM-19`, `D-13.1`, `DA-13`, `AM-20`, `AM-21`, `NF-C1` were brought forward: leave those lines out when 7.3 and the more-features file are
+  steps `F4-0`, `AM-19`, `D-13.1`, `DA-13`, `AM-20`, `AM-21`, `NF-C1` were brought forward and are done: leave those lines out when 7.3 and the more-features file are
   queued. The last comment "Next refill (Q-1; supersedes the one above)" is what `Q-1.17` continues at.
-- After `AM-21` and `NF-C1`: `NF-3` and the other `NF` lines, `S6-A`, `PK-1` (`PROMPTS_more-features_2026-12-25.md` section 3, the runbook's 7.8).
+- Now that `AM-21` and `NF-C1` are done: `NF-3` and the other `NF` lines, `S6-A`, `PK-1` (`PROMPTS_more-features_2026-12-25.md` section 3, the runbook's 7.8).
 - Lane b: `PV1-B309`, then `drive.py land` on main.
 - Before `KIT-2`: the kit's clone has the tag `v0.4.0` but stands at 0.3.0; check the tag out first.
 
@@ -149,7 +162,7 @@ them. It happened five times on 2026-12-25; no work was lost.
   takes them up and starts nothing new. Exit code 1 only means that lines are left; "`<ID> done at <sha>`" in the log is the sign.
 - A suite's file is edited only while that lane has no running step; written, committed by path and pushed in one go.
 - `PYTHONUTF8=1 python qadd.py <Suite> <before:ID|after:ID|END> <ID>... [--write]` puts plan lines into a queue with all agreed changes; `qpush.sh <Suite>
-  "<ids>"` commits only that `QUEUE.md` and pushes. Put your own session's link into the trailers of `qpush.sh` and `pvmove.sh` first. Queue files and
+  "<ids>"` commits only that `QUEUE.md` and pushes. Put your own session's link into the trailers of `qpush.sh`, `pvmove.sh` and `pvinsert.sh` first. Queue files and
   runbook have CRLF: keep the file's own line endings.
 - `plseq.sh <log no> <ID>...` runs steps strictly one after the other; a file `STOP_plseq` ends the row after the running step.
 - A step that waits for a time of day, or for a lock, is not stuck: read `log.md` before you say so.
@@ -158,7 +171,8 @@ them. It happened five times on 2026-12-25; no work was lost.
 - `run --until ID`, `run --max-steps N`; lane b in its own folder with `--lane b` before the verb. A ready lane is landed by the main driver at its
   start. When main brought a new driver or gate the lane's driver ends once and says so: start it again.
 - A step that was cut off: `answer <ID> "<what happened, and go on>"`. It resumes that session, finishes the step and then ends.
-- `steps.queue` is edited only with a clean tree and no running step; `pvmove.sh <ID> before|after <ID> "<why>"` moves one line, commits and pushes.
+- `steps.queue` is edited only with a clean tree and no running step; `pvmove.sh <ID> before|after <ID> "<why>"` moves one line, `pvinsert.sh <file> <ID> "<why>"` puts
+  new lines before `<ID>`; both commit and push.
 - Document steps that change existing files (`F4-0`, the `AM` steps) may not run in lane b.
 
 **In general**
@@ -184,8 +198,9 @@ them. It happened five times on 2026-12-25; no work was lost.
 
 ## 7. Open with the operator (nothing waits for it, except the first point)
 
-- **How to go on: more Fable steps or the products** (section 3, step 4). Tell them when the last approved Fable step is done: they use the Fable
-  reset after it.
+- **How to go on: more Fable steps or the products** (section 3, step 4). They were told at 01:25 on 2026-12-26 that the
+  last approved Fable step is done and the Fable reset can be used.
+- A veto on what `DA-13` and `NF-C1` answered for them (`D-2026-12-26-01`, `D-2026-12-26-04`): icons, type, greyed-out entries, the copy's readings.
 - Memory, asked on 2026-12-25 and not answered: a limit of 6 GB for WSL in `.wslconfig` with one restart of Docker; `.tmp`, `.venv` and `node_modules` as
   excluded folders in the VS Code user settings (Pylance held up to 6 GB); closing VS Code windows that are not needed.
 - `PY1-B12` can be set to `skip` (its one row is in `PY1-B43`): needs the operator's word.
