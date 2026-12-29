@@ -7,7 +7,7 @@ line per question, deleted when it is answered. Never a history, never longer th
   "Questions") writes it to its suite's `.tmp/orchestrator/question.md`, repeats it in its report and stops. The driver
   (`scripts/orchestrator/`) adds the line here and removes it when the operator has answered with `drive.py answer`.
 - **A line** holds the id, the question in one sentence, the options with the recommended one first, what waits on it, and
-  the date it was asked. Ids go on from the closed register: the next one is `Q-C2-856`.
+  the date it was asked. Ids go on from the closed register: the next one is `Q-C2-857`.
 - **The answer** is recorded as a decision file, `decisions/<yyyy-mm>/<id>.md`, in the package it concerns; one that
   concerns several suites or the process goes into the Workspace's `System_V1_Implementation` package. Then the line here
   is deleted, in the same act.
@@ -24,6 +24,7 @@ line per question, deleted when it is answered. Never a history, never longer th
 | `Q-C2-848` | Shall the server get a mail server? | (a) no: invitations and reset links are copied and sent by hand; (b) yes: name one, and a slice for it is planned | nothing: (a) is how the Administration is designed (`SY2-P61`) | 2026-12-25 |
 | `Q-C2-849` | Shall a lost phone's copy be erased from afar (`R-A36`)? | (a) no: the phone is signed out and refused; (b) yes: a slice is planned; it also destroys changes that never reached the server | nothing: (a) is how the Administration is designed (`SY2-P61`) | 2026-12-25 |
 | `Q-C2-850` | Backups hold up to eleven full copies of the photos, by default on the same disk. Shall they keep fewer? | (a) leave it until `N6-S1` shows their size; (b) unchanged photos are kept once and linked, which `SV2-P34` then plans | nothing: (a) is how the Administration is designed (`SY2-P61`) | 2026-12-25 |
+| `Q-C2-856` | SC2-B55: may the decision D-2026-12-29-04 get two more points for a refused change of a care series, because its rule leaves two rare cases wrong and the batch forbids me to change a rule myself? | (a) recommended: yes, amend D-2026-12-29-04 section 1 with the points 7 and 8 below, each with a case, a run or story that finds it and a switch that takes it out, and finish the batch; (b) keep the six points as they are, list both cases as known gaps in the decision and as findings, finish the batch with runs over the seeds 0 to 249, which do not meet them; (c) stop the batch and plan the rule a | SharedContracts, `SC2-B55` | 2026-12-29 |
 
 The operator's own acts, which are no questions, are section 8 of the master runbook. Every question and answer up
 to 2026-12-22 is in `REGISTER_operator-questions_2026-10-13.md`, closed as history.
