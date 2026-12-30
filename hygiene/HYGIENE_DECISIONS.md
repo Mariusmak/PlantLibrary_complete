@@ -505,3 +505,20 @@ Dispositions:
 Verify after: `repo-hygiene: pass with holds — 0 violations, 3 held`.
 
 Commit line: that of step `SUP-4`
+
+## 2026-12-30 — the operator's two start files enter the root allowlist
+
+### D-2026-12-30-13 — `Start_PlantLibrary.bat` and `Start_PlantLibrary_Web.bat` allowlisted
+
+Taken by the orchestrating session under the delegation of 2026-12-24, for review by the operator. Both files are the operator's
+own start files for this machine. They are untracked and named in `.git/info/exclude`; the checker looks at the folder and failed on
+them, so no commit here could meet "zero violations". Id: a search for `D-2026-12-30-` over this repository, the six submodules and
+their branches found 01 to 12.
+
+Dispositions:
+
+1. Both names enter the root allowlist, as `NOW.md` and `.tmp` did. The files stay untracked and unchanged.
+2. No root, exemption, hold or name form changes.
+
+- allowlist: Start_PlantLibrary.bat — the operator's start file for this machine, untracked
+- allowlist: Start_PlantLibrary_Web.bat — the operator's start file for the web page on this machine, untracked
