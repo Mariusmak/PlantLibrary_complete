@@ -1239,10 +1239,10 @@ files and the package's `SCOPE.md`.
 
 ## 7. First steps, startable at once
 
-1. **The push.** The session that wrote this runbook committed in the Workspace, the Server and the superproject and
-   pushed nothing. The driver starts no step in a lane whose branch has commits that are not on its remote and are not
-   its own: the Workspace's `main` and the Server's `main` are pushed first, then the superproject's `master` (plain
-   `git push`), by the operator or by whoever supervises.
+1. **Pushed on 2026-12-30,** on the operator's word: `main` of the Workspace, the Server, the PyApp and the Dashboard,
+   then the superproject's `master`. The AndroidApp's two commits stay with its open step `AN2-B10`: one of them is
+   that step's own work, which goes out after its gate. The driver starts no step in a lane whose branch has commits
+   that are not on its remote and are not its own; whoever leads the work pushes such a commit (section 8).
 2. **`SV2-P70`** stands first in the Server's queue since 2026-12-30: the driver takes it at its next start. Behind it
    the Server's nineteen open lines run as they stand; six of them wait for what it sets back.
 3. **SharedContracts,** as soon as its open step `SC2-B56` has closed: `SC2-P71`, `SC2-P72`, `SC2-P74` and `SC2-P01`
@@ -1257,17 +1257,24 @@ files and the package's `SCOPE.md`.
 
 Nothing here stops a line that does not depend on it. Each row says what it unlocks.
 
+**Since the operator's word of 2026-12-30 the program runs unattended**
+(`PlantLibrary_Workspace/implementation/System_V1_Implementation/decisions/2026-12/D-2026-12-30-162.md`). The session
+that leads the work answers a session's question with the recommended option, does the operator's lines in the
+operator's name once what they read is green (the sign-offs, the tag `v1-final`, the acknowledgements), and pushes,
+merges and commits. The operator's alone stay: the listen with Narrator, a mail account, the budget, and what point 4
+of that decision names: the user's data, a volume or an image, money, publishing, the keystore, anything elevated, a
+line set to `skip`.
+
 | Act | Unlocks |
 |---|---|
-| Push the Workspace's `main`, the Server's `main` and then the superproject's `master`, or leave it to whoever supervises (section 7, step 1) | the driver's next step in those three lanes, `SV2-P70` first |
-| Sign the acceptance package of V1 and run the block that sets and pushes `v1-final` (`SY1-O01`, when `SY1-B05` has run) | the three frames `WD2-P71`, `PY2-P71`, `AN2-P71`, and behind them every client line of waves 1 to 5 and the five checkpoints; the lines `SV2-P02`, `PY2-P03`, `WD2-P03`, `AN2-P05` and the German texts (`SC2-P41` and its three client lines). No line of SharedContracts' and the Server's slices waits for it |
+| Sign the acceptance package of V1 and run the block that sets and pushes `v1-final` (`SY1-O01`, when `SY1-B05` has run). **Done in your name** by the session that leads the work, as soon as that step has run (`D-2026-12-30-162`) | the three frames `WD2-P71`, `PY2-P71`, `AN2-P71`, and behind them every client line of waves 1 to 5 and the five checkpoints; the lines `SV2-P02`, `PY2-P03`, `WD2-P03`, `AN2-P05` and the German texts (`SC2-P41` and its three client lines). No line of SharedContracts' and the Server's slices waits for it |
 | Veto, if you disagree: the three points taken inside your answers (`D-2026-12-30-159` to `-161`, section 3; `Q-C2-859`) | nothing; silence means they stand. `SV2-P70` and `SV2-P64` read them |
 | Veto, if you disagree: the first plant sources of the Server, once the plan act of `SV2-P74` has named them in its decision file | nothing; they stand unless you say otherwise |
 | Say where the web app's build comes from at an update, only if the plan act of `SV2-P82` finds no way without publishing or money and asks (`Q-C2-860`) | the row of `SV2-P82` that is gated on it, and with it the last batches of `PY2-P83` and `SV2-P86` |
 | Name a mail account (`EA-20`) | the weekly e-mail, slice `E-SV15`, which is not planned until then |
 | Acknowledge `SV2-O01` once `SC2-P01` stands in SharedContracts' queue, and `SC2-O03` once `SC2-P72` has rewritten it (`drive.py ack`) | nothing; the two only leave your list |
 | Listen once with Narrator (`PY1-O01`) | `PY1-B32.2`, and the second run of release readiness `SY1-B05.2` |
-| Your sign-off of `AN-V2-ADD-02` (`AN2-O51`) | `AN2-B04.2` |
+| Your sign-off of `AN-V2-ADD-02` (`AN2-O51`). **Given in your name** after a look at what its decision file names (`D-2026-12-30-162`) | `AN2-B04.2` |
 | The budget: section 4 has the steps and the price of each wave | how far the program goes |
 
 Carried from section 8 of the runbook of 2026-12-24 and section 7 of the handover of 2026-12-30, as they stand there;
@@ -1283,8 +1290,8 @@ not checked again for this runbook:
 | Name a second place for the evidence store if you want a copy | nothing |
 | The open questions `Q-C2-845` to `Q-C2-850` (`rework/REGISTER_open-questions_2026-12-22.md`) | nothing: their defaults apply |
 
-The driver pushes only what is its own. What the session of this runbook committed is pushed by hand, as the first row
-says.
+The driver pushes only what is its own. A commit of another session is pushed by whoever leads the work, the suites
+first, the superproject last.
 
 ## 9. Ledger
 
@@ -1301,7 +1308,9 @@ says.
 | `SUP-8` | the flip | todo: its line stands in the superproject's queue; carried from the runbook of 2026-12-24 |
 | `SUP-10` | every line of the program into its queue | todo: its line stands in the superproject's queue |
 | The decisions | `EA-01` to `EA-58` and three points for review, section 3 | recorded 2026-12-30: Workspace `a254d7f`, 61 decision files; the package's `SCOPE.md` amended |
-| The driver | a held line that a plan act sets back counts among the lines that act wrote (rule 8) | done 2026-12-30 (this commit); in force at the driver's next start |
+| The driver | a held line that a plan act sets back counts among the lines that act wrote (rule 8) | done 2026-12-30, superproject `de19f8f`; in force at the driver's next start |
+| The operator's word of 2026-12-30 | the program runs unattended; the operator's acts in their name (`D-2026-12-30-162`, section 8) | recorded 2026-12-30: Workspace `5cec3a3` |
+| The push | what the planning session and the session before it had committed | done 2026-12-30: Workspace, Server, PyApp, Dashboard, then the superproject; the AndroidApp's goes out with its open step `AN2-B10` |
 | First wave, Server | `SV2-P70` | in the queue since 2026-12-30 (Server `45f062f`) |
 | First wave, SharedContracts | `SC2-P71`, `SC2-P72`, `SC2-P74`, `SC2-P01` | not placed on 2026-12-30: the suite had an open step (`SC2-B56`); placed by whoever supervises at its next border, else by `SUP-10` |
 | Every other line of section 6 | | placed by `SUP-10`; from then on a line's status in its queue is the truth |
