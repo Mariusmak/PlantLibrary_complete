@@ -200,6 +200,23 @@ class PlanStar(LanesCase):
         self.assertLess(ran.index("PY1-B02"), ran.index("SV1-B01"))
         self.assertEqual(self.statuses("PyApp")["PY1-O01"], "todo", "an act of the operator holds no batch")
 
+    def test_a_held_line_that_a_plan_act_sets_back_is_a_line_it_wrote(self) -> None:
+        held = line("PY1-B03").replace("| todo |", "| skip |", 1)
+        self.queue(
+            PyApp=[line("PY1-P01", "plan", note="read the held line again"), held],
+            Server=[line("SV1-B01", requires="PY1-P01*")],
+        )
+        self.acts("PY1-P01", {"replace": {QUEUE: [held, line("PY1-B03")]}, "commit": "planned"})
+        self.acts("PY1-B03", finished("PY-V1-R-03"))
+        self.acts("SV1-B01", finished("SV-V1-R-01"))
+        self.drive("run", "--only", "PY1-P01")
+        said = git(self.repo("PyApp"), "log", "--format=%b", "-1", "--grep=PY1-P01 done")
+        self.assertEqual(said, "Added: PY1-B03")
+        self.assertIn("waits    SV1-B01: PY1-B03 is todo, a line of PY1-P01", self.drive("dry-run")[1])
+        self.drive("run")
+        ran = [call["id"] for call in self.calls()]
+        self.assertLess(ran.index("PY1-B03"), ran.index("SV1-B01"))
+
     def test_a_plan_act_without_a_record_is_said_and_never_met(self) -> None:
         by_hand = line("PY1-P01", "plan", note="x").replace("| todo", "| done 1234567")
         self.queue(PyApp=[by_hand, line("PY1-B01")], Server=[line("SV1-B01", requires="PY1-P01*, PY1-B01*")])

@@ -6,6 +6,11 @@ SharedContracts `7480e95`, Dashboard `5e06b01`, AndroidApp `ece9c0e`, Workspace 
 
 ## 0. What this is and what it replaces
 
+**Replaced on 2026-12-30** as the open program by `rework/PROMPTS_master-runbook_2026-12-30.md`. Its open step `SUP-8`
+and every line of sections 6 and 10 that no queue has are carried there, each with a verdict; a line that stands in a
+queue stays there. The decisions of section 3 and the orders of section 10 stay in force where that runbook names no
+change. Nothing is started from this file any more; its ledger is closed below.
+
 The order of work for the next days. It **absorbs** stage `C` and act `A-3` of
 `rework/PROMPTS_continuation-runbook_2026-12-14.md` (everything else there is done) and adds what the audit found:
 repairs, a faster driver, one place for skills, the new folders and file names, and the features.
@@ -767,9 +772,9 @@ Nothing here stops a lane. Each line says what it unlocks.
 | `SUP-5` | reviewer agent, evidence store | done 2026-12-24, merged and applied at the border of that evening; built on `driver/sup-5` (this commit); in force when the branch is merged and the driver restarted; the nightly draws a client once its capture command exists (`WDM1-B50`, the batches of `PYDM1-P03` and `ADM1-P03`) |
 | `SUP-6` | what no gate sees | done 2026-12-24 (this commit); in force when the driver is restarted; the first night with the new lines: `nightly/2026-12-24_202509` |
 | `SUP-7` | the move script and its rehearsal | done 2026-12-24 (this commit), `EVIDENCE_restructure-rehearsal_2026-12-24.md`; its section 5 lists what `SUP-8` edits by hand |
-| `SUP-8` | the flip | todo |
+| `SUP-8` | the flip | carried 2026-12-30 into `rework/PROMPTS_master-runbook_2026-12-30.md`, section 5: its prompt and its ledger row are there; its line stands in the superproject's queue |
 | Wave 0 lines | section 6 | in the suites' queues: a line's status there is the truth |
-| Waves 1 to 5 | section 6 | queued when their condition holds |
+| Waves 1 to 5 | section 6 | closed here 2026-12-30: the lines that no queue has are carried by section 6 of `rework/PROMPTS_master-runbook_2026-12-30.md`, their conditions written into `requires` |
 | V1 release | `PY1-B05`, `PY1-B10.3`, `AN1-B10`, `SY1-B04`, `SY1-B07`, `SY1-B05` | in the queues |
 
 Already queued from this audit before this file was written: `SV1-P02` (done; `SV1-B19`, `SV1-B20`), `SV1-P03`

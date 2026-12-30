@@ -1745,14 +1745,19 @@ class Driver:
             self.log(f"{suite}: a line of the driver's in its queue: {' | '.join(suites.split_cells(row)[1:3])}")
 
     def lines_since(self, suite: str, base: str) -> list[str]:
-        """The ids that the queue has now and had not at ``base``."""
+        """The ids that the queue has now and had not at ``base``, and those that stood there as ``skip``
+        and are open now: a plan act that takes a held line up again wrote it as well."""
         repo = self.cfg.repo(suite)
         before = {
-            cells[1].strip("`")
+            cells[1].strip("`"): cells[0].strip()
             for raw in git(repo, "show", f"{base}:{suites.QUEUE}").splitlines()
             if raw.lstrip().startswith("|") and len(cells := suites.split_cells(raw)) == len(suites.CELLS)
         }
-        return [x.id for x in suites.queue(suite, repo) if x.id not in before and not findings.is_plan(x)]
+        return [
+            x.id
+            for x in suites.queue(suite, repo)
+            if (x.id not in before or (before[x.id] == "skip" and x.state == "todo")) and not findings.is_plan(x)
+        ]
 
     def after_sign_off(self, suite: str, line: Line) -> list[str]:
         """A row that lacks only the operator's sign-off: the line for them, and the batch's next run, which

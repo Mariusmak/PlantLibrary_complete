@@ -69,6 +69,21 @@ moved is checked, gated against the commit it stood at, and pushed before `maste
 it may have left every repository half changed. A task that changes the driver or the gate is in force after a restart, and
 `NOW.md` says so.
 
+## The runbook's lines
+
+`runbook_lines.py` reads the queue lines of the open program's runbook (`rework/PROMPTS_master-runbook_2026-12-30.md`) with the
+driver's own parser and view. It reads and never writes: whoever places a line writes it into its queue, or step `SUP-10` does.
+
+- `check`: every line of the runbook, new or carried: eight cells, no `|` in the note, an id that no other line has, a
+  `requires` that names a line of a queue or of the runbook, no new line that requires a new line of a later wave. Then the
+  driver's view over the seven queues, with the lines that no queue has yet appended in memory and the lines held on 2026-12-30
+  taken as open: a line of the runbook that no order of steps could start is a finding.
+- `emit <ID> ...`: a line as it goes into its queue. A carried line is put together from the row of its source, the `requires`
+  that the runbook gives it and the sentences that its row names.
+- `placed`: which lines stand in a queue already, and which differ there from the runbook.
+
+Exit 0 pass, 1 findings, 2 could not run. What it takes from a runbook's text is the head of the script.
+
 ## The nightly
 
 `python scripts/orchestrator/drive.py nightly` (`nightly.py`) runs every suite's gate with its real tier, one suite after
@@ -200,7 +215,8 @@ one commit in its suite, not three.
 - **`requires`:** the id of a queue line is met when the line is `done`, whatever rows it left open. Where one row matters,
   the line requires the row. A repeat is a line of its own: `PY1-B10` does not wait for `PY1-B10.2`. `<plan id>*` is met when the
   plan act and every line it wrote are done; the lines stand in the body of the commit that closed it (`Added: ...`), and
-  one closed by hand without the driver has no such record. `SUP-<n>` without a queue line is met by its ledger row.
+  one closed by hand without the driver has no such record. A line that stood as `skip` and that the plan act set back to
+  `todo` counts among the lines it wrote. `SUP-<n>` without a queue line is met by its ledger row.
 - **A circle:** `dry-run` ends with the lines that no order of steps can start; a plan act that adds one fails its check.
 - **The order in a queue:** `dry-run` names each batch whose text (`requirements` cells, `**Requires:**`) names an open row or batch of a
   later line of the same queue. Some are named in passing: it is a question, not an error.
@@ -216,7 +232,8 @@ one commit in its suite, not three.
 `python -m unittest discover -s scripts/orchestrator`: scratch repositories with bare remotes, the real gate, stand-ins for
 the `claude` executable (`claude_double.py`) and for `docker`, a local HTTP server in place of the stack; no model, no network.
 `test_drive.py` is the rig and one lane's step, `test_lanes.py` the lanes beside each other, `test_pages.py` what the driver writes for
-people, `test_consumers.py` a contract that breaks a client, `test_nightly_watch.py` the lines on what no gate sees. About fifteen minutes one after the other on a busy machine; the tests can run side by side, twelve at a time in two. The guard was also read over
+people, `test_consumers.py` a contract that breaks a client, `test_nightly_watch.py` the lines on what no gate sees,
+`test_runbook_lines.py` the runbook's lines over a small checkout. About fifteen minutes one after the other on a busy machine; the tests can run side by side, twelve at a time in two. The guard was also read over
 the 50,399 shell commands of the sessions up to 2026-12-24, and its hook seen to refuse in Claude Code 2.1.357. The re-pin was
 replayed on a clone of the AndroidApp from design `1.20.0` to `1.21.0`: every synced and generated file came out byte for byte
 as in the session's commit `ad8863b`; the pin's wording differs.
