@@ -43,6 +43,11 @@ def _git(folder: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
+def commit_of(repo: Path, name: str) -> str:
+    """The object behind ``name``: a commit, or as ``HEAD:<folder>`` a folder as it is committed."""
+    return _git(repo, "rev-parse", "--verify", name)
+
+
 def _clone(source: Path, target: Path, commit: str) -> None:
     """``source`` at ``commit``, on the branch that is checked out there."""
     _git(source, "--no-optional-locks", "clone", "-q", "--shared", "--no-checkout", str(source), str(target))

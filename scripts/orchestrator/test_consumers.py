@@ -6,6 +6,7 @@ SharedContracts, and a PyApp that reads a field of its contract. The clones and 
 
 from __future__ import annotations
 
+import os
 import sys
 import tomllib
 import unittest
@@ -18,6 +19,7 @@ from test_drive import PACKAGE, finished, git, line, text
 import clean_checkout
 import consumers
 import machine_lock
+import nightly
 
 READS = """
 import json, sys
@@ -128,6 +130,58 @@ class Consumers(test_drive.DriverCase):
         self.assertNotIn("was red before this step as well", out)
         [said] = (self.root / test_drive.drive.SCRATCH / "runs").glob("*.consumers.PyApp.after.txt")
         self.assertRegex(said.read_text("utf-8"), r"\APASS client +[\d.]+ s\s+GATE GREEN  PyApp,")
+
+    def with_the_server(self) -> None:
+        """A second suite that reads the contract, and finds what it wants."""
+        body = text(CHECKS, python=sys.executable).replace('"PyApp"', '"Server"')
+        (consumers.CHECKS / "Server.toml").write_text(body, "utf-8")
+        self.write("Server", {"reads.py": text(READS), "wants.txt": "care\n"})
+
+    def test_a_trial_after_a_red_runs_the_red_suite_and_not_the_green_one(self) -> None:
+        self.with_the_server()
+        code, out = self.step_with('{"title": 1, "care": 2}\n', {})  # the session changes nothing
+        self.assertEqual(code, 1, out)
+        runs = self.root / test_drive.drive.SCRATCH / "runs"
+        ran = {name: sorted(p.name for p in runs.glob(f"*.consumers.{name}.after.txt")) for name in ("PyApp", "Server")}
+        self.assertEqual({name: len(files) for name, files in ran.items()}, {"PyApp": 2, "Server": 1})
+        last = max(runs.glob("*.consumers.txt")).read_text("utf-8")
+        self.assertIn(f"GREEN in {ran['Server'][0]}, with the same contracts, commit and checks: not run again", last)
+        self.assertIn("reads name FAILED", last)
+        self.assertIn(f"SC1-B01: Server is not run again: green in {ran['Server'][0]}", self.scratch("log.md"))
+
+    def test_a_green_counts_for_the_same_contracts_commit_and_checks_only(self) -> None:
+        self.with_the_server()
+        store, tries = self.base / "greens.json", iter(range(99))
+        contracts = {"old": git(self.repo("SharedContracts"), "rev-parse", "HEAD")}
+        for name, body in (("same", '{"name": 1, "care": 3}\n'), ("other", '{"name": 2, "care": 3}\n'), ("bad", '{"name": 1}\n')):
+            self.write("SharedContracts", {CLIENT: body})
+            contracts[name] = git(self.repo("SharedContracts"), "rev-parse", "HEAD")
+
+        def ran(new: str) -> list[str]:
+            commits = {name: git(self.repo(name), "rev-parse", "HEAD") for name in ("PyApp", "Server")}
+            out = self.base / f"try{next(tries)}"
+            consumers.check(
+                self.root, contracts[new], contracts["old"], commits, os.environ, out, nightly.red_tests, consumers.Greens(store)
+            )
+            return sorted(p.name.split(".")[1] for p in self.base.glob(f"{out.name}.*.after.txt"))
+
+        both = ["PyApp", "Server"]
+        self.assertEqual(ran("same"), both)
+        self.assertEqual(ran("same"), [])
+        self.assertEqual(ran("other"), both, "other contracts")
+        self.write("Server", {"more.txt": "x"})
+        self.assertEqual(ran("other"), ["Server"], "another commit of the suite")
+        checks = consumers.CHECKS / "PyApp.toml"
+        checks.write_text(checks.read_text("utf-8") + "timeout = 60\n", "utf-8")
+        self.assertEqual(ran("other"), ["PyApp"], "other checks")
+        (self.root / "scripts/gate/gate.py").open("a", encoding="utf-8").write("# newer\n")
+        self.commit("", "another gate")
+        self.assertEqual(ran("other"), both, "another gate")
+        self.assertEqual(ran("bad"), both)
+        self.assertEqual(ran("bad"), ["Server"], "a red is no proof")
+        self.assertEqual(ran("other"), both, "and it took the older green with it")
+        store.write_text("[1", "utf-8")
+        self.assertEqual(ran("other"), both, "a file that cannot be read proves nothing")
 
     def test_the_session_repairs_it_and_it_is_pushed(self) -> None:
         code, out = self.step_with(

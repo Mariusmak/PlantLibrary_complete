@@ -1579,11 +1579,15 @@ class Driver:
         with machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, self.log), self.gates[True]:
             started = time.monotonic()
             try:
-                found = consumers.check(self.cfg.root, new, old, commits, child_environment(), stem, nightly.red_tests)
+                greens = consumers.Greens(self.cfg.scratch / "consumers.json")
+                env = child_environment()
+                found = consumers.check(self.cfg.root, new, old, commits, env, stem, nightly.red_tests, greens)
             except clean_checkout.CannotCheckOut as error:
                 raise DriveError(f"g: the contracts could not be tried with their consumers, nothing is pushed: {error}") from error
         output = Path(f"{stem}.txt")
         output.write_text(found.text, encoding="utf-8")
+        for name, run in found.proven.items():
+            self.log(f"{step['id']}: {name} is not run again: green in {run} with the same contracts, commit and checks")
         for name, reds in found.before.items():
             self.log(f"{step['id']}: {name} was red before this step as well: {', '.join(reds[:5])}")
         meant = consumers.accepted(contracts, changed)

@@ -160,7 +160,10 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   checkout under `.tmp/clean/` beside the new contracts and runs `consumers/<Suite>.toml` in place of the suite's steps (`gate.py --settings`; since 2026-12-31 the clone's own
   `scripts/gate.toml` stays as the suite committed it, so a test that reads it is no longer red by the trial's doing): one suite after the other, for they do not fit into the memory at once: about nine minutes, more when something is red. Red, and green with the
   contracts before the step: nothing is pushed and the session goes on with the output (`templates/consumers.txt`), at most twice, as with
-  a red gate. Red before as well: `log.md` says so and the step goes on. A break that is meant needs a decision file of the step with the mark `[breaks <Suite>]`;
+  a red gate. **The next trial repeats no green** (2026-12-31): a suite that was green with the same commit of the contracts, the same
+  commit of its own and the same checks (its file here and the code of the gate) is not run again, and the output and `log.md` name the run
+  its green is from. A suite that was red always runs again. The last greens lie in `.tmp/orchestrator/consumers.json`: delete the file, and
+  every suite runs. Red before as well: `log.md` says so and the step goes on. A break that is meant needs a decision file of the step with the mark `[breaks <Suite>]`;
   it is pushed, and stands under "decided in your name". A check that cannot run (no network for `npm ci`) fails the step: `close <ID> --at <sha>` tries it again. The AndroidApp's
   capture tests run there since 2026-12-31. Not covered: its device tests. Replayed over `SC1-B25` (contract 1.10.0), it names the 71 client tests of the PyApp that the push had turned red.
 - **The machine's lock** (`machine_lock.py`, its head is the format): a gate of the PyApp, the Dashboard or the AndroidApp, the
