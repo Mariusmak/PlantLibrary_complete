@@ -181,13 +181,13 @@ one case per rule in a temporary copy, proves each, then checks the real tree.
 
 **Exit codes and verdict line.** 0 · 1 · 2; `  NEW <id>` per finding, `  gone, take its line out …` per line without a class (it
 fails nothing: a suite's step cannot edit this folder), then
-`fake-classes: pass — 0 new stand-in(s); 50 in all (PyApp 50), 20 named after a class of the product; 10 at a process boundary`.
+`fake-classes: pass — 0 new stand-in(s); 0 in all, 0 named after a class of the product; 10 at a process boundary`.
 
 **Register and lane.** Master audit `areas/05_code.md` section 3, point 4 · master runbook `SUP-6`. The nightly runs it with the
 other guards. It is no step of `scripts/gate.toml`: a new class is the suite's to repair, and there it would stop a task of this
 repository that may not touch the suite.
 
-**Open debts.** The baseline itself: the PyApp's page of findings has the line that owns it.
+**Open debts.** None. The baseline has been empty since 2026-12-31 (`PY1-B36` took the last 16 classes out of the PyApp's tests).
 
 **Owner.** Whoever changes the guard or a boundary; a suite's step that removes a stand-in names it in its report. Verified at the
 commit of step `SUP-6` (2026-12-24).
