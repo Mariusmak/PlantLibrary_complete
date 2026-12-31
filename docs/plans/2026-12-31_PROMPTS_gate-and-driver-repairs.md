@@ -8,7 +8,7 @@ than enough lines for a task, and no plan act takes them up here. One task, a li
 | Step | What | Status |
 |---|---|---|
 | `SUP-11` | the findings on the gate and the driver | done 2026-12-31 (this commit) |
-| `SUP-12` | the driver's slot for gates, the 58 findings of plan acts that it dropped, the live run and the lock | todo |
+| `SUP-12` | the driver's slot for gates, the 58 findings of plan acts that it dropped, the live run and the lock | done 2026-12-31 (this commit) but for point 2: the live run and the lock wait for their figures, the gate's code there is unchanged; no other lane had a live run while the step ran (`F-SUP-12-36`) |
 
 ## SUP-11 — the findings on the gate and the driver
 
