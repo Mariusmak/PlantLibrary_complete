@@ -125,7 +125,7 @@ Exit code 0: all ran, nothing newly red. 1: something is newly red. 2: it was sk
 **The scheduled task** is the operator's to register, once, in PowerShell: `drive.py nightly --task` prints the command (02:30
 each night; change the hour there). It runs only while you are signed in, since the real-window test needs your desktop.
 Docker Desktop stays running; without it the steps on the stack are "not run" and the rest goes on. The nightly starts the
-stack's containers, restarts the API and the worker so that they run the Server's commit, and upgrades the database; it
+stack's containers, restarts the API, the worker and, once the Server's compose file has it, the scheduler, so that they run the Server's commit, and upgrades the database; it
 builds no image, replaces no container (a changed compose file is brought up by hand), touches no volume
 and never seeds. Not registered by any session.
 
@@ -177,7 +177,7 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   under 6 GB, then starts all the same and says so in the step's line; `free_gb` in the record is what there was. The size of
   the page file stays the operator's.
 - **A real-tier step that ran no test is `not run`, exit 2,** in a quick gate and in every other. A quick gate runs such a step
-  whole when none of its tests touches the change; a second `--real` or `--locks` adds to the first.
+  whole when none of its tests touches the change; with the key of a plan act or a task, which has no rows, it is the one without a key; a second `--real` or `--locks` adds to the first.
 - **The machine's emulator slot** (`emulator`, the same folder and format): a step with `EMULATOR` holds it as long as its session
   lasts, a nightly gate with an emulator as long as it runs. It does not start into another project's heavy run: it
   waits for that up to 45 minutes, and does not take `heavy` itself, for that would be hours.

@@ -196,10 +196,18 @@ def answers(url: str, seconds: float) -> bool:
         time.sleep(1)
 
 
+def code_services(server: Path) -> list[str]:
+    """The services that run the Server's own code. The scheduler, which does not reload, is one from
+    ``SV2-B09`` on: when the compose file of this checkout has it."""
+    path = server / COMPOSE[2]
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    return ["api", "worker", *(["scheduler"] if re.search(r"^  scheduler:", text, re.M) else [])]
+
+
 def start_containers(
     server: Path, values: Mapping[str, str], docker: Sequence[str], log: Path, migrate: bool = True
 ) -> str:
-    """The stack's containers up, the API and the worker started anew so that they run the Server's
+    """The stack's containers up, those of the Server's code (``code_services``) started anew so that they run the Server's
     tree, the database at its newest migration. No image is built or pulled, no container replaced,
     no volume touched. Returns why the stack cannot be used; empty when it can."""
 
@@ -222,7 +230,7 @@ def start_containers(
 
     base, issuer = values["PLANTLIBRARY_STACK_SERVER_URL"], values["PLANTLIBRARY_STACK_OIDC_ISSUER"]
     up = ("up", "-d", "--no-recreate", "--no-build", "--pull", "never")
-    if problem := compose(*up) or compose("restart", "api", "worker"):
+    if problem := compose(*up) or compose("restart", *code_services(server)):
         return problem
     if not answers(f"{base}/api/v1/health", 120):
         return "the API does not answer"

@@ -1,8 +1,12 @@
-"""Census of every PlantLibrary batch package through the Conductor's real parser.
+"""Census of every PlantLibrary batch package through the parsers that read it.
 
-A static check (RC-A2-09): each package folder is handed to
-``conductor.batch_package.parse_package`` and the result is printed; nothing
-is written. The verdict names its parser, because the parser decides it
+A static check (RC-A2-09): each package folder with a ``TASK_CHECKLIST.md`` is
+handed to ``conductor.batch_package.parse_package`` and the result is printed;
+nothing is written. Every ``batches/<KEY>.md``, the form since 2026-12-22, of any
+package goes through the driver's own reader (``batch_file_problems`` of
+``scripts/orchestrator/suites.py``): the Conductor's parser does not know it.
+
+The verdict names its parser, because the parser decides it
 (F-A7-02: an editable install of the Conductor's main checkout shadows any
 fallback, so a run judged by main's parser, not instance 2's, unless told).
 
@@ -23,8 +27,9 @@ import; run the interpreter with ``-B`` as well). Everything under
 ``implementation/`` is live and counted, in ``LIVE_PACKAGES`` or not; a closed
 package lies in ``docs/archive/packages/`` and is not read.
 
-Exit 0 every counted package parses with 0 errors, 1 a counted package has
-errors or a live package is missing, 2 could not run (no parser).
+Exit 0 every counted package parses with 0 errors and every batch file has its
+form, 1 a counted package has errors or a live package is missing, 2 could not
+run (no parser).
 """
 
 from __future__ import annotations
@@ -41,27 +46,18 @@ import os  # noqa: E402
 import subprocess  # noqa: E402
 from pathlib import Path  # noqa: E402
 
+import check_package_newlines  # noqa: E402
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "orchestrator"))
+from suites import batch_file_problems  # noqa: E402
+
 INSTANCE_2_SRC = Path(r"C:\Programs\AI_Orchestrator_2\src")
 ROOT = Path(__file__).resolve().parents[2]
 VERDICT = "batch-packages"
 
-# (repository folder, package path) relative to the superproject.
-LIVE_PACKAGES = (
-    "PlantLibrary_AndroidApp/implementation/System_V1_Implementation",
-    "PlantLibrary_AndroidApp/implementation/Design_Migration_V1",
-    "PlantLibrary_Dashboard/implementation/System_V1_Implementation",
-    "PlantLibrary_Dashboard/implementation/Design_Migration_V1",
-    "PlantLibrary_Dashboard/implementation/Garden_Planner_V1",
-    "PlantLibrary_PyApp/implementation/System_V1_Implementation",
-    "PlantLibrary_PyApp/implementation/Design_Migration_V1",
-    "PlantLibrary_PyApp/implementation/Garden_Planner_V1",
-    "PlantLibrary_Server/implementation/System_V1_Implementation",
-    "PlantLibrary_Server/implementation/Garden_Planner_V1",
-    "PlantLibrary_SharedContracts/implementation/System_V1_Implementation",
-    "PlantLibrary_SharedContracts/implementation/Garden_Planner_V1",
-    "PlantLibrary_Workspace/implementation/System_V1_Implementation",
-)
-# Folders scanned: every child of these that holds a TASK_CHECKLIST.md.
+# Relative to the superproject; the one list is that of the newline check.
+LIVE_PACKAGES = tuple(sorted(f"{suite}/{package}" for suite, package in check_package_newlines.LIVE_PACKAGES))
+# Folders scanned: every child of these that holds a TASK_CHECKLIST.md, a STATE.md or batches/.
 SCAN_PARENTS = (("PlantLibrary_*", "implementation"),)
 KINDS = (
     "no 15-column",
@@ -161,7 +157,7 @@ def package_folders() -> list[Path]:
             if not base.is_dir():
                 continue
             for child in base.iterdir():
-                if child.is_dir() and (child / "TASK_CHECKLIST.md").is_file():
+                if any((child / name).exists() for name in ("TASK_CHECKLIST.md", "STATE.md", "batches")):
                     folders.add(child)
     return sorted(folders)
 
@@ -185,12 +181,25 @@ def main() -> int:
 
     counted_errors = 0
     counted = 0
-    batches = rows = 0
+    batches = rows = batch_files = 0
     seen: set[str] = set()
     for folder in package_folders():
         short = folder.relative_to(ROOT).as_posix()
         seen.add(short)
         tag = "live" if short in LIVE_PACKAGES else "unclassified, counted"
+        files = sorted((folder / "batches").glob("*.md"))
+        wrong = [f"{file.name}: {problem}" for file in files for problem in batch_file_problems(file)]
+        batch_files += len(files)
+        counted_errors += len(wrong)
+        if files or not (folder / "TASK_CHECKLIST.md").is_file():
+            print(f"{short} [{tag}]: {len(files)} batch files, {len(wrong)} errors")
+        for problem in wrong[:8]:
+            print(f"    {problem[:200]}")
+        if len(wrong) > 8:
+            print(f"    … {len(wrong) - 8} more")
+        if not (folder / "TASK_CHECKLIST.md").is_file():
+            counted += 1
+            continue
         result = parse_package(str(folder))
         if isinstance(result, list):
             kinds: collections.Counter[str] = collections.Counter()
@@ -219,10 +228,10 @@ def main() -> int:
 
     missing_live = [p for p in LIVE_PACKAGES if p not in seen]
     for short in missing_live:
-        print(f"{short} [live]: missing (no folder with TASK_CHECKLIST.md)")
+        print(f"{short} [live]: missing (no folder with TASK_CHECKLIST.md, STATE.md or batches/)")
     parser_path = Path(module.__file__).resolve()
     summary = (
-        f"{counted} counted packages ({batches} batches, {rows} rows parsed clean);"
+        f"{counted} counted packages ({batches} batches, {rows} rows parsed clean, {batch_files} batch files);"
         f" parser {parser_path}"
     )
     if counted_errors or missing_live:

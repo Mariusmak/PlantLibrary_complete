@@ -150,6 +150,22 @@ class Nights(NightlyCase):
             if path.is_file():
                 self.assertNotIn("Pw-123", path.read_text("utf-8", errors="replace"), path.name)
 
+    def test_a_scheduler_of_the_servers_checkout_is_started_anew_too(self) -> None:
+        def restarted() -> str:
+            (self.base / "docker.txt").unlink(missing_ok=True)
+            log = self.base / "stack.txt"
+            values = nightly.stack_environment(self.repo("Server"))
+            self.assertEqual("", nightly.start_containers(self.repo("Server"), values, [sys.executable, "-B", str(self.docker)], log))
+            [row] = [r for r in (self.base / "docker.txt").read_text("utf-8").splitlines() if " restart " in r]
+            return row.split(" restart ")[1]
+
+        file = self.repo("Server") / "deploy/docker-compose.dev.yml"
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("services:\n  api:\n    image: a\n  worker:\n    image: a\n# no scheduler: yet\n", "utf-8")
+        self.assertEqual("api worker", restarted())
+        file.write_text(file.read_text("utf-8") + "  scheduler:\n    image: a\n", "utf-8")
+        self.assertEqual("api worker scheduler", restarted())
+
     def test_no_step_is_light_at_night(self) -> None:
         gate = self.repo("Server") / "scripts/gate.toml"
         gate.write_text(gate.read_text("utf-8") + 'skip_if_only = ["implementation/**", "scripts/**"]\n', "utf-8")

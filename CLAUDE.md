@@ -126,7 +126,8 @@ question register, a runbook's §Q, "listed for veto": the batch's journal file,
 6. **Bytes.** Instruction and package files are LF in the index and mostly CRLF in this checkout: write a file back with
    its own line endings (`git ls-files --eol` before the commit); never change `core.autocrlf`.
 7. **Decision ids.** Mint a `D-<date>-<nn>` only after a search for that date's ids, in text and in file names, over the
-   superproject, each submodule (`git -C <suite> grep`), and every branch and worktree.
+   superproject, each submodule (`git -C <suite> grep`), and every branch and worktree. After 99 a decision file goes on
+   with three digits; an entry of a `HYGIENE_DECISIONS.md` takes a free number below 100: the Kit's checker reads two digits.
 8. **Subagents.** Fan out in one message with a fixed return schema; a verdict is a claim, verified once on the critical
    path; one that dies on a limit is finished inline or recorded as not read. Headless: in the foreground. The three in use
    under `.claude/agents/`, each with an inline fallback: `batch-plan-auditor` (Sonnet) audits a plan draft,

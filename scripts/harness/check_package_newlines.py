@@ -8,9 +8,11 @@ contract file holding both styles is the trace of a text-mode rewrite.
 Scope. The superproject and every submodule folder named in ``.gitmodules``
 that is present (holds a ``.git`` entry). Per repository, the git-tracked
 files are read with ``git --no-optional-locks ls-files``; untracked files and
-anything under ``.tmp/`` are never scanned. A package is a tracked folder that
-holds a tracked ``BATCH_PLAN.md``. Its contract files are the tracked ones of
-``CONTRACT_FILE_NAMES``, read as bytes from the working tree.
+anything under ``.tmp/`` are never scanned. A package is a folder that holds a
+tracked ``BATCH_PLAN.md`` (the old form) or a tracked ``batches/<KEY>.md`` (the
+form since 2026-12-22), or a folder of ``implementation/`` with a tracked
+``STATE.md``. Its contract files are the tracked ones of ``CONTRACT_FILE_NAMES``
+and its batch files, read as bytes from the working tree.
 
 Counted versus listed. The live packages (``LIVE_PACKAGES``) and any
 package this file does not classify are counted. The closed packages, all
@@ -59,6 +61,16 @@ LIVE_PACKAGES = frozenset(
         ("PlantLibrary_SharedContracts", "implementation/System_V1_Implementation"),
         ("PlantLibrary_SharedContracts", "implementation/Garden_Planner_V1"),
         ("PlantLibrary_Workspace", "implementation/System_V1_Implementation"),
+        ("PlantLibrary_AndroidApp", "implementation/System_V2_Implementation"),
+        ("PlantLibrary_Dashboard", "implementation/System_V2_Implementation"),
+        ("PlantLibrary_Dashboard", "implementation/Garden_Planner_V2"),
+        ("PlantLibrary_PyApp", "implementation/System_V2_Implementation"),
+        ("PlantLibrary_PyApp", "implementation/Garden_Planner_V2"),
+        ("PlantLibrary_Server", "implementation/System_V2_Implementation"),
+        ("PlantLibrary_Server", "implementation/Garden_Planner_V2"),
+        ("PlantLibrary_SharedContracts", "implementation/System_V2_Implementation"),
+        ("PlantLibrary_SharedContracts", "implementation/Garden_Planner_V2"),
+        ("PlantLibrary_Workspace", "implementation/System_V2_Implementation"),
     }
 )
 
@@ -158,20 +170,31 @@ def classify(repository: str, package: str) -> tuple[str, bool]:
     return "unclassified (counted)", True
 
 
+def package_of(path: str) -> str | None:
+    """The package that a tracked file shows, in either form."""
+
+    pure = PurePosixPath(path)
+    if pure.name == "BATCH_PLAN.md":
+        return str(pure.parent)
+    if pure.suffix == ".md" and pure.parent.name == "batches":
+        return str(pure.parent.parent)
+    if pure.name == "STATE.md" and pure.parent.parent == PurePosixPath("implementation"):
+        return str(pure.parent)
+    return None
+
+
 def scan_repository(name: str, folder: Path) -> list[PackageReport]:
     tracked = [p for p in tracked_files(folder) if not p.startswith(".tmp/")]
     tracked_set = set(tracked)
-    packages = sorted(
-        {str(PurePosixPath(p).parent) for p in tracked if PurePosixPath(p).name == "BATCH_PLAN.md"}
-    )
+    packages = sorted({package for p in tracked if (package := package_of(p)) is not None})
     reports: list[PackageReport] = []
     for package in packages:
         status, counted = classify(name, package)
         report = PackageReport(name, package, status, counted)
-        for file_name in CONTRACT_FILE_NAMES:
-            relative = file_name if package == "." else f"{package}/{file_name}"
-            if relative not in tracked_set:
-                continue
+        prefix = "" if package == "." else f"{package}/"
+        batches = [p for p in tracked if p.endswith(".md") and str(PurePosixPath(p).parent) == f"{prefix}batches"]
+        names = [f"{prefix}{name}" for name in CONTRACT_FILE_NAMES]
+        for relative in [*(name for name in names if name in tracked_set), *batches]:
             path = folder / relative
             if not path.is_file():
                 report.missing.append(relative)

@@ -49,8 +49,8 @@ Procedure for keeping it true: the `harness-upkeep` skill.
 | Script | Purpose | Kind | Verified at |
 |---|---|---|---|
 | `check_harness_parity.py` | the Codex freeze, bridge coverage, the one home of the skills and the run-batch commit contract | check | step `SUP-2`, 2026-12-24 |
-| `check_package_newlines.py` | one line-ending style per package contract file | check | step `SUP-8`, 2026-12-31 |
-| `check_batch_packages.py` | every package through the Conductor's parser, with the parser's provenance | check | step `SUP-8`, 2026-12-31 |
+| `check_package_newlines.py` | one line-ending style per package contract file | check | step `SUP-13`, 2026-12-31 |
+| `check_batch_packages.py` | every package through the parser that reads its form, with the Conductor's parser's provenance | check | step `SUP-13`, 2026-12-31 |
 | `check_fake_classes.py` | the stand-ins in the suites' tests: none that is new | check | step `SUP-6`, 2026-12-24 |
 | `migrate_checklist_schema.py` | one-off V3 → 15-column checklist migration; **writes** | migration (closed) | not re-verified |
 
@@ -114,8 +114,9 @@ or the bridge README (the `harness-upkeep` skill). Verified at the commit of ste
 ## `check_package_newlines.py`
 
 **Purpose.** Package contract files (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`,
-`TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`) hold one line-ending style each. A package is a
-git-tracked folder holding a tracked `BATCH_PLAN.md`. The live packages (and any unclassified one)
+`TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`, and every `batches/<KEY>.md`) hold one line-ending style each. A package is a
+folder with a tracked `BATCH_PLAN.md` or a tracked `batches/<KEY>.md`, or a folder of `implementation/` with a tracked `STATE.md`: since
+2026-12-31 the ten V2 packages too. The live packages (and any unclassified one)
 are counted; a closed one under `docs/archive/packages/` is listed, not counted.
 
 **Invocation.** `python -B scripts/harness/check_package_newlines.py` (no flags).
@@ -123,7 +124,7 @@ are counted; a closed one under `docs/archive/packages/` is listed, not counted.
 **Reads and writes.** `git ls-files` per repository; tracked files only, `.tmp/` never; the working-tree
 bytes. Writes nothing, fixes nothing.
 
-**Exit codes and verdict line.** 0 · 1 · 2; `package-newlines: pass — 0 mixed contract files in 13
+**Exit codes and verdict line.** 0 · 1 · 2; `package-newlines: pass — 0 mixed contract files in 23
 counted packages …`.
 
 **Register and lane.** RC-A2-13 · `B7`.
@@ -131,13 +132,14 @@ counted packages …`.
 **Open debts.** None recorded.
 
 **Owner.** Lane `B7`; a step that adds, freezes or archives a package edits the classification table at
-the top of the script in the same commit. Verified at the commit of step `SUP-8` (2026-12-31).
+the top of the script in the same commit; `check_batch_packages.py` reads the same table. Verified at the commit of step `SUP-13` (2026-12-31).
 
 ## `check_batch_packages.py`
 
 **Purpose.** Census of every package through the Conductor's own parser
 (`conductor.batch_package.parse_package`), printing the parser's provenance first: module path, its git
-checkout and commit, or the instance's `_sync_stamp.json`. Every package under `implementation/` is
+checkout and commit, or the instance's `_sync_stamp.json`. That parser knows the old three files only. Every `batches/<KEY>.md` goes
+through the driver's own reader (`batch_file_problems` in `scripts/orchestrator/suites.py`), in a V1 package too. Every package under `implementation/` is
 counted; a closed one lies in `docs/archive/packages/` and is not read.
 
 **Invocation.** `python -B scripts/harness/check_batch_packages.py [--parser-src <src>]`.
@@ -147,18 +149,16 @@ counted; a closed one lies in `docs/archive/packages/` and is not read.
 | (none) | the importable `conductor`, else `CONDUCTOR_SRC`, else instance 2's `src` |
 | `--parser-src <src>` | a `src` folder holding `conductor/`, put first on the path; refused (exit 2) if another install shadows it |
 
-**Reads and writes.** The package folders under each suite's `implementation/` and Workspace
-`strategy/`, `system_description/`; the parser module; git facts of the parser checkout. Writes nothing.
+**Reads and writes.** The package folders under each suite's `implementation/`; the parser module; `suites.py`; git facts of the parser checkout. Writes nothing.
 
-**Exit codes and verdict line.** 0 · 1 · 2; `batch-packages: pass — 0 errors in 13 counted packages (…);
+**Exit codes and verdict line.** 0 · 1 · 2; `batch-packages: pass — 0 errors in 23 counted packages (…, 263 batch files);
 … parser <path>`.
 
 **Register and lane.** RC-A2-09; F-A7-02 · `B7`, used by `B4`.
 
 **Open debts.** None recorded.
 
-**Owner.** Lane `B7`; the live list at the top changes with a package added or
-closed. Verified at the commit of step `SUP-8` (2026-12-31).
+**Owner.** Lane `B7`; the live list is that of `check_package_newlines.py`. Verified at the commit of step `SUP-13` (2026-12-31).
 
 ## `check_fake_classes.py`
 
@@ -241,9 +241,9 @@ name is recreated; the interior of `.tmp/` is the suite's.
 | anything under `.codex/**`, or `AGENTS.md` outside its installer-owned blocks | nothing may change there (the freeze); `check_harness_parity.py` reports it; restore from the freeze commit |
 | the `run-batch/SKILL.md` | `check_harness_parity.py` (the commit-contract strings; changed wording changes `RUN_BATCH_REQUIRED` in the same commit) |
 | a suite's `scripts/harness/reclaim_scratch.py` added or re-ported | that suite's `scratch-gate/SKILL.md` updated in the same commit (its flags, sweep and lock), then `check_harness_parity.py` and the suite's hygiene checker |
-| any package contract file (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`, `TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`) | `check_package_newlines.py`, then `check_batch_packages.py` |
+| any package contract file (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`, `TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`, `batches/<KEY>.md`) | `check_package_newlines.py`, then `check_batch_packages.py` |
 | a package's batch order, goals, `**Model:**`, primary rows, `**Requires:**` or checklist rows | `check_batch_packages.py` twice: with the default parser and with `--parser-src` at instance 2's `src` |
-| a new package, or one that closes into `docs/archive/packages/` | the live lists at the top of `check_package_newlines.py` and `check_batch_packages.py`, in the same commit |
+| a new package, or one that closes into `docs/archive/packages/` | the live list at the top of `check_package_newlines.py`, which `check_batch_packages.py` reads too, in the same commit |
 | a test class named `Fake…` or `Stub…` added, renamed or removed in a suite | `check_fake_classes.py`; the nightly runs it too |
 | any markdown file, `CLAUDE.md`, `AGENTS.md` or a repository's `hygiene/` files | that repository's hygiene checker (`scripts/hygiene/repo_hygiene_check.py check`) |
 | a script in this folder | its section above (rule 5); for `check_harness_parity.py`, also its `--self-test` |
@@ -260,5 +260,5 @@ name is recreated; the interior of `.tmp/` is the suite's.
 - Check 3 goes by name: a superproject skill copied into a suite under another name is not seen. It reads
   `.claude/` only; the copies the Design Kit's installer put under `.agents/` and `.github/` of the clients are
   the Kit's parity check's.
-- The two package checks know the live packages of before V2 by a fixed list, which fails when one is gone; a package it
+- The two package checks know the live packages by one fixed list, which fails when one is gone; a package it
   does not name is counted, so a new package is guarded by default.

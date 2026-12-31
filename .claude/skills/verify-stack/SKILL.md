@@ -40,7 +40,8 @@ COMPOSE="docker --context desktop-linux compose -f deploy/docker-compose.dev.yml
 | API (Android emulator) | `http://localhost:8000`, through `adb reverse` (the rules: `android-validation`, "Canonical environment") |
 | Keycloak | `http://localhost:8080/realms/plantlibrary` (the emulator uses the same address, through `adb reverse`) |
 | Test identity | user `testgrower`, garden `Test Backyard Garden` |
-| Services | api, worker, postgres, redis, minio, keycloak |
+| Services | api, worker, postgres, redis, minio, keycloak; from `SV2-B09` on scheduler too. `$COMPOSE config --services` names those of this checkout |
+| After an edit of `app/` | the API reloads itself; `$COMPOSE restart worker`, and `scheduler` where there is one, for they do not |
 
 Scripted API access: obtain a token from Keycloak's token endpoint via
 password grant for `testgrower` (credentials per the doc above), then
@@ -99,7 +100,9 @@ Reseed procedure from the environment doc (the script is **not idempotent**
 — follow the doc's reset steps exactly):
 
 ```bash
-docker cp scripts/seed_android_test_environment.py <api-container>:/srv/...
+docker cp scripts/seed_android_test_environment.py plantlibrary-server-dev-api-1:/srv/
+# the seed's pictures, from SV2-B04 on: without them beside the script the seed stops
+if [ -d scripts/seed_media ]; then docker cp scripts/seed_media plantlibrary-server-dev-api-1:/srv/; fi
 $COMPOSE exec -T api python seed_android_test_environment.py
 ```
 

@@ -46,7 +46,7 @@ validation?
    Every batch completes in one run-batch invocation; split what does not fit. If the request
    needs more than about 3 batches, write the skeleton and detail only the first ones: plans
    written far ahead of reality rot.
-4. **A finding is one short act:** one batch file of at most 60 lines, or one more row in a
+4. **A finding is one short act:** one batch file of at most 60 lines (§4), or one more row in a
    batch that is still open, never a round of planning. **The page `implementation/FINDINGS.md`**
    collects what batches found and no row owns. An act that is asked for it gives every line there
    a row, or closes it with a reason in the journal file, and takes the line off the page in the
@@ -132,6 +132,7 @@ script reads the head, the row headings and the validation blocks.
 ````
 
 - **Budgets:** head and rows without their **How** at most 60 lines; one **How** at most 40.
+  A blank line counts in neither.
   Cite a planning file by path and section instead of repeating it; summarise only what the
   executor cannot or must not read (for example an MVP-era document).
 - **Requires** names facts the driver can check, never "design stable" and never a word that a
@@ -224,7 +225,7 @@ procedure lives in run-batch: no `DRIVER_SCRIPT.md` and no `_ACT_STATE.md`.
 - [ ] Every row traces to a baseline; no untraceable scope
 - [ ] The batch file has the §4 form: every head line, every row heading, one validation block a
       row; an amended old row keeps its 15 cells and agrees with its anchor
-- [ ] Budgets held: 60 lines head and rows, 40 lines a **How**; a batch is a slice, not a fragment
+- [ ] Budgets held: 60 lines head and rows, 40 lines a **How**, blank lines not counted; a batch is a slice, not a fragment
 - [ ] The model follows the rows' risk; a lock is named for every real-tier step
 - [ ] IDs collision-free over `batches/`, `BATCH_PLAN.md` and `TASK_CHECKLIST.md`
 - [ ] Findings for other packages routed, not duplicated

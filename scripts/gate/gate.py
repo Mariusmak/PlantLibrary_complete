@@ -86,7 +86,8 @@ those named after a changed module and those that import or name one (``QUICK_FI
 line says so), the test files the rows of the batch ``<KEY>`` name, and the light list when a file
 of ``skip_if_only`` changed. Vitest runs what is related to the changed files, Playwright the
 changed or named specs, Gradle the unit tests of the changed modules. It proves the change, not
-the suite: the complete gate runs after it, at the commit, by the driver.
+the suite: the complete gate runs after it, at the commit, by the driver. The key of a plan act
+(``SC2-P72``) or of a task (``SUP-13``) has no rows: its quick gate is the one without a key.
 
 A real-tier step was asked for by name. With ``--quick`` a pytest one still runs only its files of the
 change and of the rows, but all of its files when there are none; one with a command runs whole. In any
@@ -139,6 +140,7 @@ FREE = "PLANTLIBRARY_GATE_FREE_GB"
 FREE_GB = 6.0  # the step household took 4.9 GB beside other lanes (SV2-B30)
 FREE_WAIT_S = 15 * 60.0
 FREE_POLL_S = 15.0
+NO_ROWS = re.compile(r"([A-Z][A-Z0-9]*)-P\d+[a-z]?(\.\d+)?|SUP-\d+(\.\d+)?")  # a plan act, a task: suites.ID
 QUICK_FILES = 40  # of the pytest files that touch a change; what a session waits for
 GREEN, RED, NOT_RUN = "green", "red", "not run"
 EXIT = {GREEN: 0, RED: 1, NOT_RUN: 2}
@@ -950,7 +952,9 @@ def report(results: Sequence[Result], last: str) -> list[str]:
 
 
 def rows_files(root: Path, settings: Mapping, key: str) -> list[str]:
-    """The files the rows of batch ``key`` name."""
+    """The files the rows of batch ``key`` name; none for what has no rows."""
+    if (plain := NO_ROWS.fullmatch(key)) and (not plain[1] or plain[1] in settings.get("records", {})):
+        return []
     package = record_path(root, settings, key).parent.parent
     found = gate_runners.named_files(root, package, key)
     if found is None:

@@ -567,8 +567,13 @@ class Quick(GateCase):
         text = (self.suite / "implementation/P/validation/AB1-B02_gate.json").read_text("utf-8")
         self.assertEqual("quick", json.loads(text)["tier"])
 
+    def test_the_key_of_a_plan_act_or_a_task_names_no_rows(self) -> None:
+        self.work(app__view_py="X = 2\n")
+        for key in ("AB1-P72", "AB1-P72.2", "SUP-13"):
+            self.assertEqual(self.ran(), self.ran(key), key)
+
     def test_what_a_quick_gate_does_not_take(self) -> None:
-        for args in (("--quick", "--full"), ("--quick", "AB1-B09"), ("--quick", "ZZ1-B01")):
+        for args in (("--quick", "--full"), ("--quick", "AB1-B09"), ("--quick", "ZZ1-B01"), ("--quick", "ZZ1-P01"), ("--quick", "AB1-72")):
             self.assertEqual(2, self.gate(*args)[0], args)
 
     def command(self, command: list[str], changed: str) -> str:
