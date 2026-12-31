@@ -869,6 +869,49 @@ class CouldNotRun(GateCase):
         self.write("app.py", "x = 1\n")
         self.assertTrue(held_by_it("--quick"), "a product file")
 
+    def test_the_lock_is_given_back_before_a_real_step_that_is_not_heavy(self) -> None:
+        look = "from pathlib import Path; import sys; Path(sys.argv[1]).write_text(str(Path('machine/heavy.lock').exists()))"
+        self.write("look.py", look)
+        step = "name = '{0}'\ncommand = ['{{python}}', 'look.py', '{0}']\n".format
+        live = f"[[real]]\n{step('live')}locks = ['STACK']\nheavy = false\n"
+        self.settings(f"[[step]]\n{step('unit')}{live}brings = ['timed']\n[[real]]\n{step('timed')}[[real]]\n{step('build')}")
+        turn = {"PLANTLIBRARY_GATE_TURN": "a session", "MACHINE_LOCK_DIR": str(self.suite / "machine")}
+        for asked in (["live"], ["live", "build"], ["build", "live", "timed"]):
+            with self.subTest(asked=asked):
+                self.assertIn("needs the lock STACK", self.gate("--real", *asked, **turn)[1], "its own locks stay")
+                code, out = self.gate("--real", *asked, "--locks", "STACK", **turn)
+                self.assertEqual(0, code, out)
+                ran = [each["name"] for each in self.record()["steps"]]
+                self.assertEqual({"unit", "timed", *asked}, set(ran))
+                self.assertEqual((len(set(ran)), "live"), (len(ran), ran[-1]), "each once, the one that is not heavy last")
+                held = {name: (self.suite / name).read_text("utf-8") for name in ran}
+                self.assertEqual({name: str(name != "live") for name in ran}, held)
+        for red in ("live", "timed"):
+            self.write("look.py", f"{look}; raise SystemExit(sys.argv[1] == '{red}')")
+            self.assertEqual(1, self.gate("--real", "live", "--locks", "STACK", **turn)[0], f"{red}: red stays red")
+        for wrong, says in (
+            (f"[[step]]\n{step('a')}heavy = false\n", "heavy = false belongs to a real-tier step"),
+            (f"[[step]]\n{step('a')}[[real]]\n{step('b')}heavy = true\n", "heavy = false belongs to a real-tier step"),
+            (f"[[step]]\n{step('a')}brings = ['b']\n", "brings belongs to a real-tier step"),
+            (f"[[step]]\n{step('a')}{live}brings = ['gone']\n", "no real-tier step gone"),
+        ):
+            self.settings(wrong)
+            self.assertIn(says, self.gate("--real", "live", "--locks", "STACK")[1])
+
+    def test_a_change_of_documents_waits_for_no_turn_before_a_step_that_is_not_heavy(self) -> None:
+        self.settings(
+            "[[step]]\nname = 'tests'\nskip_if_only = ['*.md']\ncommand = ['{python}', '-c', '0']\n"
+            "[[real]]\nname = 'live'\nheavy = false\ncommand = ['{python}', '-c', '0']\n"
+        )
+        self.write(".gitignore", ".tmp/\n")
+        self.git("init", "-q", "-b", "main")
+        self.work()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write("plan.md", "a plan\n")
+        turn = {"PLANTLIBRARY_GATE_TURN": "a session", "MACHINE_LOCK_DIR": str(self.suite / ".tmp/machine")}
+        code, out = self.gate("--real", "live", **turn)
+        self.assertEqual((0, False), (code, (self.suite / ".tmp/machine").exists()), out)
+
     def test_the_design_audit_s_paths_are_one_value(self) -> None:
         for paths, code in (("'--paths', 'a.ts', 'b.ts'", 2), ("'--paths'", 2), ("'--paths', 'a.ts,b.ts', '--json'", 0), ("'--paths', 'a.ts'", 0)):
             self.settings(f"[[step]]\nname = 'design-audit'\ncommand = ['{{python}}', '-c', '0', {paths}]\n")

@@ -166,7 +166,12 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   heavy run, says so, and then goes on without it. Who has waited longest goes next (2026-12-31); PhotoViewer's copy of the module
   does not know the waiting yet and takes a free lock at once. **A gate that runs nothing heavy takes no turn and waits for none** (2026-12-31):
   `gate.py` takes the lock itself, after it knows what the step changed, and one whose steps with `skip_if_only` are all
-  light and that has no real-tier step goes straight on. Folder: `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not
+  light and that has no real-tier step goes straight on. **A real-tier step that needs little of the machine gives the lock
+  back** (2026-12-31): one with `heavy = false` in its suite's `gate.toml` runs after all others, without the lock, so that a live run
+  of 25 minutes keeps no other gate waiting. Measured on the Dashboard's `live`: usually 1.2 cores and 1.6 GB, nine of ten samples
+  under 2.5 cores. A spec that measures time stands in a real-tier step of its own that keeps the lock; the step it was
+  taken out of names it in `brings`, and whoever asks for `--real live` runs both, as before. Until a suite's file has these
+  lines, its gate holds the lock to the end. Folder: `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not
   covered: tests that a session starts without the gate, and what an emulator itself takes.
 - **The memory before a real-tier step** (2026-12-31): `gate.py` looks at what Windows can still give, waits up to 15 minutes while it is
   under 6 GB, then starts all the same and says so in the step's line; `free_gb` in the record is what there was. The size of

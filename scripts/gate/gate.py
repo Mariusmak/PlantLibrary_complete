@@ -34,6 +34,11 @@ Settings (TOML)
 ``[[step]]``   a machine-tier step; ``[[real]]`` a real-tier step, which may name ``locks`` and
                ``needs_env`` (variables that must be set, so that a leg cannot pass by skipping).
                ``STACK-R`` is a share of the stack: who holds ``STACK`` holds that too, not the reverse.
+               ``heavy = false`` on a real-tier step: measured, it needs little of the machine, so the
+               lock ``heavy`` (below) is given back before it. Its own ``locks`` stay as they are.
+               ``brings`` on a real-tier step: a list of others that run whenever it is asked for. So a
+               spec that measures time stands in a step of its own, keeps the lock, and is left out by
+               nobody who asks for the rest.
 
 A step has a ``name`` and either a ``command`` or ``kind = "pytest"``. Both take ``env``,
 ``unset_env`` and ``timeout`` (seconds, for the command or for one pytest process). ``{python}``,
@@ -64,6 +69,8 @@ compare with: every step runs whole. A real-tier step is never light.
 The machine's lock ``heavy`` (``scripts/orchestrator/machine_lock.py``) is taken by a gate whose caller
 names itself in ``PLANTLIBRARY_GATE_TURN``, after the gate knows what it will run (``takes_turn``): one whose
 steps with ``skip_if_only`` are all light, and that has no real-tier step, takes none and waits for none.
+A real-tier step with ``heavy = false`` counts as if it were not there; such steps run last, whatever the
+order they were asked for in, and the lock is given back before the first of them.
 The checks without ``skip_if_only`` run in every gate and decide nothing here.
 With ``--slot`` the gate then says ``SLOT heavy`` or ``SLOT light`` on a line of its own, heavy when it asked
 for that lock, and starts when it can read a line on its standard input. So the driver counts a gate from
@@ -370,13 +377,14 @@ def is_light(step: Mapping, changed: Sequence[str]) -> bool:
 
 def takes_turn(steps: Sequence[Mapping], changed: Sequence[str]) -> bool:
     """Whether this gate runs something heavy. Only a step that could be light says that it is; so does
-    a test step or a real-tier step without ``skip_if_only``, which never is. No such step: yes."""
+    a test step or a real-tier step without ``skip_if_only``, which never is. No such step: yes. A real-tier
+    step with ``heavy = false`` says nothing."""
 
     def weighs(step: Mapping) -> bool:
         tests = step.get("kind") == "pytest" or gate_runners.runner_of(step.get("command", [""]))
         return bool("skip_if_only" in step or step.get("real") or tests)
 
-    weighed = [step for step in steps if weighs(step)]
+    weighed = [step for step in steps if step.get("heavy", True) and weighs(step)]
     return not weighed or not all(is_light(step, changed) for step in weighed)
 
 
@@ -861,6 +869,10 @@ def load_settings(root: Path) -> dict:
             missing |= {"finding"} - step.keys() if "known" in step else set()
             if missing:
                 raise CouldNotRun(f"{SETTINGS}: a step without {', '.join(sorted(missing))}")
+            if "heavy" in step and (step["heavy"] is not False or step in settings["step"]):
+                raise CouldNotRun(f"{SETTINGS}: heavy = false belongs to a real-tier step, and is its only value")
+            if "brings" in step and step in settings["step"]:
+                raise CouldNotRun(f"{SETTINGS}: brings belongs to a real-tier step")
             if "light" in step and (step.get("kind") != "pytest" or "skip_if_only" not in step):
                 raise CouldNotRun(f"{SETTINGS}: light belongs to a pytest step with skip_if_only")
             command = step.get("command", [])
@@ -890,10 +902,14 @@ def resolve_python(command: Sequence[str]) -> str:
 
 
 def real_steps(settings: Mapping, names: Sequence[str], held: Sequence[str]) -> list[dict]:
+    """The steps asked for and those that they bring, each once; the ones that are not heavy last."""
     known = {step["name"]: step for step in settings.get("real", [])}
     held = [*held, *(["STACK-R"] if "STACK" in held else [])]
     chosen = []
-    for name in dict.fromkeys(names):
+    wanted = list(dict.fromkeys(names))
+    for name in wanted:  # it grows
+        wanted += [other for other in known.get(name, {}).get("brings", []) if other not in wanted]
+    for name in wanted:
         if name not in known:
             raise CouldNotRun(f"no real-tier step {name}; there are: {', '.join(known)}")
         step = known[name]
@@ -904,7 +920,7 @@ def real_steps(settings: Mapping, names: Sequence[str], held: Sequence[str]) -> 
         if unset:
             raise CouldNotRun(f"{name} needs {', '.join(unset)} in the environment")
         chosen.append({**step, "real": True})
-    return chosen
+    return sorted(chosen, key=lambda step: not step.get("heavy", True))
 
 
 def record_path(root: Path, settings: Mapping, key: str) -> Path:
@@ -977,7 +993,11 @@ def gate(root: Path, args: argparse.Namespace) -> int:
         head = git(root, "rev-parse", "HEAD").strip()
         changed = len(git(root, "status", "--porcelain", "-uall").splitlines())
         before = tree_state(root, beside)
-        results = [run_step(step, context) for step in steps]
+        results = []
+        for step in steps:
+            if not step.get("heavy", True):
+                turn.close()  # only such steps follow; a second close does nothing
+            results.append(run_step(step, context))
         if tree_state(root, beside) != before:
             results.append(Result("tree", details=["the tree changed while the gate ran"]))
         states = {result.state for result in results}
