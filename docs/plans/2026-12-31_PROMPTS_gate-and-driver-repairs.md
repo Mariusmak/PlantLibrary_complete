@@ -11,6 +11,7 @@ than enough lines for a task, and no plan act takes them up here. One task, a li
 | `SUP-12` | the driver's slot for gates, the 58 findings of plan acts that it dropped, the live run and the lock | done 2026-12-31 (this commit) but for point 2: the live run and the lock wait for their figures, the gate's code there is unchanged; no other lane had a live run while the step ran (`F-SUP-12-36`) |
 | `SUP-13` | the live run gives the lock back, and the findings page of the superproject | done 2026-12-31 (this commit) |
 | `SUP-14` | the contracts' trial: no red of its own making, no green run twice; a driver test that hangs | done 2026-12-31 (this commit) |
+| `SUP-15` | the gate starts fewer processes, every test as before | todo |
 
 ## SUP-11 — the findings on the gate and the driver
 
@@ -88,4 +89,23 @@ Constraints: a check gets no weaker, and what was red stays red. The suites are 
 Done when: each of the three has a test that fails without its repair; the findings page holds no line that stood on it at your start; the README of the driver says what changed for whoever leads the work; the row of SUP-14 in this file's ledger says done with the date.
 
 Commit line: "gate and driver: <what>" for each repair; no push.
+```
+
+## SUP-15 — the gate starts fewer processes, every test as before
+
+```
+Step SUP-15 (docs/plans/2026-12-31_PROMPTS_gate-and-driver-repairs.md). You work in G:\Programmierung\PlantLibrary on master, in this repository only. CLAUDE.md binds you. Other lanes work beside you: read the suites, change no file there.
+
+Read first: implementation/FINDINGS.md; the report of PY1-B61 (.tmp/orchestrator/runs/PY1-B61_*.json) and PlantLibrary_PyApp/implementation/System_V1_Implementation/validation/PY1-B61_gate-time.md; scripts/gate/gate.py where it starts pytest, with its tests.
+
+Scope, in this order:
+1. F-SC2-B63-01 is what SUP-14 repaired (5d93e27): check it in the code and take the line off the page with that reason.
+2. F-PY1-B61-01: the gate starts one process for each test file of the PyApp, and starting and ending them is a fifth of the test time. Files that do not import the window may share a process, in groups that the gate forms by itself; files that need a process of their own keep it (F-PY1-B61-06: 31 GUI files crash together). A file's result, its red tests, the rerun of a red alone and the quarantine read as before. If a red appears in a group, the file runs alone before it counts, as a red in the crowd does today, and the record says so. Where a suite has to name something for it, name the line in your Findings block.
+3. Measure before and after with the same load as far as that is possible, and say what else ran.
+
+Constraints: every test runs, once, and none is moved to the quarantine; a check gets no weaker, and what was red stays red. The form of a gate record that suites have committed stays readable. If grouping makes tests red that are green alone, those files stay alone, by a list with its reason; if fewer than half of the files can share, stop and close the finding with the figures. No queue line and no row is written by you. At most 4 test processes while a Steam game runs; keep 6 GB of memory free. Say in your report whether the driver has to be restarted.
+
+Done when: the findings page holds no line that stood on it at your start; the change has tests that fail without it; the README of the gate or the driver says what changed; the row of SUP-15 in this file's ledger says done with the date.
+
+Commit line: "gate and driver: <what>"; no push.
 ```
