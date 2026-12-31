@@ -146,6 +146,11 @@ Six open lines cannot start while the two of the Server are held: `SV2-B19`, `SV
 `SV2-B22` and `SC2-B42`. So `SV2-P70` is the first line of the Server's queue. No open line requires one of the ten
 client lines.
 
+The `requires` of `AN2-P25`, `PY2-P02`, `PY2-P22` and `PY2-P36` in section 6 differ from their source, because its
+`<plan id>*` also counts a held line (`AN2-B07`, `PY2-B02`, `PY2-B09`), which may stay `skip` for good: they name the
+plan act, its lines that are not held, and with a star the plan line that takes the held one up (Workspace
+`D-2026-12-31-04`).
+
 ### 2.3 Two other queued lines that are read again
 
 | Line | Verdict |
@@ -1087,16 +1092,16 @@ the group System: `PY2-P80` requires its first batch by id.
 | Line | From | Verdict | Read against | Requires in its queue | Sentences |
 |---|---|---|---|---|---|
 | `PY2-P01` | runbook | read again | `PY2-P76*` | PY1-P12, SC2-P01*, PY2-P76* | S-PAGE |
-| `PY2-P02` | runbook | read again | `PY2-P78*` | PY1-P12*, PY2-P78* | S-KEYS |
+| `PY2-P02` | runbook | read again | `PY2-P78*` | PY1-P12, PY2-B01, PY2-P76*, PY2-P78* | S-KEYS |
 | `PYGP2-P01` | runbook | read again | `PY2-P75*` | PYGP1-P02*, SCGP2-P01*, PY2-P75* | S-PAGE |
 | `PYGP2-P05` | runbook | read again | `PY2-P84*` | PYGP2-P02*, SCGP2-P03*, SC2-P02*, PY2-P84* | S-YEAR |
 | `PY2-P20` | order | read again | `PY2-P74*` | PY1-P12, SC2-P22*, SC2-P21, PY2-P74* | S-PAGE |
-| `PY2-P22` | order | read again | `PY2-P73*` | PY2-P21*, SC2-P23*, SC2-P21, PY2-P73* | S-PAGE |
+| `PY2-P22` | order | read again | `PY2-P73*` | PY2-P21, PY2-B07, PY2-B08, PY2-P73*, SC2-P23*, SC2-P21 | S-PAGE |
 | `PY2-P31` | ideas | read again | `PY2-P74*` | PY1-P12, SC2-P37*, PY2-P74* | S-PAGE |
 | `PY2-P32` | ideas | read again | `PY2-P74*` | PY2-P31*, SC2-P39*, PY2-P74* | S-PAGE |
 | `PY2-P34` | ideas | read again | `PY2-P74*` | PY1-P12, SC2-P39*, PY2-P74* | S-PAGE |
 | `PY2-P35` | ideas | read again | `PY2-P77*` | PY2-P31*, SC2-P39*, PY2-P77* | S-PAGE |
-| `PY2-P36` | ideas | read again | `PY2-P79*` | PY1-P12, SC2-P36*, PY2-P21*, PY2-P79* | S-AGAINST, S-PAGE |
+| `PY2-P36` | ideas | read again | `PY2-P79*` | PY1-P12, SC2-P36*, PY2-P21, PY2-B07, PY2-B08, PY2-P73*, PY2-P79* | S-AGAINST, S-PAGE |
 | `PY2-P61` | admin | read again | `PY2-P71*` | PY1-P12, SC2-P62*, PY2-P71* | S-ADMINPAGE |
 
 ### AndroidApp
@@ -1181,7 +1186,7 @@ Every new line waits for the bar, and the bar for `v1-final`. `AN2-P73` replaces
 | `AN2-P21` | order | read again | `AN2-P77*` | AN2-P20, SC2-P22*, AN2-P77* | S-PAGE |
 | `AN2-P22` | order | read again | `AN2-P78*` | AN2-P20*, SC2-P22*, AN2-P78* | S-PAGE |
 | `AN2-P23` | order | read again | `AN2-P74*` | AN2-P20*, AN2-P74* | S-PAGE |
-| `AN2-P25` | order | read again | `AN2-P71*` | AN2-P24*, SC2-P23*, SC2-P21, AN2-P71* | S-FRAME |
+| `AN2-P25` | order | read again | `AN2-P71*` | AN2-P24, AN2-B05, AN2-B06, SC2-P23*, SC2-P21, AN2-P71* | S-FRAME |
 | `AN2-P32` | ideas | read again | `AN2-P72*` | AN1-P05, SC2-P37*, AN2-P72* | S-PAGE |
 | `AN2-P33` | ideas | read again | `AN2-P71*` | AN2-P32*, AN2-P06*, SC2-P39*, AN2-P71* | S-FRAME |
 | `AN2-P34` | ideas | read again | `AN2-P78*` | AN2-P32*, SC2-P38*, SC2-P39*, AN2-P78* | S-PAGE |
@@ -1306,7 +1311,7 @@ first, the superproject last.
 | `SUP-6` | what no gate sees | done 2026-12-24 (the same) |
 | `SUP-7` | the move script and its rehearsal | done 2026-12-24 (the same) |
 | `SUP-8` | the flip | todo: its line stands in the superproject's queue; carried from the runbook of 2026-12-24 |
-| `SUP-10` | every line of the program into its queue | todo: its line stands in the superproject's queue |
+| `SUP-10` | every line of the program into its queue | done 2026-12-31 (this commit): 156 lines placed, seven stood in a queue already; four `requires` changed first (section 2.2, `D-2026-12-31-04`) |
 | The decisions | `EA-01` to `EA-58` and three points for review, section 3 | recorded 2026-12-30: Workspace `a254d7f`, 61 decision files; the package's `SCOPE.md` amended |
 | The driver | a held line that a plan act sets back counts among the lines that act wrote (rule 8) | done 2026-12-30, superproject `de19f8f`; in force at the driver's next start |
 | The operator's word of 2026-12-30 | the program runs unattended; the operator's acts in their name (`D-2026-12-30-162`, section 8) | recorded 2026-12-30: Workspace `5cec3a3` |
