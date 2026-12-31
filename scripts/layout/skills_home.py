@@ -4,11 +4,11 @@
     python scripts/layout/skills_home.py plan --suite PyApp  the plan for one
     python scripts/layout/skills_home.py apply --suite PyApp the act in one suite, checked and committed; no push
 
-Step SUP-2 of rework/PROMPTS_master-runbook_2026-12-24.md (section 3, R-13; audit SK-07, SK-09, FO-04). In one suite,
+Step SUP-2 of docs/plans/2026-12-24_PROMPTS_master-runbook.md (section 3, R-13; audit SK-07, SK-09, FO-04). In one suite,
 in one commit:
 
 - every file under .claude/skills/<name>/ and .claude/agents/<name>.md whose name the superproject holds, or holds
-  retired in archive/skills/, is removed. Its git blob must be one the superproject held at that same path in its own
+  retired in docs/archive/skills/, is removed. Its git blob must be one the superproject held at that same path in its own
   history; one that is not stops the suite, because it carries a change that lives nowhere else;
 - every file under .agents/skills/ and .github/skills/ whose blob equals the suite's own .claude/skills/ file, which
   stays, is removed. One that differs is left and named. Where that ends the two mirrors, .agents and .github go into
@@ -98,12 +98,12 @@ def held(root: Path) -> dict[str, set[str]]:
 def names(root: Path) -> set[tuple[str, str]]:
     """(the folder below .claude, the name) of every skill and agent the superproject holds or has retired."""
     found = set()
-    for path in tracked(root, *OWN, "archive/skills"):
+    for path in tracked(root, *OWN, "docs/archive/skills"):
         parts = path.split("/")
         if parts[0] == ".claude":
             found.add((parts[1], parts[2]))
         else:
-            found.add(("agents" if len(parts) == 3 else "skills", parts[2]))
+            found.add(("agents" if len(parts) == 4 else "skills", parts[3]))
     return found
 
 
@@ -215,7 +215,7 @@ def entry(found: Plan, ident: str, commit: str) -> str:
     counts = f"{len(found.copies)} files under `.claude/skills/` and `.claude/agents/`"
     acts = [
         f"{counts} are removed: each one's git blob is one the superproject held at the same path (its commit"
-        f" `{commit}` and before). Its `.claude/` and `archive/skills/` are their home now."
+        f" `{commit}` and before). Its `.claude/` and `docs/archive/skills/` are their home now."
     ]
     if found.mirrors:
         acts.append(
@@ -236,7 +236,7 @@ def entry(found: Plan, ident: str, commit: str) -> str:
         for n, act in enumerate(acts, 1)
     )
     head = textwrap.fill(
-        "Step `SUP-2` of the superproject's `rework/PROMPTS_master-runbook_2026-12-24.md`, under its section 3, R-13"
+        "Step `SUP-2` of the superproject's `docs/plans/2026-12-24_PROMPTS_master-runbook.md`, under its section 3, R-13"
         " (skills come from the superproject alone), adopted by the operator on 2026-12-24 with the master audit"
         " (findings SK-07, SK-09, FO-04). Written by the superproject's `scripts/layout/skills_home.py`.",
         118, break_long_words=False, break_on_hyphens=False,

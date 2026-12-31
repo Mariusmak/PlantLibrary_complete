@@ -67,7 +67,7 @@ HOLDS = "nightly\n"  # what its lock files say
 MAX_LINES = 15
 WAIT_H = 4.0  # the driver ends a session after three hours
 TEST_USER = re.compile(r"\*\*Test user\*\*: username `([^`]+)`, password `([^`]+)`")
-USER_DOC = "docs/local_android_test_environment.md"
+USER_DOC = "docs/guide/local_android_test_environment.md"
 GARDEN = "Test Backyard Garden"
 COMPOSE = ["compose", "-f", "deploy/docker-compose.dev.yml", "-f", "deploy/docker-compose.oidc.yml"]
 # What a runner's log says of one red test: Playwright's closing list, Vitest, Gradle.

@@ -35,7 +35,7 @@ AUDIT_skills-and-agents §7.6 items 1-5, §7.7 items 1-5, 8). Six checks:
    and does not fail.
 3. One home for skills (audit SK-09, step SUP-2; before it, equal mirrors): a
    suite holds no skill folder and no agent definition that the superproject
-   holds under ``.claude/`` or has retired to ``archive/skills/``, equal or
+   holds under ``.claude/`` or has retired to ``docs/archive/skills/``, equal or
    not. A session gets the superproject's through ``claude --add-dir ..``; a
    suite's own copy would win over it. Folders the superproject does not know
    (the Design Kit's four, ``scratch-gate``) are the suite's own.
@@ -87,7 +87,7 @@ from dataclasses import dataclass, field  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 
-RETIRED_HOME = Path("archive") / "skills"
+RETIRED_HOME = Path("docs") / "archive" / "skills"
 RUN_BATCH_REQUIRED = (
     "**Commit — yourself, on a green gate.**",
     "Stage by explicit path, never `git add -A`",
@@ -355,7 +355,7 @@ def _agent_stems(root: Path, suffix: str) -> set[str]:
 
 
 def retired_names(root: Path) -> tuple[set[str], set[str]]:
-    """The skill folders and the agent stems the superproject moved to ``archive/skills/``."""
+    """The skill folders and the agent stems the superproject moved to ``docs/archive/skills/``."""
 
     home = root / RETIRED_HOME
     if not home.is_dir():

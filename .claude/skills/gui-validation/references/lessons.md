@@ -4,7 +4,7 @@ The session `gui-validation`'s rules come from; moved here from its §16 on 2026
 numbers name the skill's sections as they stood then: evidence §11, failure classes §12, recovery §13; where a cell
 says "§12 step n", the step is in §13.
 
-Source: a `PlantLibrary_PyApp` (`PlantLibrary_Workspace/implementation/System_Integration_MVP`) `SYS-VAL-PYAPP-01` GUI validation session, 2026-07-13. Full narrative and screenshots: `PlantLibrary_Workspace/implementation/System_Integration_MVP/validation/evidence/MVP-VALIDATION-20260708-01/EV-011_pyapp_gui_walkthrough_20260713.md` and `.../pyapp_gui/*.png`.
+Source: a `PlantLibrary_PyApp` (`PlantLibrary_Workspace/docs/archive/packages/System_Integration_MVP`) `SYS-VAL-PYAPP-01` GUI validation session, 2026-07-13. Full narrative and screenshots: `PlantLibrary_Workspace/docs/archive/packages/System_Integration_MVP/validation/evidence/MVP-VALIDATION-20260708-01/EV-011_pyapp_gui_walkthrough_20260713.md` and `.../pyapp_gui/*.png`.
 
 | Observed mistake | Evidence | Consequence | Root cause | Preventive rule | Detection or recovery rule |
 |---|---|---|---|---|---|

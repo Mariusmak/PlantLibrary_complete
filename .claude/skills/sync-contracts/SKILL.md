@@ -22,7 +22,7 @@ All SharedContracts commands run from `PlantLibrary_SharedContracts/`.
 | Client manifest | `generated/CLIENT_MANIFEST.md` — source hash, per-target command, tool versions, consumer readiness |
 | Version + changelog | `CONTRACT_VERSION.md` — semver rule lives there; one bundle version for everything |
 | Sync contracts | `sync-contracts/entities.yaml` · `operations.yaml`, plus `schemas/` + `api-examples/` |
-| Tooling | `scripts/generate_clients.py` (Windows `.cmd`-shim caveat: `GENERATION_BLOCKERS.md`, row `SC-TOOL-01` — fall back to the manifest's direct per-target commands while open) · `scripts/validate_contracts.py` |
+| Tooling | `scripts/generate_clients.py` (Windows `.cmd`-shim caveat: `GENERATION_BLOCKERS.md`) · `scripts/validate_contracts.py` |
 
 ## Commands
 
@@ -48,8 +48,8 @@ produced). Never edits contracts.
 
 1. Requirements: the feeding `SV-OPENAPI-*` row is done. Import the export
    into `openapi/`; run `review` on it if no current review exists.
-2. Regenerate all three targets: `python scripts/generate_clients.py`
-   (wrapper), or the manifest's direct commands while `SC-TOOL-01` is open.
+2. Regenerate all three targets: `python scripts/generate_clients.py`,
+   never the manifest's bare commands: for Python and Kotlin they bring administrative operations.
    Regenerate **all** targets in one wave — never leave clients on mixed
    snapshots.
 3. Validate: `python scripts/validate_contracts.py` must report
@@ -59,8 +59,7 @@ produced). Never edits contracts.
    per-target status, consumer readiness lines.
 5. Version: apply the review's semver recommendation to
    `CONTRACT_VERSION.md` with an itemized changelog entry — one coherent
-   bump per release window (coordinate an in-flight SDA design bump via the
-   Workspace checkpoint before bumping twice).
+   bump per release window.
 6. Consumer unblock report (goes in the compact report and the evidence
    file): which suite rows are now actionable (e.g. PyApp `PY-V1-CLIENT-01`,
    Dashboard/Android rows requiring `SC1-B02`), for the Workspace
@@ -84,7 +83,7 @@ wires into CI.
   run the affected test scope. Their per-feature rows own the deeper
   integration.
 - Record the adopted contract version + any wrapper adjustments in the
-  suite's `STATE.md` continuation log.
+  batch's journal file.
 
 ## Integration with batch rows
 

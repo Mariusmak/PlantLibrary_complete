@@ -81,7 +81,7 @@ class NightlyCase(test_drive.DriverCase):
         gate = self.repo("PyApp") / "scripts/gate.toml"
         gate.write_text(gate.read_text("utf-8") + REAL, "utf-8")
         doc = self.repo("Server") / nightly.USER_DOC
-        doc.parent.mkdir()
+        doc.parent.mkdir(parents=True)
         doc.write_text("- **Test user**: username `grower`, password `Pw-123`\n", "utf-8")
         for suite in SUITES:
             self.commit(suite, "the nightly's rig")

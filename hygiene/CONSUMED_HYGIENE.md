@@ -24,8 +24,7 @@ file floor is an integer ≥ 0 (`KIT_SPEC.md` §4); a 0 is legal only when a dec
 
 | Root | Kind | Pattern |
 |---|---|---|
-| `repo-hygiene` | general | standard |
-| `onboarding` | general | standard |
-| `handovers` | handovers | date-anywhere |
-| `rework` | general | standard |
-| `reviews` | general | standard |
+| `docs/plans` | general | date-first |
+| `docs/audits` | general | date-first |
+| `docs/journal` | general | date-first |
+| `docs/evidence` | general | date-first |

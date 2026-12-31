@@ -1,8 +1,8 @@
 ---
 name: pathfinder
-description: Map the PlantLibrary codebase (the superproject and its six suites) into feature-grouped flowcharts with file:line evidence and report duplicated concerns. Operator session only - use when the operator asks for an architecture or duplication map; no batch row names this skill. Read-only; it proposes, plan-batch plans; writes to reviews/ by default.
+description: Map the PlantLibrary codebase (the superproject and its six suites) into feature-grouped flowcharts with file:line evidence and report duplicated concerns. Operator session only - use when the operator asks for an architecture or duplication map; no batch row names this skill. Read-only; it proposes, plan-batch plans; writes to docs/audits/ by default.
 ---
-<!-- Adapted from thedotmack/claude-mem @ 039c616, plugin/skills/pathfinder/SKILL.md (Apache-2.0; see LICENSE and NOTICE). Modified 2026-10-04 by the Conductor (Orchestrator_System, OP-SK-A, D-2026-10-04-11) and 2026-10-13 for PlantLibrary (master rework B1-3, Q-A1-02 (a)); local edit 2026-10-14: default root reviews/ (B3-6.1, Q-B3-11 (a)). -->
+<!-- Adapted from thedotmack/claude-mem @ 039c616, plugin/skills/pathfinder/SKILL.md (Apache-2.0; see LICENSE and NOTICE). Modified 2026-10-04 by the Conductor (Orchestrator_System, OP-SK-A, D-2026-10-04-11) and 2026-10-13 for PlantLibrary (master rework B1-3, Q-A1-02 (a)); local edit 2026-10-14: default root docs/audits/ (B3-6.1, Q-B3-11 (a)). -->
 
 # Pathfinder
 
@@ -36,7 +36,7 @@ Working files go in `pathfinder/<YYYY-MM-DD>/` under the session's scratchpad di
 The one deliverable, assembled from those files, is
 `<root>/AUDIT_pathfinder-<topic>_<YYYY-MM-DD>.md` in this repository (the
 PlantLibrary superproject) with its line in `<root>/INDEX.md` in the same
-commit, where `<root>` is `reviews/` unless the operator names another of
+commit, where `<root>` is `docs/audits/` unless the operator names another of
 the `general` roots of `hygiene/CONSUMED_HYGIENE.md` (the default since
 master rework B3-6.1, 2026-10-14, Q-B3-11 (a)).
 
@@ -45,7 +45,7 @@ master rework B3-6.1, 2026-10-14, Q-B3-11 (a)).
 ### Phase 0: Feature Discovery (ALWAYS FIRST)
 
 Deploy ONE "Feature Discovery" subagent to:
-1. Walk the source tree (not built artifacts) of the superproject and the suites in scope, and read each one's top-level README / CLAUDE.md. Never read `.codex/**` or `.agents/**` (frozen runtime copies), `graphify-out/**`, `PlantLibrary_Workspace/archive/**` (history), `PlantLibrary_SharedContracts/generated/**` (generated clients; read the OpenAPI source under `PlantLibrary_SharedContracts/openapi/` instead) or build and dependency output (`node_modules/`, `build/`, `.gradle/`, `dist/`, `__pycache__/`).
+1. Walk the source tree (not built artifacts) of the superproject and the suites in scope, and read each one's top-level README / CLAUDE.md. Never read `.codex/**` or `.agents/**` (frozen runtime copies), `graphify-out/**`, `PlantLibrary_Workspace/docs/archive/2026-10_retired-root/**` (history), `PlantLibrary_SharedContracts/generated/**` (generated clients; read the OpenAPI source under `PlantLibrary_SharedContracts/openapi/` instead) or build and dependency output (`node_modules/`, `build/`, `.gradle/`, `dist/`, `__pycache__/`).
 2. Propose feature boundaries based on directory structure, import graph, and naming
 3. Return a flat list of features with: name, entry points (file:line), core files, brief purpose
 

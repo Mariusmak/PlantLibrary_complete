@@ -7,8 +7,8 @@ build or a test of any kind. The checks cover the superproject and every submodu
 `.gitmodules` that is present; an absent submodule folder is skipped with a printed line, never failed.
 
 Written at step `B7-1` of the master rework program
-(`rework/PROMPTS_master-rework-runbook_2026-10-13.md` §3.3) on 2026-10-13, on base `55a0a28`; its run
-evidence is `rework/EVIDENCE_harness-guards_2026-10-13.md`. Refreshed at step `B7-3` on 2026-10-13
+(`docs/archive/2026-10_master-rework/2026-10-13_PROMPTS_master-rework-runbook.md` §3.3) on 2026-10-13, on base `55a0a28`; its run
+evidence is `docs/archive/2026-10_master-rework/2026-10-13_EVIDENCE_harness-guards.md`. Refreshed at step `B7-3` on 2026-10-13
 (`Q-B1-02` (a), RC-A2-18): the parity section re-verified after the Codex freeze (`B7-2`) and the
 suite-skill table (`B1-2`), one section per script, and the scratch section added (`Q-A2-06` (a)). The
 parity and scratch sections changed again at step `P-2` of the continuation runbook (2026-12-22), the parity
@@ -49,8 +49,8 @@ Procedure for keeping it true: the `harness-upkeep` skill.
 | Script | Purpose | Kind | Verified at |
 |---|---|---|---|
 | `check_harness_parity.py` | the Codex freeze, bridge coverage, the one home of the skills and the run-batch commit contract | check | step `SUP-2`, 2026-12-24 |
-| `check_package_newlines.py` | one line-ending style per package contract file | check | `a25b62e` |
-| `check_batch_packages.py` | every package through the Conductor's parser, with the parser's provenance | check | `a25b62e` |
+| `check_package_newlines.py` | one line-ending style per package contract file | check | step `SUP-8`, 2026-12-31 |
+| `check_batch_packages.py` | every package through the Conductor's parser, with the parser's provenance | check | step `SUP-8`, 2026-12-31 |
 | `check_fake_classes.py` | the stand-ins in the suites' tests: none that is new | check | step `SUP-6`, 2026-12-24 |
 | `migrate_checklist_schema.py` | one-off V3 → 15-column checklist migration; **writes** | migration (closed) | not re-verified |
 
@@ -68,7 +68,7 @@ Procedure for keeping it true: the `harness-upkeep` skill.
    `frozen`, `runtime-adapted` or `Kit-installed`) or a row of the `## Claude-only skills` table in
    `.agents/README.md`.
 3. *One home for skills* — a suite holds no `.claude/skills/` folder and no `.claude/agents/*.md` that the
-   superproject holds or has retired to `archive/skills/`, equal or not: a session gets the superproject's
+   superproject holds or has retired to `docs/archive/skills/`, equal or not: a session gets the superproject's
    through `claude --add-dir ..`, and a suite's own copy would win over it. A folder the superproject does
    not know (the Design Kit's four, `scratch-gate`) is the suite's own.
 4. *Run-batch commit contract* — the superproject's `.claude/skills/run-batch/SKILL.md` holds the
@@ -115,16 +115,15 @@ or the bridge README (the `harness-upkeep` skill). Verified at the commit of ste
 
 **Purpose.** Package contract files (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`,
 `TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`) hold one line-ending style each. A package is a
-git-tracked folder holding a tracked `BATCH_PLAN.md`. The seven live packages (and any unclassified one)
-are counted; frozen MVP, `Archive_PreMVP`, archive and the frozen Workspace trees are listed, not
-counted.
+git-tracked folder holding a tracked `BATCH_PLAN.md`. The live packages (and any unclassified one)
+are counted; a closed one under `docs/archive/packages/` is listed, not counted.
 
 **Invocation.** `python -B scripts/harness/check_package_newlines.py` (no flags).
 
 **Reads and writes.** `git ls-files` per repository; tracked files only, `.tmp/` never; the working-tree
 bytes. Writes nothing, fixes nothing.
 
-**Exit codes and verdict line.** 0 · 1 · 2; `package-newlines: pass — 0 mixed contract files in 7
+**Exit codes and verdict line.** 0 · 1 · 2; `package-newlines: pass — 0 mixed contract files in 13
 counted packages …`.
 
 **Register and lane.** RC-A2-13 · `B7`.
@@ -132,14 +131,14 @@ counted packages …`.
 **Open debts.** None recorded.
 
 **Owner.** Lane `B7`; a step that adds, freezes or archives a package edits the classification table at
-the top of the script in the same commit. Verified at `a25b62e` (`B7-1`).
+the top of the script in the same commit. Verified at the commit of step `SUP-8` (2026-12-31).
 
 ## `check_batch_packages.py`
 
 **Purpose.** Census of every package through the Conductor's own parser
 (`conductor.batch_package.parse_package`), printing the parser's provenance first: module path, its git
-checkout and commit, or the instance's `_sync_stamp.json`. The seven live packages are counted; the four
-frozen Workspace packages are listed.
+checkout and commit, or the instance's `_sync_stamp.json`. Every package under `implementation/` is
+counted; a closed one lies in `docs/archive/packages/` and is not read.
 
 **Invocation.** `python -B scripts/harness/check_batch_packages.py [--parser-src <src>]`.
 
@@ -151,15 +150,15 @@ frozen Workspace packages are listed.
 **Reads and writes.** The package folders under each suite's `implementation/` and Workspace
 `strategy/`, `system_description/`; the parser module; git facts of the parser checkout. Writes nothing.
 
-**Exit codes and verdict line.** 0 · 1 · 2; `batch-packages: pass — 0 errors in 7 counted packages (…);
+**Exit codes and verdict line.** 0 · 1 · 2; `batch-packages: pass — 0 errors in 13 counted packages (…);
 … parser <path>`.
 
 **Register and lane.** RC-A2-09; F-A7-02 · `B7`, used by `B4`.
 
 **Open debts.** None recorded.
 
-**Owner.** Lane `B7`; the classification table at the top changes with a package added, frozen or
-archived. Verified at `a25b62e` (`B7-1`).
+**Owner.** Lane `B7`; the live list at the top changes with a package added or
+closed. Verified at the commit of step `SUP-8` (2026-12-31).
 
 ## `check_fake_classes.py`
 
@@ -238,13 +237,13 @@ name is recreated; the interior of `.tmp/` is the suite's.
 | any file under `.claude/skills/**` or `.claude/agents/**`, in the superproject or a suite | `check_harness_parity.py` |
 | a skill folder added to the superproject's `.claude/skills/` | its row in `.agents/README.md` (bridge or `## Claude-only skills`) in the same commit, then `check_harness_parity.py` (bridge coverage) |
 | `.agents/README.md` | `check_harness_parity.py` (bridge coverage), then the hygiene checker |
-| a skill or agent retired | `git mv` to `archive/skills/`, its row in `archive/README.md` and its line in `.agents/README.md` in the same commit, then `check_harness_parity.py` |
+| a skill or agent retired | `git mv` to `docs/archive/skills/`, its row in `docs/archive/RENAMED.md` and its line in `.agents/README.md` in the same commit, then `check_harness_parity.py` |
 | anything under `.codex/**`, or `AGENTS.md` outside its installer-owned blocks | nothing may change there (the freeze); `check_harness_parity.py` reports it; restore from the freeze commit |
 | the `run-batch/SKILL.md` | `check_harness_parity.py` (the commit-contract strings; changed wording changes `RUN_BATCH_REQUIRED` in the same commit) |
 | a suite's `scripts/harness/reclaim_scratch.py` added or re-ported | that suite's `scratch-gate/SKILL.md` updated in the same commit (its flags, sweep and lock), then `check_harness_parity.py` and the suite's hygiene checker |
 | any package contract file (`README.md`, `SCOPE.md`, `CONTEXT_INDEX.md`, `BATCH_PLAN.md`, `TASK_CHECKLIST.md`, `TASK_CONTEXT.md`, `STATE.md`) | `check_package_newlines.py`, then `check_batch_packages.py` |
 | a package's batch order, goals, `**Model:**`, primary rows, `**Requires:**` or checklist rows | `check_batch_packages.py` twice: with the default parser and with `--parser-src` at instance 2's `src` |
-| a new package, or a package frozen or archived | the classification tables at the top of `check_package_newlines.py` and `check_batch_packages.py`, in the same commit |
+| a new package, or one that closes into `docs/archive/packages/` | the live lists at the top of `check_package_newlines.py` and `check_batch_packages.py`, in the same commit |
 | a test class named `Fake…` or `Stub…` added, renamed or removed in a suite | `check_fake_classes.py`; the nightly runs it too |
 | any markdown file, `CLAUDE.md`, `AGENTS.md` or a repository's `hygiene/` files | that repository's hygiene checker (`scripts/hygiene/repo_hygiene_check.py check`) |
 | a script in this folder | its section above (rule 5); for `check_harness_parity.py`, also its `--self-test` |
@@ -261,5 +260,5 @@ name is recreated; the interior of `.tmp/` is the suite's.
 - Check 3 goes by name: a superproject skill copied into a suite under another name is not seen. It reads
   `.claude/` only; the copies the Design Kit's installer put under `.agents/` and `.github/` of the clients are
   the Kit's parity check's.
-- The two package checks classify live and frozen packages by fixed tables; a package neither table
-  names is counted, so a new package is guarded by default.
+- The two package checks know the live packages of before V2 by a fixed list, which fails when one is gone; a package it
+  does not name is counted, so a new package is guarded by default.

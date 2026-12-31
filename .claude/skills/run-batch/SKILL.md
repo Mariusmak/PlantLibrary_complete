@@ -10,9 +10,9 @@ argument-hint: "[suite-or-package-path] [batch-key]"
      runs the quick gate, the driver the one complete gate; the report ends with `Findings:`). 2.0.0-pl (2026-12-22) replaced the
      unversioned text of master rework step B1-1.
      Basis: the operator's answers Q-C2-817, -819, -820, -822 to -825
-     (rework/REGISTER_operator-questions_2026-10-13.md) and section 7 of
-     rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md; written at step P-2 of
-     rework/PROMPTS_continuation-runbook_2026-12-14.md, ported from PhotoViewer's 2.0.0-pv.
+     (docs/archive/2026-10_master-rework/2026-10-13_REGISTER_operator-questions.md) and section 7 of
+     docs/archive/2026-12_phase-c-and-process/2026-12-14_PROPOSAL_process-and-layout-reconciliation.md; written at step P-2 of
+     docs/archive/2026-12_phase-c-and-process/2026-12-14_PROMPTS_continuation-runbook.md, ported from PhotoViewer's 2.0.0-pv.
      Removed: the closeout in generations and chunks with its cap and envelope, the validate-real-stack
      handoff, hand-written evidence for what a machine checks, the proposed commit and its JSON line,
      row delegation to subagents, the Telegram notice.

@@ -1,6 +1,6 @@
 """Migrate a PlantLibrary batch package's ``TASK_CHECKLIST.md`` from the
 14-column ``_V3`` schema to Conductor's 15-column schema (onboarding runbook
-``PROMPTS_conductor-onboarding-runbook_2026-09-15.md`` Appendix B).
+``2026-09-15_PROMPTS_conductor-onboarding-runbook.md`` Appendix B).
 
 For each data row this:
 

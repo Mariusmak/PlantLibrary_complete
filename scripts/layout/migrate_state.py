@@ -1,7 +1,7 @@
 r"""Move a batch package's STATE.md into the page layout: decisions/, journal/, views/, a page.
 
 Continuation runbook P-3a; the target is section 4 of
-rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md. Python stdlib only.
+docs/archive/2026-12_phase-c-and-process/2026-12-14_PROPOSAL_process-and-layout-reconciliation.md. Python stdlib only.
 
     python -B scripts/layout/migrate_state.py move <package folder> [settings]            the report, no write
     python -B scripts/layout/migrate_state.py move <package folder> [settings] --write    the move

@@ -1,4 +1,4 @@
-# SW_Development — PlantLibrary superproject
+# PlantLibrary superproject
 
 It owns no product code: it pins the six suite repositories as submodules and carries the skills and agents their
 sessions use, the gate they run, the driver, the static checks over all seven repositories, and the records of the
@@ -19,8 +19,9 @@ The driver gives a suite's session the skills and agents of this repository; sta
 ## Authority
 
 - **Requirements live in the batch packages, never in this file:** `implementation/System_V1_Implementation/` of each
-  suite and, where it has them, `Design_Migration_V1/` and `Garden_Planner_V1/`. Every other package (`MVP/`,
-  `Archive_PreMVP/`, the Workspace's closed ones) is history: read for context, never for requirements, never edited.
+  suite and, where it has them, `System_V2_Implementation/`, `Design_Migration_V1/`, `Garden_Planner_V1/` and
+  `Garden_Planner_V2/`. Everything under `implementation/` is live. A closed package lies in its repository's
+  `docs/archive/packages/`: history, read for context, never for requirements, never edited.
 - Where prose conflicts with a SharedContracts schema, contract or generated artifact, **the contract wins**. A suite
   `CLAUDE.md` adds parameters to these rules and never relaxes them.
 - **A prompt never overrides a skill.** A pasted instruction (operator prompt, runbook entry, handover) says *what* to
@@ -29,7 +30,7 @@ The driver gives a suite's session the skills and agents of this repository; sta
 - **Questions.** A session takes every choice inside its rows' scope and notes it "for review" in its journal file. It
   stops for the operator's: product behaviour, the user's data, security, a validation or done-when narrowed or deleted,
   a missed bound, money or publishing, deleting a volume or an image. A repeating question gets a standing answer. What
-  is open is one line each on `rework/REGISTER_open-questions_2026-12-22.md`.
+  is open is one line each on `docs/plans/2026-12-22_REGISTER_open-questions.md`.
 - **A decision is recorded where its rule lives:** `decisions/<yyyy-mm>/<id>.md` in the package it concerns (several
   suites, or the process: the Workspace's `System_V1_Implementation`); an exemption, hold, release, root or allowlist
   change as a `D-YYYY-MM-DD-nn` entry in that repository's `hygiene/HYGIENE_DECISIONS.md`.
@@ -44,10 +45,10 @@ The driver gives a suite's session the skills and agents of this repository; sta
 | `PlantLibrary_Server/`, `PlantLibrary_SharedContracts/` | The API server (Docker is its authoritative local runtime); the contract bundle every suite pins (OpenAPI export, schemas, sync and page contracts, design tokens, generated clients) |
 | `PlantLibrary_PyApp/`, `PlantLibrary_AndroidApp/`, `PlantLibrary_Dashboard/` | The clients: desktop (PySide6, SQLite, offline-first), Android (Kotlin, Compose), web (React, TypeScript, Vite) |
 | `.claude/`, `.agents/README.md` | The one home of the shared skills and agents, never copied into a suite; their origins and what is frozen |
-| `scripts/gate/`, `scripts/harness/`, `scripts/layout/`, `scripts/hygiene/` | The gate (each suite's steps: its own `scripts/gate.toml`); the static guards (`README.md` names the check for each edit); the move of a `STATE.md` to the page layout, its checker, `views/DECISIONS.md` made anew, and `skills_home.py`, which takes skill copies out of a suite; the installed hygiene checker |
+| `scripts/gate/`, `scripts/orchestrator/`, `scripts/harness/`, `scripts/layout/`, `scripts/hygiene/` | The gate (each suite's steps: its own `scripts/gate.toml`); the driver, the nightly and the page `NOW.md`; the static guards (`README.md` names the check for each edit); the folder move (`restructure.py`, whose `verify` finds an old name in live text), the move of a `STATE.md` to the page layout, its checker, `views/DECISIONS.md` made anew, and `skills_home.py`, which takes skill copies out of a suite; the installed hygiene checker |
 | `NOW.md`, `implementation/QUEUE.md`, `implementation/FINDINGS.md` | Written by the driver: what runs and what waits for the operator (not tracked); this repository's own queue, whose lines are tasks; the findings nobody owns yet. A suite has the last two as well |
-| `rework/`, `reviews/`, `handovers/`, `repo-hygiene/`, `onboarding/`, `hygiene/` | Declared deliverable roots: the open program, audits, handovers, two finished tracks; the hygiene pin and decision record |
-| `archive/` | Retired material (`D-2026-10-14-01`; skills and agents under `skills/`), mapped in its `README.md`; never a requirements source |
+| `docs/plans/`, `docs/audits/`, `docs/journal/`, `docs/evidence/`, `hygiene/` | Declared deliverable roots, each with its `INDEX.md`: the open program (runbooks, orders, open questions), audits and reviews, handovers, evidence of no package; the hygiene pin and decision record |
+| `docs/archive/` | Retired material: the closed programs, the first root's papers, skills and agents under `skills/`; never a requirements source. An old path or name resolves through its `RENAMED.md` |
 
 A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGIENE_DECISIONS.md`.
 
@@ -69,7 +70,7 @@ A new top-level path needs an allowlist entry: a decision entry in `hygiene/HYGI
 - **One writer per repository.** Each suite is its own repository on `main` with its own remote; the superproject, on
   `master` (remote `Mariusmak/PlantLibrary_complete`), records it as a gitlink: the suite commits first, then one
   superproject commit moves the gitlink.
-- **The open program** is `rework/PROMPTS_master-runbook_2026-12-30.md`; its section 9 is its steps' only status.
+- **The open program** is `docs/plans/2026-12-30_PROMPTS_master-runbook.md`; its section 9 is its steps' only status.
 - **Before a commit here:** `python scripts/hygiene/repo_hygiene_check.py check` with zero violations, and the check
   `scripts/harness/README.md` names for the edit made.
 
@@ -105,8 +106,8 @@ question register, a runbook's §Q, "listed for veto": the batch's journal file,
 
 1. **Models.** `opus`, `sonnet`, `fable` mean Opus 5.6, Sonnet 5.6, Fable 5.2, at high effort or above, whatever version
    older text names. A batch runs on Opus when a row is risk H or M or touches sync, schema, auth or security; on Sonnet
-   when its rows are risk L, documents, or work a script checks completely (on trial until the canary, step `P-6`,
-   confirms it). Every other session runs on Opus; on Fable only where a wrong judgment costs weeks, with the reason
+   when its rows are risk L: tests, documents, or work a script checks completely (the canary of 2026-12-23 speaks for
+   these and says nothing about product code). Every other session runs on Opus; on Fable only where a wrong judgment costs weeks, with the reason
    stated; never on Haiku. A subagent runs on the model its definition names. An old row's `model` cell (`opus/sol`,
    `sonnet/terra`, `haiku/luna`) is a parsed contract and is left as it is.
 2. **Locks.** `STACK`, `EMULATOR`, `DESKTOP`, `SCREEN`, one holder each on this machine; `STACK-R` is a share of the stack

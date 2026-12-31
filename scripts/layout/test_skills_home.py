@@ -41,9 +41,9 @@ class SkillsHome(unittest.TestCase):
             ".claude/agents/old-agent.md": "old agent\n",
         })
         self.commit(self.root, "more")
-        (self.root / "archive/skills").mkdir(parents=True)
-        self.git(self.root, "mv", ".claude/skills/old-skill", "archive/skills/old-skill")
-        self.git(self.root, "mv", ".claude/agents/old-agent.md", "archive/skills/old-agent.md")
+        (self.root / "docs/archive/skills").mkdir(parents=True)
+        self.git(self.root, "mv", ".claude/skills/old-skill", "docs/archive/skills/old-skill")
+        self.git(self.root, "mv", ".claude/agents/old-agent.md", "docs/archive/skills/old-agent.md")
         self.commit(self.root, "retired")
         copies = {
             ".claude/skills/run-batch/SKILL.md": "first\n",  # behind: the superproject has gone on since

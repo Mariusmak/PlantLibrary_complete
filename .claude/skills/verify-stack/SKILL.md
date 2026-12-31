@@ -18,7 +18,7 @@ never duplicated here.
   proposals routed to the owning suite (run-batch §5 route-don't-duplicate).
 - Never paste secrets, tokens, or real personal data into evidence files;
   redact and note the redaction. The disposable local credential source is
-  `PlantLibrary_Server/docs/local_android_test_environment.md`.
+  `PlantLibrary_Server/docs/guide/local_android_test_environment.md`.
 - Clients under test use a disposable validation database, never a real
   personal working DB.
 - Step statuses: `pass | fail | blocked | gated | skipped | pass-with-gap |
@@ -27,7 +27,7 @@ never duplicated here.
 ## Canonical environment
 
 All stack commands run from `PlantLibrary_Server/`. If any command here has
-drifted, the authority is `docs/local_android_test_environment.md` — fix the
+drifted, the authority is `docs/guide/local_android_test_environment.md` — fix the
 drift there and here together.
 
 ```bash

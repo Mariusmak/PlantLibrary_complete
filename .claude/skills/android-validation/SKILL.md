@@ -35,7 +35,7 @@ flows call `verify-stack up/seed/status/snapshot` for that.
   explicit user request.
 - Never paste secrets, tokens, or real personal data into evidence files;
   redact and note the redaction. The disposable local credential source is
-  `PlantLibrary_Server/docs/local_android_test_environment.md`.
+  `PlantLibrary_Server/docs/guide/local_android_test_environment.md`.
 - Kill the emulator only by its exact serial (`adb -s <serial> emu kill`) —
   never by image name; emulator/qemu processes on this machine may belong to
   other work.
@@ -48,7 +48,7 @@ flows call `verify-stack up/seed/status/snapshot` for that.
 ## Canonical environment
 
 Authority for connection values, seeding, and quirks:
-`PlantLibrary_Server/docs/local_android_test_environment.md` — if anything
+`PlantLibrary_Server/docs/guide/local_android_test_environment.md` — if anything
 here has drifted, fix it there and here together.
 
 | Item | Value |

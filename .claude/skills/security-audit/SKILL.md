@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: Security review of a change or a module in the PlantLibrary repositories - triage a suspected finding, check an API or configuration for footguns, verify whether a finding is a true positive. Operator session only - use when the operator asks for a security review or triage; no batch row names this skill. Read-only; it reports findings, it never fixes them; writes to reviews/ by default.
+description: Security review of a change or a module in the PlantLibrary repositories - triage a suspected finding, check an API or configuration for footguns, verify whether a finding is a true positive. Operator session only - use when the operator asks for a security review or triage; no batch row names this skill. Read-only; it reports findings, it never fixes them; writes to docs/audits/ by default.
 ---
 
 <!-- References under references/ are adapted from Trail of Bits skills
@@ -20,7 +20,7 @@ deliverable,
 `<root>/AUDIT_security-audit-<topic>_<YYYY-MM-DD>.md` in this repository (the
 PlantLibrary superproject) - for a single triage result
 `<root>/FINDING_security-audit-<topic>_<YYYY-MM-DD>.md` - with its line in
-`<root>/INDEX.md` in the same commit, where `<root>` is `reviews/` unless
+`<root>/INDEX.md` in the same commit, where `<root>` is `docs/audits/` unless
 the operator names another of the `general` roots of
 `hygiene/CONSUMED_HYGIENE.md` (the default since master rework B3-6.1,
 2026-10-14, Q-B3-11 (a)).

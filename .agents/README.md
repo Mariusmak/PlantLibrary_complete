@@ -5,7 +5,7 @@ agent definitions under `../.claude/agents`; the Codex runtime copies under
 `../.codex/` are frozen. This file is PlantLibrary's own bridge record:
 what is frozen, what is Claude-only and why, and where each skill comes from.
 Rewritten at step `B1-1` of the master rework program
-(`rework/PROMPTS_master-rework-runbook_2026-10-13.md` §3.3) on 2026-10-13.
+(`docs/archive/2026-10_master-rework/2026-10-13_PROMPTS_master-rework-runbook.md` §3.3) on 2026-10-13.
 
 **Codex is frozen since 2026-10-13** (`D-2026-10-13-03`, step `B7-2`, on
 `Q-G-09` (a)): `.codex/**` and `AGENTS.md` outside its installer-owned marker
@@ -39,7 +39,7 @@ drift; nothing runs it automatically.
 SK-09, FO-04) the skills and agents live here only. A session in a suite is
 started with `--add-dir` on this repository: the driver does it, by hand it is
 `claude --add-dir ..` from the suite's folder. Retired ones are in
-`../archive/skills/`, mapped in `../archive/README.md`.
+`../docs/archive/skills/`, mapped in `../docs/archive/RENAMED.md`.
 
 ## Codex bridge (frozen)
 
@@ -48,11 +48,11 @@ started with `--add-dir` on this repository: the driver does it, by hand it is
 | `plan-batch` | `../.claude/skills/plan-batch` | `../.codex/skills/plan-batch` | frozen (2026-10-13, D-2026-10-13-03) at 1.4.0; the Claude copy is 2.0.0-pl since P-2 (2026-12-22) |
 | `run-batch` | `../.claude/skills/run-batch` | `../.codex/skills/run-batch` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy is 2.0.0-pl since P-2 (2026-12-22) |
 | `real-stack-testing` | `../.claude/skills/real-stack-testing` | `../.codex/skills/real-stack-testing` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy's item 7 changed at B1-1 and P-2, its handoff section went at P-2 |
-| `validate-real-stack` | retired: `../archive/skills/validate-real-stack` | `../.codex/skills/validate-real-stack` | frozen (2026-10-13, D-2026-10-13-03); not used since P-2 (Q-C2-819 (a)), archived at SUP-2 |
+| `validate-real-stack` | retired: `../docs/archive/skills/validate-real-stack` | `../.codex/skills/validate-real-stack` | frozen (2026-10-13, D-2026-10-13-03); not used since P-2 (Q-C2-819 (a)), archived at SUP-2 |
 | `test-driven-development` | `../.claude/skills/test-driven-development` | `../.codex/skills/test-driven-development` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy was re-based on the Conductor's OP-SK-A text at B1-1 |
 | `systematic-debugging` | `../.claude/skills/systematic-debugging` | `../.codex/skills/systematic-debugging` | frozen (2026-10-13, D-2026-10-13-03); the Claude copy was re-based on the Conductor's OP-SK-A text at B1-1 |
 | `android-validation` | `../.claude/skills/android-validation` | `../.codex/skills/android-validation` | frozen (2026-10-13, D-2026-10-13-03) |
-| `design-adoption` | retired: `../archive/skills/design-adoption` | `../.codex/skills/design-adoption` | frozen (2026-10-13, D-2026-10-13-03); retired 2026-10-13 at `B5-7` for `design-gate` (Q-G-07 (a)), its pointer archived at SUP-2; the Codex copy keeps the frozen text |
+| `design-adoption` | retired: `../docs/archive/skills/design-adoption` | `../.codex/skills/design-adoption` | frozen (2026-10-13, D-2026-10-13-03); retired 2026-10-13 at `B5-7` for `design-gate` (Q-G-07 (a)), its pointer archived at SUP-2; the Codex copy keeps the frozen text |
 | `gui-validation` | `../.claude/skills/gui-validation` | `../.codex/skills/gui-validation` | frozen (2026-10-13, D-2026-10-13-03) |
 | `sync-contracts` | `../.claude/skills/sync-contracts` | `../.codex/skills/sync-contracts` | frozen (2026-10-13, D-2026-10-13-03) |
 | `ui-ux-pro-max` | `../.claude/skills/ui-ux-pro-max` | `../.codex/skills/ui-ux-pro-max` | frozen (2026-10-13, D-2026-10-13-03); superproject only (the Kit wizard's fallback root, RC-A1-24) |
@@ -65,7 +65,7 @@ started with `--add-dir` on this repository: the driver does it, by hand it is
 | --- | --- | --- | --- |
 | `batch-closeout-reviewer` | `../.claude/agents/batch-closeout-reviewer.md` | `../.codex/agents/batch-closeout-reviewer.toml` | `opus` high, maxTurns 30 / `gpt-5.6-terra` high (frozen) |
 | `batch-plan-auditor` | `../.claude/agents/batch-plan-auditor.md` | `../.codex/agents/batch-plan-auditor.toml` | `sonnet` high, maxTurns 24 / `gpt-5.6-terra` medium (frozen) |
-| `real-stack-validator` | retired: `../archive/skills/real-stack-validator.md` | `../.codex/agents/real-stack-validator.toml` | `sonnet` low, maxTurns 16 / `gpt-5.6-terra` low (frozen) |
+| `real-stack-validator` | retired: `../docs/archive/skills/real-stack-validator.md` | `../.codex/agents/real-stack-validator.toml` | `sonnet` low, maxTurns 16 / `gpt-5.6-terra` low (frozen) |
 | `gui-reviewer` | `../.claude/agents/gui-reviewer.md` | none (added after the freeze) | `opus` high, maxTurns 150 / none |
 
 `gui-reviewer` is this repository's own, added at `SUP-5` (2026-12-24, audit
@@ -102,9 +102,9 @@ marked in the bridge table above; their Codex copies keep the frozen text.
 | Skill | Claude source | Source @ pin, licence | Added at |
 | --- | --- | --- | --- |
 | `harness-upkeep` | `../.claude/skills/harness-upkeep` | the Conductor's operator skill `harness-upkeep` 0.1.0 (`Orchestrator_System` @ `2e7adb3`), rewritten for this repository's checks as 0.1.0-pl (RC-A1-12); original, no third-party licence | B1-1 |
-| `code-quality-review` | `../.claude/skills/code-quality-review` | the Conductor's (`Orchestrator_System` @ `2e7adb3`, OP-SK-A); its reference adapted from wshobson/agents @ `156b7a5`; MIT (`LICENSE`). Adapted (RC-A1-15): Python suites only, deliverable root parameterised to `hygiene/CONSUMED_HYGIENE.md`, Conductor settings, dependency and loop terms dropped; operator session only; local edit 2026-10-14: default root `reviews/` (B3-6.1, Q-B3-11 (a)) | B1-3 |
-| `security-audit` | `../.claude/skills/security-audit` | the Conductor's (`Orchestrator_System` @ `2e7adb3`, OP-SK-A); `references/` adapted from trailofbits/skills @ `82fe822`; CC-BY-SA-4.0 (`NOTICE`, the PlantLibrary changes listed there); `SKILL.md` original. Adapted (RC-A1-15): deliverable root parameterised, scratch outside the tree, no executable PoC, Kotlin/TS via the generic references; operator session only; local edit 2026-10-14: default root `reviews/` (B3-6.1, Q-B3-11 (a)) | B1-3 |
-| `pathfinder` | `../.claude/skills/pathfinder` | the Conductor's (`Orchestrator_System` @ `2e7adb3`, OP-SK-A), adapted from thedotmack/claude-mem @ `039c616`; Apache-2.0 (`LICENSE`, `NOTICE`, the PlantLibrary modifications listed there). Adapted (RC-A1-15): read exclusions and deliverable root are this repository's; operator session only; local edit 2026-10-14: default root `reviews/` (B3-6.1, Q-B3-11 (a)) | B1-3 |
+| `code-quality-review` | `../.claude/skills/code-quality-review` | the Conductor's (`Orchestrator_System` @ `2e7adb3`, OP-SK-A); its reference adapted from wshobson/agents @ `156b7a5`; MIT (`LICENSE`). Adapted (RC-A1-15): Python suites only, deliverable root parameterised to `hygiene/CONSUMED_HYGIENE.md`, Conductor settings, dependency and loop terms dropped; operator session only; local edit 2026-10-14: default root `docs/audits/` (B3-6.1, Q-B3-11 (a)) | B1-3 |
+| `security-audit` | `../.claude/skills/security-audit` | the Conductor's (`Orchestrator_System` @ `2e7adb3`, OP-SK-A); `references/` adapted from trailofbits/skills @ `82fe822`; CC-BY-SA-4.0 (`NOTICE`, the PlantLibrary changes listed there); `SKILL.md` original. Adapted (RC-A1-15): deliverable root parameterised, scratch outside the tree, no executable PoC, Kotlin/TS via the generic references; operator session only; local edit 2026-10-14: default root `docs/audits/` (B3-6.1, Q-B3-11 (a)) | B1-3 |
+| `pathfinder` | `../.claude/skills/pathfinder` | the Conductor's (`Orchestrator_System` @ `2e7adb3`, OP-SK-A), adapted from thedotmack/claude-mem @ `039c616`; Apache-2.0 (`LICENSE`, `NOTICE`, the PlantLibrary modifications listed there). Adapted (RC-A1-15): read exclusions and deliverable root are this repository's; operator session only; local edit 2026-10-14: default root `docs/audits/` (B3-6.1, Q-B3-11 (a)) | B1-3 |
 | `scratch-gate` | `PlantLibrary_PyApp/.claude/skills/scratch-gate`, `PlantLibrary_Server/.claude/skills/scratch-gate` (suite copies; none in this repository, which has no reclaim script and no `.tmp/` ignore) | the Conductor's operator skill `scratch-gate` 0.1.0 (`Orchestrator_System` @ `2e7adb3`), adapted as 0.1.0-pl (RC-A1-13, RC-A2-24): PyApp's `7ad02b1` `reclaim_scratch.py` port (no sweep, no lock); Server's copy stops at its step 0 until the Server harness port (`Q-A2-01` (a)); original, no third-party licence; operator session only | B7-3 |
 
 Declined at B1-3: `dependency-audit` (the Conductor's, Trail of Bits-derived, CC-BY-SA-4.0) is not installed - deferred until Gradle coverage is decided (`Q-A1-02` (a), RC-A1-16): it cannot read PlantLibrary_AndroidApp's Gradle dependencies, and its GitHub route sends the `gh` token to `api.github.com`.
@@ -116,7 +116,7 @@ Declined at B1-3: `dependency-audit` (the Conductor's, Trail of Bits-derived, CC
 | `plan-batch` | `../.claude/skills/plan-batch` | the Conductor's 1.5.1 (`Orchestrator_System` @ `2e7adb3`) until P-2; since then 2.0.0-pl, rewritten from this repository's text after PhotoViewer's 2.0.0-pv (`Q-C2-816` … `-825`); original |
 | `run-batch` | `../.claude/skills/run-batch` | the Conductor's text before its one-command closeout (`e21e7f0`) until P-2; since then 2.0.0-pl, ported from PhotoViewer's 2.0.0-pv (`Q-C2-817`, `-819`, `-820`, `-822` … `-825`); original |
 | `real-stack-testing` | `../.claude/skills/real-stack-testing` | the Conductor's, item 7 adapted (RC-A1-03, P-2); original |
-| `validate-real-stack` | `../archive/skills/validate-real-stack` | the Conductor's (RC-A1-27), with a history line since P-2; original |
+| `validate-real-stack` | `../docs/archive/skills/validate-real-stack` | the Conductor's (RC-A1-27), with a history line since P-2; original |
 | `test-driven-development` | `../.claude/skills/test-driven-development` | obra/superpowers `8ca22db`, edited by the Conductor (OP-SK-A) and at B1-1 (stack-neutral commands, RC-A1-08); MIT (`LICENSE`) |
 | `systematic-debugging` | `../.claude/skills/systematic-debugging` | obra/superpowers `8ca22db`, edited by the Conductor (OP-SK-A) and at B1-1 (stack-neutral commands; keeps `condition-based-waiting-example.ts` and `find-polluter.sh`, RC-A1-09); MIT (`LICENSE`) |
 | `webapp-testing` | `../.claude/skills/webapp-testing` | third-party; upstream not named in the copy (`SKILL.md` front matter: `license: Complete terms in LICENSE.txt`); Apache-2.0, `LICENSE.txt` "Copyright 2026 Anthropic, PBC."; no upstream pin in the copy; added here at `bdcb8f4` (2026-07-17) with a PlantLibrary_Dashboard section (`Q-B1-01` (a), B1-3) |

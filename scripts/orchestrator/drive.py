@@ -24,7 +24,7 @@ sign-off stays open, and the driver writes the line for it.
 
 Standard library only. It never resets, stashes, cleans, force-pushes or deletes a branch, and it
 touches no volume and no image. Everything it keeps is under ``.tmp/orchestrator/``.
-Specified by section 6 of rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md.
+Specified by section 6 of docs/archive/2026-12_phase-c-and-process/2026-12-14_PROPOSAL_process-and-layout-reconciliation.md.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ TEMPLATES = Path(__file__).resolve().parent / "templates"
 GUARD = Path(__file__).resolve().parent / "hooks" / "guard_delete.py"
 SCRATCH = ".tmp/orchestrator"
 QUESTION = f"{SCRATCH}/question.md"  # in the suite: where a session leaves its question
-QUESTIONS_PAGE = "rework/REGISTER_open-questions_2026-12-22.md"
+QUESTIONS_PAGE = "docs/plans/2026-12-22_REGISTER_open-questions.md"
 REMOTE, MAIN, MASTER = "origin", "main", "master"
 SUBJECT = "drive: "  # every commit of the driver begins so
 CONTRACTS = "PlantLibrary_SharedContracts"

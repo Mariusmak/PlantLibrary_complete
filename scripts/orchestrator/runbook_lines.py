@@ -9,7 +9,7 @@ It reads and never writes: the runbook, the seven queues, the sources of the car
 findings, 2 could not run; one verdict line at the end. `--runbook PATH` names another runbook, `--root PATH`
 another checkout.
 
-What it takes from the runbook (rework/PROMPTS_master-runbook_2026-12-30.md):
+What it takes from the runbook (docs/plans/2026-12-30_PROMPTS_master-runbook.md):
 
 - a **new line**: every row `| todo | <id> | <kind> | … |` of eight cells, wherever it stands; the wave is read from
   the entry above it, ``- **`<id>`** (wave <n>``;
@@ -41,12 +41,12 @@ sys.path.insert(0, str(HERE))
 import drive  # noqa: E402
 import suites  # noqa: E402
 
-RUNBOOK = "rework/PROMPTS_master-runbook_2026-12-30.md"
+RUNBOOK = "docs/plans/2026-12-30_PROMPTS_master-runbook.md"
 SOURCES = {
-    "runbook": "rework/PROMPTS_master-runbook_2026-12-24.md",
-    "order": "rework/PROPOSAL_features_2026-12-25/order/QUEUE_LINES.md",
-    "ideas": "rework/PROPOSAL_features_2026-12-25/ideas/QUEUE_LINES.md",
-    "admin": "rework/PROPOSAL_features_2026-12-25/admin/QUEUE_LINES.md",
+    "runbook": "docs/plans/2026-12-24_PROMPTS_master-runbook.md",
+    "order": "docs/plans/2026-12-25_PROPOSAL_features/order/QUEUE_LINES.md",
+    "ideas": "docs/plans/2026-12-25_PROPOSAL_features/ideas/QUEUE_LINES.md",
+    "admin": "docs/plans/2026-12-25_PROPOSAL_features/admin/QUEUE_LINES.md",
 }
 NOTE_MOST = 1500  # a new line's note; a carried line keeps the length it has
 HELD = "held 2026-12-30"

@@ -2,9 +2,9 @@
 
 `drive.py` runs seven queues, one lane each: the six suites' (`PlantLibrary_<Suite>/implementation/QUEUE.md`) and the
 superproject's own (`implementation/QUEUE.md`, lane `Super`): a headless Claude Code session per line, its checks without a
-model, the pushes, the gitlink commits. Built at step `P-4` of `rework/PROMPTS_continuation-runbook_2026-12-14.md` from
-section 6 of `rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md`, and made to run without a supervisor at step
-`SUP-4` of `rework/PROMPTS_master-runbook_2026-12-24.md`. The commands are the head of `drive.py`; what a queue line may say is
+model, the pushes, the gitlink commits. Built at step `P-4` of `docs/archive/2026-12_phase-c-and-process/2026-12-14_PROMPTS_continuation-runbook.md` from
+section 6 of `docs/archive/2026-12_phase-c-and-process/2026-12-14_PROPOSAL_process-and-layout-reconciliation.md`, and made to run without a supervisor at step
+`SUP-4` of `docs/plans/2026-12-24_PROMPTS_master-runbook.md`. The commands are the head of `drive.py`; what a queue line may say is
 the head of each `QUEUE.md`.
 
 **`NOW.md` at the top of the superproject is where to look**: what runs, what waits for you with its command, what was decided in
@@ -71,7 +71,7 @@ it may have left every repository half changed. A task that changes the driver o
 
 ## The runbook's lines
 
-`runbook_lines.py` reads the queue lines of the open program's runbook (`rework/PROMPTS_master-runbook_2026-12-30.md`) with the
+`runbook_lines.py` reads the queue lines of the open program's runbook (`docs/plans/2026-12-30_PROMPTS_master-runbook.md`) with the
 driver's own parser and view. It reads and never writes: whoever places a line writes it into its queue, or step `SUP-10` does.
 
 - `check`: every line of the runbook, new or carried: eight cells, no `|` in the note, an id that no other line has, a

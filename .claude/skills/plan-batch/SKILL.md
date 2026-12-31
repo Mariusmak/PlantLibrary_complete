@@ -9,9 +9,9 @@ argument-hint: "[suite-or-package-path] [what to plan]"
      behind an operator's line, the findings page, §2 and §4). 2.1.0-pl (step SUP-3): no row on another row's leg,
      §3 and §7. 2.0.0-pl (2026-12-22) replaced 1.5.1-pl (2026-10-13, the Conductor's 1.5.1 with one item changed).
      Basis: the operator's answers Q-C2-817, -819, -822 to -825
-     (rework/REGISTER_operator-questions_2026-10-13.md) and sections 3, 4 and 7 of
-     rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md; written at step P-2 of
-     rework/PROMPTS_continuation-runbook_2026-12-14.md, ported from PhotoViewer's 1.1.0-pv.
+     (docs/archive/2026-10_master-rework/2026-10-13_REGISTER_operator-questions.md) and sections 3, 4 and 7 of
+     docs/archive/2026-12_phase-c-and-process/2026-12-14_PROPOSAL_process-and-layout-reconciliation.md; written at step P-2 of
+     docs/archive/2026-12_phase-c-and-process/2026-12-14_PROMPTS_continuation-runbook.md, ported from PhotoViewer's 1.1.0-pv.
      Changed: a new batch is one file and one queue line; decisions and history are files, STATE.md is
      a page; a validation is commands only; line budgets; a batch is a feature slice; `Requires:` names
      facts; the model follows the rows' risk; the planning session commits its own act.

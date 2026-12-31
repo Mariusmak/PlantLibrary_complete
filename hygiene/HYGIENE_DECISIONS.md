@@ -533,3 +533,31 @@ Authority: the master runbook, section 3, R-11 (`KIT-1`, then `SUP-8` step 1). K
    `AGENTS.md`, and the pin's version, path (`../Repo_Hygiene_Template_Kit`, relative now) and date. Roots, modules, wrapper, launcher and floor are unchanged.
 2. The name form is no field of the pin in 0.4.0: it is the `Pattern` cell of each root. The entry of the move to `docs/`,
    which follows in this step, sets it to `date-first`.
+
+## 2026-12-31 — the docs/ tree and date-first names
+
+### D-2026-12-31-30 — files moved to docs/, date-first names, holds and roots redeclared
+
+Authority: the master runbook of 2026-12-24, section 3, R-11 (audit FO-01 to FO-03, FO-11). Carried out by the superproject's
+`scripts/layout/restructure.py apply`.
+
+Dispositions:
+
+1. Moved by `git mv`: 149 files (58 archive, 91 move). The table is `docs/archive/RENAMED.md`:
+   an old name in a journal, a validation or decision record, a frozen or an archived file resolves through it.
+2. References: 333 rewritten in 43 live files; 3692 left.
+3. Roots of the pin: `docs/plans` date-first; `docs/audits` date-first; `docs/journal` date-first; `docs/evidence` date-first. Dropped: `handovers`, `onboarding`, `repo-hygiene`, `reviews`, `rework`.
+4. Ended: 3 holds, 1 exempt trees or folders.
+
+- release: onboarding/AUDIT_skill-assumptions_2026-09-15.md — archived as docs/archive/2026-09_conductor-onboarding/2026-09-15_AUDIT_skill-assumptions.md; references by file class: 29 history, 8 record; an old name resolves through docs/archive/RENAMED.md
+- release: onboarding/REGISTER_package-census_2026-09-15.md — archived as docs/archive/2026-09_conductor-onboarding/2026-09-15_REGISTER_package-census.md; references by file class: 27 history, 7 record; an old name resolves through docs/archive/RENAMED.md
+- release: handovers/HANDOVER_batch-package-schema-drift_2026-09-15.md — archived as docs/archive/2026-09_conductor-onboarding/2026-09-15_HANDOVER_batch-package-schema-drift.md; references by file class: 25 history, 18 record; an old name resolves through docs/archive/RENAMED.md
+- release: archive — moved by git mv in this commit
+- exempt-tree: docs/archive — legacy; closed packages, finished tracks and retired texts, moved in by git mv; outside every root
+- allowlist: docs — the docs/ tree (master runbook, R-11)
+- allowlist-remove: archive — its files moved to docs/ in this commit
+- allowlist-remove: handovers — its files moved to docs/ in this commit
+- allowlist-remove: onboarding — its files moved to docs/ in this commit
+- allowlist-remove: repo-hygiene — its files moved to docs/ in this commit
+- allowlist-remove: reviews — its files moved to docs/ in this commit
+- allowlist-remove: rework — its files moved to docs/ in this commit
