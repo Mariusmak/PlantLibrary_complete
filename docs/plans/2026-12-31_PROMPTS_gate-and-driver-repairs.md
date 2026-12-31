@@ -7,7 +7,7 @@ than enough lines for a task, and no plan act takes them up here. One task, a li
 
 | Step | What | Status |
 |---|---|---|
-| `SUP-11` | the findings on the gate and the driver | todo |
+| `SUP-11` | the findings on the gate and the driver | done 2026-12-31 (this commit) |
 
 ## SUP-11 — the findings on the gate and the driver
 

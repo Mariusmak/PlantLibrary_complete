@@ -1,6 +1,6 @@
 # What the AndroidApp takes from SharedContracts, checked before a contract commit is pushed (consumers.py).
 # A gate's settings: they stand in for scripts/gate.toml in a throwaway clone, never in the suite.
-# Read there: the generated client, built as a part of the app's own build.
+# Read there: the generated client, built as a part of the app's own build; the OpenAPI export, by the capture command.
 
 suite = "AndroidApp"
 python = ["py", "-3.14"]
@@ -17,3 +17,10 @@ timeout = 1800
 
 [step.env]
 JAVA_HOME = "C:/Users/Marius/.jdks/temurin-21"
+
+# The suite's own gate step: the capture command's invented answers against the export. A new field that is required
+# turned it red after the push of SC2-B40 (F-AN2-B10-01).
+[[step]]
+name = "capture-tests"
+command = ["{python}", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "scripts/capture/test_capture.py"]
+timeout = 300

@@ -180,7 +180,8 @@ captured. Exit code 0 of the `cmd uimode` call proves nothing.
 The evidence primitive; every walkthrough step uses it. `<run>` is the
 suite's `.tmp/capture/<ROW-ID>/` while the run lasts; the set is filed at its
 end ("Evidence conventions"). Pages and states that only need a picture are
-the suite's capture command's, once it has one (planned at `ADM1-P03`).
+the suite's capture command's: `py -3.14 -B scripts/capture/capture.py`
+from the suite's folder, its head has the options.
 
 - Screenshot: `adb shell screencap -p /sdcard/cap.png` + `adb pull` →
   `<run>/NN_<label>.png` (NN = next sequence number; shell-then-pull avoids

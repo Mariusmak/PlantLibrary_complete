@@ -7,6 +7,7 @@ SharedContracts, and a PyApp that reads a field of its contract. The clones and 
 from __future__ import annotations
 
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -155,6 +156,14 @@ class Paths(unittest.TestCase):
         for name in consumers.names():
             with self.subTest(name), mock.patch.object(gate, "SETTINGS", f"consumers/{name}.toml"):
                 self.assertTrue(gate.load_settings(consumers.CHECKS.parent)["step"])
+
+
+class TheChecks(unittest.TestCase):
+    def test_the_android_app_is_tried_with_its_capture_tests_too(self) -> None:
+        text = (consumers.CHECKS / "AndroidApp.toml").read_text("utf-8")
+        steps = {step["name"]: step["command"] for step in tomllib.loads(text)["step"]}
+        self.assertEqual(list(steps), ["unit-tests", "capture-tests"])
+        self.assertEqual(steps["capture-tests"][-1], "scripts/capture/test_capture.py")
 
 
 if __name__ == "__main__":

@@ -52,7 +52,8 @@ unlocks.
 
 **A finding** (PR-05). The lines of a report's `Findings:` block go to `implementation/FINDINGS.md` of the suite that has to act
 (`findings.py`): the suite's own with the commit that closes the step, another's while that lane is idle, in a commit
-of its own; until then they are safe in `state.json`. The second run of a batch counts from 01 again, so its ids get the
+of its own; until then they are safe in `state.json`. A plan act's findings go the same way (`F-PY1-P53-01`); `plan-batch` names
+no form for them, so a line without it holds nothing up: `log.md` has it, and somebody writes it onto its page. The second run of a batch counts from 01 again, so its ids get the
 number of the run. A page with five lines, or one of P0 or P1, gets a plan line (`-P51` and up) behind the step, or before the first
 open line, unless one is open already. That plan act fails its check while a line that it found is still on the page. The
 superproject has a page and no plan acts: `NOW.md` says when it holds enough for a task.
@@ -77,7 +78,8 @@ driver's own parser and view. It reads and never writes: whoever places a line w
 - `check`: every line of the runbook, new or carried: eight cells, no `|` in the note, an id that no other line has, a
   `requires` that names a line of a queue or of the runbook, no new line that requires a new line of a later wave. Then the
   driver's view over the seven queues, with the lines that no queue has yet appended in memory and the lines held on 2026-12-30
-  taken as open: a line of the runbook that no order of steps could start is a finding.
+  taken as open: a line of the runbook that no order of steps could start is a finding. So is one that can start only when a
+  held line is set back, which `dry-run` calls never: it requires `<plan id>*` of the act that takes the held line up.
 - `emit <ID> ...`: a line as it goes into its queue. A carried line is put together from the row of its source, the `requires`
   that the runbook gives it and the sentences that its row names.
 - `placed`: which lines stand in a queue already, and which differ there from the runbook.
@@ -153,13 +155,20 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   checkout under `.tmp/clean/` beside the new contracts and runs `consumers/<Suite>.toml`: one suite after the other, for they do not fit into the memory at once: about nine minutes, more when something is red. Red, and green with the
   contracts before the step: nothing is pushed and the session goes on with the output (`templates/consumers.txt`), at most twice, as with
   a red gate. Red before as well: `log.md` says so and the step goes on. A break that is meant needs a decision file of the step with the mark `[breaks <Suite>]`;
-  it is pushed, and stands under "decided in your name". A check that cannot run (no network for `npm ci`) fails the step: `close <ID> --at <sha>` tries it again. Not covered: the device
-  tests of the AndroidApp. Replayed over `SC1-B25` (contract 1.10.0), it names the 71 client tests of the PyApp that the push had turned red.
+  it is pushed, and stands under "decided in your name". A check that cannot run (no network for `npm ci`) fails the step: `close <ID> --at <sha>` tries it again. The AndroidApp's
+  capture tests run there since 2026-12-31. Not covered: its device tests. Replayed over `SC1-B25` (contract 1.10.0), it names the 71 client tests of the PyApp that the push had turned red.
 - **The machine's lock** (`machine_lock.py`, its head is the format): a gate of the PyApp, the Dashboard or the AndroidApp, the
-  driver's and since 2026-12-25 also one that a session runs itself (`PLANTLIBRARY_GATE_TURN` in its environment, read by `gate.py`), the try
+  driver's and one that a session runs itself (`PLANTLIBRARY_GATE_TURN` in its environment, read by `gate.py`), the try
   of contracts with their consumers, and in the nightly the PyApp's gate and one with an emulator: each waits up to 45 minutes for another
-  heavy run, says so, and then goes on without it. Folder: `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not
+  heavy run, says so, and then goes on without it. **A gate that runs nothing heavy takes no turn and waits for none** (2026-12-31):
+  `gate.py` takes the lock itself, after it knows what the step changed, and one whose steps with `skip_if_only` are all
+  light and that has no real-tier step goes straight on. Folder: `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not
   covered: tests that a session starts without the gate, and what an emulator itself takes.
+- **The memory before a real-tier step** (2026-12-31): `gate.py` looks at what Windows can still give, waits up to 15 minutes while it is
+  under 6 GB, then starts all the same and says so in the step's line; `free_gb` in the record is what there was. The size of
+  the page file stays the operator's.
+- **A real-tier step that ran no test is `not run`, exit 2,** in a quick gate and in every other. A quick gate runs such a step
+  whole when none of its tests touches the change; a second `--real` or `--locks` adds to the first.
 - **The machine's emulator slot** (`emulator`, the same folder and format): a step with `EMULATOR` holds it as long as its session
   lasts, a nightly gate with an emulator as long as it runs. It does not start into another project's heavy run: it
   waits for that up to 45 minutes, and does not take `heavy` itself, for that would be hours.
@@ -216,7 +225,8 @@ one commit in its suite, not three.
   the line requires the row. A repeat is a line of its own: `PY1-B10` does not wait for `PY1-B10.2`. `<plan id>*` is met when the
   plan act and every line it wrote are done; the lines stand in the body of the commit that closed it (`Added: ...`), and
   one closed by hand without the driver has no such record. A line that stood as `skip` and that the plan act set back to
-  `todo` counts among the lines it wrote. `SUP-<n>` without a queue line is met by its ledger row.
+  `todo` counts among the lines it wrote. A line that stays `skip` and whose note says `replaced by <key>, <key>`, in these words,
+  counts as done when those are, wherever it is required. `SUP-<n>` without a queue line is met by its ledger row.
 - **A circle:** `dry-run` ends with the lines that no order of steps can start; a plan act that adds one fails its check.
 - **The order in a queue:** `dry-run` names each batch whose text (`requirements` cells, `**Requires:**`) names an open row or batch of a
   later line of the same queue. Some are named in passing: it is a question, not an error.
