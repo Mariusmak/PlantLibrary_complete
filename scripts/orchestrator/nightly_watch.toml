@@ -32,3 +32,11 @@
 # mypy on app/ without the override in pyproject.toml, whose comment still says 344: to watch, no gate.
 [types]
 "errors" = 469
+
+# Asked on 2026-12-31 (SUP-13). WFO and POWO answer every program with a page of Cloudflare's that wants a browser;
+# COL answers in a form that the app reads no name from; USDA's file does not answer (F-SUP-12-32).
+[sources]
+"col search" = 1
+"powo search" = 1
+"usda_plants table" = 1
+"wfo search" = 1

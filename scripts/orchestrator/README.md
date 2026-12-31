@@ -95,7 +95,7 @@ for the running steps and for held locks, four hours at most (`--wait`), then sk
 
 | What | Where |
 |---|---|
-| The last night: 15 lines at most on the gates, then eight on what no gate sees | `.tmp/orchestrator/nightly/summary.md`; its first line also in `status` |
+| The last night: 15 lines at most on the gates, then nine on what no gate sees | `.tmp/orchestrator/nightly/summary.md`; its first line also in `status` |
 | What was red at each step's first look | `baseline.json` beside it; what is red now and since when: `last.json` |
 | One night whole: each gate's output and record, each red with its reason, the log of each red step | `nightly/<date>_<time>/` |
 | Who owns a known red | `nightly_baseline.txt` here, kept by hand: a new red gets a line with its row, a green one loses it |
@@ -110,7 +110,9 @@ they say, and the next night tries again. The cost of each session is in `log.md
 
 **What no gate sees** (`nightly_watch.py`, its head is the list): each suite's gate in a fresh clone, the AndroidApp's release
 build, axe on the Dashboard's mocked pages (`axe/`), the superproject's guards and the fake guard, the Server's OpenAPI export against SharedContracts' copy,
-the design versions each client lies behind, the tests red beside others and green alone, the PyApp's type errors. One line each
+the design versions each client lies behind, the tests red beside others and green alone, the PyApp's type errors, and since 2026-12-31 the sources of
+plant data: the PyApp's own providers ask each for one common plant (`sources/ask.py`; about twenty requests a night, no key, no address
+of yours, no library), so a source that moved or answers in another form is a `WORSE` the next morning. One line each
 with its number and its baseline, `nightly_watch.toml`, kept by hand: `WORSE` names what is more than there, `better` says that the
 number may go down. The night's folder has the reasons (`watch.json`), its numbers in the baseline's form (`watch.toml`) and each log. These lines
 report: no gate, no push and no exit code depends on them. They add about eleven minutes.

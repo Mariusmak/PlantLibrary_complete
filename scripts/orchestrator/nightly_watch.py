@@ -12,6 +12,8 @@ line each, behind the reds of the gates. ``nightly.py`` calls ``look`` once, aft
 ``design``      how many design versions each client's pin lies behind SharedContracts
 ``crowd``       tests that were red beside others and green alone, in this night's gates
 ``types``       mypy's errors in the PyApp's ``app/``, without the override that hides them all
+``sources``     the sources of plant data that give the PyApp no answer it can use: its own providers ask each for
+                one common plant (``sources/ask.py``), over the network, without a key and without an address
 ==============  ==============================================================================================
 
 Each is a table of names with a number, and is compared with the table of the same key in
@@ -44,6 +46,7 @@ from drive import HEAVY_SUITE, MACHINE_WAIT_S, child_environment, git
 HERE = Path(__file__).resolve().parent
 BASELINE = HERE / "nightly_watch.toml"
 AXE = HERE / "axe"
+ASK = [str(HERE / "sources" / "ask.py")]
 OPENAPI = "openapi/plantlibrary.openapi.yaml"
 VERSIONS = "design/DESIGN_VERSION.md"
 CLIENTS = ("AndroidApp", "Dashboard", "PyApp")
@@ -292,7 +295,24 @@ def types(night: Night) -> Counts:
     return {"errors": int(count[1]) if count else 0}
 
 
-# (key, title, what looks). The clean checkout comes first: three of the others work in it.
+def sources(night: Night) -> Counts:
+    repo = night.clone("PyApp")
+    env = {**child_environment(), "PLANT_LIBRARY_APP_DATA": str(repo / ".tmp" / "sources")}  # no library, no key
+    code, said = night.run([*gate_settings(repo)["python"], "-B", *ASK], repo, "sources.txt", env, 600)
+    told = [json.loads(row) for row in said.splitlines() if row.startswith('{"ask"')]
+    asked = [each for each in told if each["why"] is not None]
+    if code or not asked:
+        raise NotLooked(f"the questions exited {code} (see sources.txt)")
+    silent = [each for each in asked if each["why"]]
+    if len(silent) == len(asked):
+        raise NotLooked("no source answered: no network?")
+    night.notes["sources"] = [f"{each['ask']}: {each['why']}" for each in silent]
+    if keyed := sorted(each["ask"] for each in told if each["why"] is None):
+        night.asides["sources"] = f"not asked, they want a key: {', '.join(keyed)}"
+    return {each["ask"]: 1 for each in silent}
+
+
+# (key, title, what looks). The clean checkout comes first: four of the others work in it.
 WATCHES: tuple[tuple[str, str, Callable[[Night], Counts]], ...] = (
     ("clean", "Red only in a clean checkout", clean),
     ("release", "AndroidApp release build, red", release),
@@ -302,6 +322,7 @@ WATCHES: tuple[tuple[str, str, Callable[[Night], Counts]], ...] = (
     ("design", "Design versions behind", design),
     ("crowd", "Red in the crowd, green alone", crowd),
     ("types", "PyApp type errors", types),
+    ("sources", "Plant sources without a usable answer", sources),
 )
 
 
