@@ -67,11 +67,15 @@ class Consumers(test_drive.DriverCase):
         return self.drive("run")
 
     def test_the_try_waits_for_the_machine(self) -> None:
+        self.queue(Workspace=[line("SY1-B01")])
         self.acts("SC1-B01", finished("SC-V1-R-01", write={CLIENT: '{"name": 1, "care": 3}\n'}))
+        self.acts("SY1-B01", finished("SY-V1-R-01", until="go"))
         with machine_lock.held(machine_lock.HEAVY, "PhotoViewer: gate", 0, print) as mine:
             self.assertTrue(mine)
             thread, results = self.beside("run")
             self.wait_until(lambda: "consumers SC1-B01: waits for the machine's lock 'heavy': PhotoViewer: gate" in self.scratch("log.md"))
+            (self.plan / "go").write_text("")
+            self.wait_until(lambda: "SY1-B01 done" in self.scratch("log.md"))  # it keeps no other gate waiting
             self.assertNotIn("the consumers took", self.scratch("log.md"))
         thread.join(60)
         self.assertEqual(results[0][0], 0, results)

@@ -1111,6 +1111,48 @@ class Gates(DriverCase):
         self.assertIsNone(self.calls("SY1-B01")[0]["turn"])
 
 
+class Slots(DriverCase):
+    """With a second suite that takes the machine's lock."""
+
+    slow_gates, at_the_gate = Gates.slow_gates, Gates.at_the_gate
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.enterClassContext(mock.patch.dict(SUITES, {"Dashboard": "WD1"}))
+        super().setUpClass()
+
+    def test_a_gate_that_waits_for_the_machine_keeps_none_waiting_that_needs_no_lock(self) -> None:
+        self.queue(Dashboard=[line("WD1-B01")], Workspace=[line("SY1-B01")])
+        self.acts("WD1-B01", finished("WD-V1-R-01"))
+        self.acts("SY1-B01", finished("SY-V1-R-01", until="go"))
+        with machine_lock.held(machine_lock.HEAVY, "PhotoViewer: gate", 0, print) as mine:
+            self.assertTrue(mine)
+            thread, results = self.beside("run")
+            self.wait_until(lambda: "gate Dashboard WD1-B01: waits for the machine's lock" in self.scratch("log.md"))
+            (self.plan / "go").write_text("")
+            self.wait_until(lambda: "SY1-B01 done" in self.scratch("log.md"))
+            self.assertNotIn("WD1-B01 done", self.scratch("log.md"))
+        thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+
+    def test_two_heavy_gates_without_the_machine_s_lock_still_take_turns(self) -> None:
+        hold = self.slow_gates()
+        self.queue(PyApp=[line("PY1-B01")], Dashboard=[line("WD1-B01")], Workspace=[line("SY1-B01")])
+        for ident, row in (("PY1-B01", "PY-V1-R-01"), ("WD1-B01", "WD-V1-R-01"), ("SY1-B01", "SY-V1-R-01")):
+            self.acts(ident, finished(row))
+        (self.base / "file").write_text("")  # no folder can be made below it: each goes on without the lock
+        with mock.patch.dict(os.environ, {machine_lock.VARIABLE: str(self.base / "file/locks")}):
+            thread, results = self.beside("run")
+            self.wait_until(lambda: self.scratch("log.md").count("goes on without the machine's lock") == 2)
+            self.wait_until(lambda: len(self.at_the_gate()) == 2)
+            time.sleep(1)
+            self.assertEqual(len(self.at_the_gate()), 2)
+            self.assertIn("Workspace", self.at_the_gate())
+            hold.unlink()
+            thread.join(60)
+        self.assertEqual(results[0][0], 0, results)
+
+
 class Recommended(DriverCase):
     def test_a_recommended_question_is_answered_at_once_and_one_about_money_waits(self) -> None:
         self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")], Workspace=[line("SY1-B01")])

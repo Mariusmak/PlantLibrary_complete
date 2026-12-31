@@ -148,7 +148,10 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   complete gate goes back into the same session with its output (`templates/gate.txt`), at most twice, and the second time
   only after a new commit. A green one's record becomes `validation/<KEY>_gate.json` in the commit that marks the queue line;
   a record the session committed (a real-tier step, or a text from before 2026-12-24) is kept in it as `session_record`.
-- **Two gate slots:** the PyApp's, and one for all other suites. The gate gets `--base`, the commit the step began at: a gate step
+- **Two gate slots** (2026-12-31): one for a gate that takes the machine's lock and for the try of contracts, one for a gate
+  that needs no lock. A gate asks for its slot when it can run (`gate.py --slot`): one that waits for the machine, behind PhotoViewer for
+  instance, holds no slot, and the gate of SharedContracts or of the Server goes past it. The seconds in `gates.tsv`
+  count from the slot on, without the waiting. The gate gets `--base`, the commit the step began at: a gate step
   with `skip_if_only` is light when the step changed package files only (head of `scripts/gate/gate.py`). The nightly runs `--full`.
 - **A contract step meets its consumers before the push** (`consumers.py`): when a step of SharedContracts changed a file that another suite
   reads there, the driver puts the PyApp, the Dashboard and the AndroidApp, each at the commit `master` records, into a clean

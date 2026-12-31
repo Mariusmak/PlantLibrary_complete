@@ -823,6 +823,22 @@ class CouldNotRun(GateCase):
         self.assertEqual(0, waiting.returncode, out)
         self.assertTrue((self.suite / "up").exists())
 
+    def test_with_slot_it_says_what_it_is_and_runs_when_it_is_let(self) -> None:
+        self.settings('[[step]]\nname = "a"\ncommand = ["{python}", "-c", "open(\'up\', \'w\')"]\n')
+        for who, said in (("the driver", "SLOT heavy"), ("", "SLOT light")):
+            turn = {"PLANTLIBRARY_GATE_TURN": who, "MACHINE_LOCK_DIR": str(self.suite / "machine")}
+            for answer, code in (("go\n", 0), ("", 2)):  # "": who started it is gone
+                (self.suite / "up").unlink(missing_ok=True)
+                asked = subprocess.Popen(
+                    [sys.executable, "-B", str(GATE), "--slot"], cwd=self.suite, env={**os.environ, **turn},
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+                )
+                self.assertEqual(said, asked.stdout.readline().strip())
+                self.assertEqual(bool(who), (self.suite / "machine/heavy.lock").exists(), "it asks with the lock in hand")
+                self.assertFalse((self.suite / "up").exists())
+                out = asked.communicate(answer, timeout=60)[0]
+                self.assertEqual((code, code == 0), (asked.returncode, (self.suite / "up").exists()), out)
+
     def test_a_gate_whose_steps_are_all_light_takes_no_turn_and_waits_for_none(self) -> None:
         sys.path.insert(0, str(GATE.parents[1] / "orchestrator"))
         import machine_lock

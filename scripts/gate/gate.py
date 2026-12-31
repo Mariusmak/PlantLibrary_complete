@@ -15,6 +15,7 @@ Started from a suite's folder; reads that suite's ``scripts/gate.toml``::
     python ../scripts/gate/gate.py --full           no step is light
     python ../scripts/gate/gate.py --quick [<KEY>]  a session's gate before its commit: every check
                                                     that is no test, and the tests of the change
+    python ../scripts/gate/gate.py --slot           the caller gives the run its turn (the driver)
 
 Every step runs even after a red one. At most 25 lines are printed; full logs, scratch and the
 record ``record.json`` lie under the suite's ``.tmp/gate/``. Exit code 0: green. 1: red. 2: could
@@ -64,6 +65,10 @@ The machine's lock ``heavy`` (``scripts/orchestrator/machine_lock.py``) is taken
 names itself in ``PLANTLIBRARY_GATE_TURN``, after the gate knows what it will run (``takes_turn``): one whose
 steps with ``skip_if_only`` are all light, and that has no real-tier step, takes none and waits for none.
 The checks without ``skip_if_only`` run in every gate and decide nothing here.
+With ``--slot`` the gate then says ``SLOT heavy`` or ``SLOT light`` on a line of its own, heavy when it asked
+for that lock, and starts when it can read a line on its standard input. So the driver counts a gate from
+the moment it can run, not from when it began to wait for the machine. No line and the end of the input:
+who started it is gone, and it does not run.
 
 A red of Vitest, Playwright or Gradle (``gate_runners.py`` knows their output) is run once more
 alone too, the red files, tests or classes only. Such a test is reported as ``red in the crowd,
@@ -121,6 +126,7 @@ UPSTREAM = "origin/main"
 LIGHT = "light (package files only)"
 LOAD_LIMIT = 3
 TURN = "PLANTLIBRARY_GATE_TURN"  # set by the driver for its gates and its sessions (drive.py, GATE_TURN)
+SLOT = "SLOT "  # with --slot: "heavy" or "light" follows, and the caller answers with a line
 TURN_WAIT_S = 45 * 60.0  # as long as the driver waits; then the gate goes on without the lock
 FREE = "PLANTLIBRARY_GATE_FREE_GB"
 FREE_GB = 6.0  # the step household took 4.9 GB beside other lanes (SV2-B30)
@@ -958,8 +964,12 @@ def gate(root: Path, args: argparse.Namespace) -> int:
         base = args.base or ("HEAD" if quick else None)
         beside = settings.get("beside", [])
         changed_paths = changed_since(root, base, beside) if asks else []
-        if takes_turn(steps, changed_paths):
+        heavy = takes_turn(steps, changed_paths) and bool(os.environ.get(TURN))
+        if heavy:
             turn.enter_context(machine_turn())
+        if args.slot:
+            wait_for_slot(heavy)
+        if heavy or args.slot:
             changed_paths = changed_since(root, base, beside) if asks else []  # it may have waited long
         context = Context(root, folder, python, args.processes, changed_paths, quick, named)
         started = time.monotonic()
@@ -1015,12 +1025,17 @@ def gate(root: Path, args: argparse.Namespace) -> int:
         lock.close()
 
 
+def wait_for_slot(heavy: bool) -> None:
+    """Say what this gate is and wait until the caller lets it run."""
+    print(f"{SLOT}{'heavy' if heavy else 'light'}", flush=True)
+    if not sys.stdin.readline():
+        raise CouldNotRun("who started it with --slot is gone")
+
+
 def machine_turn() -> contextlib.AbstractContextManager[object]:
     """The machine's lock ``heavy``, for a gate whose caller names itself in the variable: the driver, for
     its own gates and for those that its sessions run."""
-    who = os.environ.get(TURN)
-    if not who:
-        return contextlib.nullcontext()
+    who = os.environ[TURN]
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "orchestrator"))
     import machine_lock
 
@@ -1036,6 +1051,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--base", metavar="SHA", help="the commit the work began at")
     parser.add_argument("--full", action="store_true", help="no step is light")
     parser.add_argument("--quick", nargs="?", const="", metavar="KEY", help="of the tests only the change's")
+    parser.add_argument("--slot", action="store_true", help="say heavy or light, and wait for a line on stdin")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")

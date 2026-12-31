@@ -83,12 +83,13 @@ STACK_RETRY_S = 5 * 60.0
 STACK_TRIES = 3  # so often the driver stays up for a stack that does not start
 READY_S = 10.0
 NIGHTLY_H = 26.0  # `run` starts a nightly when the last whole one is older
-HEAVY_SUITE = "PyApp"  # its gate has a slot of its own
+HEAVY_SUITE = "PyApp"  # its gate is the long one
 # Their gates take the machine's lock when they run something heavy, the driver's and a session's own: each gets
 # GATE_TURN, and gate.py decides (takes_turn). The try of the contracts with their consumers always takes it. In
 # the night to 2026-12-25 each met PhotoViewer's gate and the 32 GB ran out.
 MACHINE_SUITES = (HEAVY_SUITE, "Dashboard", "AndroidApp")
 GATE_TURN = "PLANTLIBRARY_GATE_TURN"  # read by scripts/gate/gate.py: who asks for the lock
+GATE_SLOT = "SLOT "  # what gate.py --slot says before it runs, "heavy" or "light" behind it
 GATE_RESUMES = 2  # how often a red complete gate goes back to the session that made the commit
 MACHINE_WAIT_S = 45 * 60.0  # PhotoViewer's gate takes 8 to 17 minutes
 RESERVE_S = 60 * 60.0  # a line that waited so long for its locks gets the next turn at each
@@ -766,7 +767,8 @@ class Driver:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.mutex = threading.RLock()  # the state, the log and the locks
-        # the driver's own gate runs: the long one has a slot, all others share a second
+        # the driver's own gate runs: one that takes the machine's lock and one that does not, side by side. A gate
+        # and the try of contracts come here with the machine's lock in hand, so nobody waits for it in a slot
         self.gates = {True: threading.Lock(), False: threading.Lock()}
         self.master = threading.RLock()  # the superproject's index and remote
         self.containers = threading.Lock()  # two shares of the stack do not start it twice
@@ -1574,7 +1576,7 @@ class Driver:
         stem = self.cfg.scratch / "runs" / f"{step['id']}_{dt.datetime.now():%m%d-%H%M%S}.consumers"
         stem.parent.mkdir(parents=True, exist_ok=True)
         who = f"PlantLibrary driver: consumers {step['id']}"
-        with self.gates[False], machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, self.log):
+        with machine_lock.held(machine_lock.HEAVY, who, MACHINE_WAIT_S, self.log), self.gates[True]:
             started = time.monotonic()
             try:
                 found = consumers.check(self.cfg.root, new, old, commits, child_environment(), stem, nightly.red_tests)
@@ -1683,31 +1685,37 @@ class Driver:
     def gate(self, suite: str, name: str, base: str) -> tuple[int, str, Path]:
         """The suite's machine tier, run by the driver itself; what differs from ``base`` may make a
         step light. A gate that runs something heavy waits for the machine; it says so in lines that begin with
-        its name, and they go into the log as they come. Its output stays, each run's in the file that is returned,
-        and a red one's record."""
-        heavy = suite == HEAVY_SUITE
+        its name, and they go into the log as they come. It asks for its slot when it can run (``--slot``), and its
+        seconds count from there. Its output stays, each run's in the file that is returned, and a red one's record."""
         who = f"PlantLibrary driver: gate {suite} {name}"
         turn = {GATE_TURN: who} if suite in MACHINE_SUITES else {}
         record = self.cfg.repo(suite) / ".tmp" / "gate" / "record.json"
         rows: list[str] = []
-        with self.gates[heavy]:
-            before = record.stat().st_mtime_ns if record.is_file() else 0
-            started = time.monotonic()
-            with subprocess.Popen(
-                [sys.executable, "-B", str(self.cfg.root / "scripts" / "gate" / "gate.py"), "--base", base],
-                cwd=self.cfg.repo(suite),
-                env={**child_environment(), **turn},
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                stdin=subprocess.DEVNULL,
-            ) as done:
-                for row in done.stdout or ():
-                    rows.append(row)
-                    if row.startswith(f"{who}: "):
-                        self.log(row.strip())
+        before = record.stat().st_mtime_ns if record.is_file() else 0
+        started = time.monotonic()
+        with contextlib.ExitStack() as slot, subprocess.Popen(
+            [sys.executable, "-B", str(self.cfg.root / "scripts" / "gate" / "gate.py"), "--base", base, "--slot"],
+            cwd=self.cfg.repo(suite),
+            env={**child_environment(), **turn},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            stdin=subprocess.PIPE,
+        ) as done:
+            assert done.stdin and done.stdout
+            for row in done.stdout:
+                if row.startswith(GATE_SLOT):
+                    slot.enter_context(self.gates[row.split()[1] == "heavy"])
+                    started = time.monotonic()
+                    with contextlib.suppress(OSError):  # it has ended: its exit code says how
+                        done.stdin.write("go\n")
+                        done.stdin.flush()
+                    continue
+                rows.append(row)
+                if row.startswith(f"{who}: "):
+                    self.log(row.strip())
         seconds = f"{time.monotonic() - started:.0f}"
         out = "".join(rows)
         path = self.cfg.scratch / "runs" / f"{name}_{dt.datetime.now():%m%d-%H%M%S-%f}"[:-3]
