@@ -9,6 +9,7 @@ than enough lines for a task, and no plan act takes them up here. One task, a li
 |---|---|---|
 | `SUP-11` | the findings on the gate and the driver | done 2026-12-31 (this commit) |
 | `SUP-12` | the driver's slot for gates, the 58 findings of plan acts that it dropped, the live run and the lock | done 2026-12-31 (this commit) but for point 2: the live run and the lock wait for their figures, the gate's code there is unchanged; no other lane had a live run while the step ran (`F-SUP-12-36`) |
+| `SUP-13` | the live run gives the lock back, and the findings page of the superproject | open |
 
 ## SUP-11 — the findings on the gate and the driver
 
@@ -49,4 +50,22 @@ Constraints: a check gets no weaker. No finding is closed because it is old or s
 Done when: the evidence page lists the 58 with one outcome each and stands in docs/evidence/INDEX.md; those that hold are in your report's Findings block; the lock's part is repaired with a test that fails without it, or closed with its figures; the slot is repaired with its test and committed before you begin with the 58; the row of SUP-12 in this file's ledger says done with the date.
 
 Commit line: "gate and driver: <what>" or "evidence: the dropped findings of plan acts"; no push.
+```
+
+## SUP-13 — the live run gives the lock back, and the findings page
+
+```
+Step SUP-13 (docs/plans/2026-12-31_PROMPTS_gate-and-driver-repairs.md). You work in G:\Programmierung\PlantLibrary on master, in this repository only. CLAUDE.md binds you. Other lanes work beside you: read the suites, change no file there.
+
+Read first: implementation/FINDINGS.md; the report of SUP-12 (.tmp/orchestrator/runs/SUP-12_*.json); the head of scripts/gate/gate.py; scripts/orchestrator/README.md, the parts on the lock heavy and on the nightly.
+
+Scope, in this order:
+1. F-SUP-12-36, the live run and the lock. The figures are there: .tmp/sup12/live.csv and live2.csv, 186 samples of ten seconds on 2026-12-31, taken from single live runs of WGP1-B17: usually 1.2 cores (nine of ten samples under 2.5) and 1.6 GB (highest 3.5). The first sample after a start counts the start itself and is no load. That is light, so the gate gives heavy back before a real step that a suite names with heavy = false; .tmp/sup12/light_step.py makes that change with its test: read it, then use it or write it better. One thing it does not answer: garden-plan-perf.spec.ts measures times against budgets, and beside a heavy run of another project they may come out red with nothing wrong. Settle it so that no budget is widened and no spec runs less often: for instance the spec keeps the lock and the others do not, if the gate can say that simply; if not, say what the suite has to do. What the Dashboard's scripts/gate.toml needs goes into your Findings block.
+2. The other lines of the page: F-SUP-12-28, -29, -30, -31, -35, and F-SUP-11-01, whose 58 findings docs/evidence/2026-12-31_EVIDENCE_dropped-plan-findings.md already lists. Each is repaired with a test that fails without the repair, or closed with its reason. F-SUP-12-27 is a fault of the Kit, which is never patched from here: say how this repository lives with it, and close it.
+
+Constraints: a check gets no weaker, and what was red stays red. Memory is short while the operator uses the PC: no run with more than 4 processes while a Steam game runs. No queue line and no row is written by you. Say in your report whether the driver has to be restarted.
+
+Done when: implementation/FINDINGS.md holds no line that stood on it at your start; each repair has its test; the README of the driver says what changed for whoever leads the work; the row of SUP-13 in this file's ledger says done with the date.
+
+Commit line: "gate and driver: <what>" for each repair or group of repairs; no push.
 ```
