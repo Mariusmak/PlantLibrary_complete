@@ -10,6 +10,7 @@ than enough lines for a task, and no plan act takes them up here. One task, a li
 | `SUP-11` | the findings on the gate and the driver | done 2026-12-31 (this commit) |
 | `SUP-12` | the driver's slot for gates, the 58 findings of plan acts that it dropped, the live run and the lock | done 2026-12-31 (this commit) but for point 2: the live run and the lock wait for their figures, the gate's code there is unchanged; no other lane had a live run while the step ran (`F-SUP-12-36`) |
 | `SUP-13` | the live run gives the lock back, and the findings page of the superproject | done 2026-12-31 (this commit) |
+| `SUP-14` | the contracts' trial: no red of its own making, no green run twice; a driver test that hangs | todo |
 
 ## SUP-11 — the findings on the gate and the driver
 
@@ -68,4 +69,23 @@ Constraints: a check gets no weaker, and what was red stays red. Memory is short
 Done when: implementation/FINDINGS.md holds no line that stood on it at your start; each repair has its test; the README of the driver says what changed for whoever leads the work; the row of SUP-13 in this file's ledger says done with the date.
 
 Commit line: "gate and driver: <what>" for each repair or group of repairs; no push.
+```
+
+## SUP-14 — the contracts' trial makes no red of its own and runs no green twice
+
+```
+Step SUP-14 (docs/plans/2026-12-31_PROMPTS_gate-and-driver-repairs.md). You work in G:\Programmierung\PlantLibrary on master, in this repository only. CLAUDE.md binds you. Other lanes work beside you: read the suites, change no file there.
+
+Read first: scripts/orchestrator/consumers.py with its tests and scripts/orchestrator/consumers/; the output .tmp/orchestrator/runs/SC2-B63_1231-212903.consumers.txt with its .Dashboard.before.txt; implementation/FINDINGS.md; scripts/orchestrator/README.md, the part on the contracts' trial.
+
+Scope, in this order:
+1. The trial writes its own settings in the place of the clone's scripts/gate.toml and drops the suite's step lists there, `real` among them. Since WD1-B30 the Dashboard's tests/scripts/live-steps.test.ts reads that list, so it is red in every trial, before and after the step: each trial then pays a second run, and a real red of that file would not be seen. Wanted: a suite's own tests find in the clone what the suite committed, and the trial still runs its own checks and none of the suite's real steps.
+2. A trial after a red runs every suite again, 1,523 seconds for SC2-B63 on 2026-12-31, though two of the three were green. A suite whose check was green for the same commit of the contracts, the same commit of its own and the same checks is proven: it is not run again, and the output says from which run its green is. If one of the three differs, it runs. A red is never carried over, and a suite that was red runs again whatever the commits are.
+3. F-ORCH-1231-02 on the findings page: a test's rig ends its stand-ins and its thread before it clears its folder.
+
+Constraints: a check gets no weaker, and what was red stays red. The suites are tried one after the other, as today (memory). No queue line and no row is written by you. At most 4 test processes while a Steam game runs. A running driver uses the old code until it is restarted: say in your report whether a restart is needed.
+
+Done when: each of the three has a test that fails without its repair; the findings page holds no line that stood on it at your start; the README of the driver says what changed for whoever leads the work; the row of SUP-14 in this file's ledger says done with the date.
+
+Commit line: "gate and driver: <what>" for each repair; no push.
 ```

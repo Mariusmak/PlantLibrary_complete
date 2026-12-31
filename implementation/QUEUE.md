@@ -29,3 +29,4 @@ tools. The driver runs it at the task's last commit, then pushes.
 | done 36545b5 | SUP-8 | task | opus | high | ALONE | SUP-5, SUP-6, PY1-P11* | docs/plans/2026-12-30_PROMPTS_master-runbook.md "SUP-8"; the flip, about three hours; the driver stays up and holds every lane |
 | done 77e8a3a | SUP-10 | task | opus | high | ALONE | SV2-P70 | rework/PROMPTS_master-runbook_2026-12-30.md "SUP-10"; every line of the ecosystem V2 program into its queue, about twenty minutes; the driver stays up and holds every lane |
 | done 0550f65 | SUP-13 | task | opus | high | - | SUP-12 | docs/plans/2026-12-31_PROMPTS_gate-and-driver-repairs.md "SUP-13"; the live run gives the lock back; restart the driver after it |
+| todo | SUP-14 | task | opus | high | - | SUP-13 | docs/plans/2026-12-31_PROMPTS_gate-and-driver-repairs.md "SUP-14"; the contracts' trial makes no red of its own and runs no green twice; restart the driver after it |
