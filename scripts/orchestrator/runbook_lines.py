@@ -24,7 +24,10 @@ What it takes from the runbook (docs/plans/2026-12-30_PROMPTS_master-runbook.md)
 
 The check appends every line that no queue has yet to its suite's queue in memory, takes the lines that stand as
 `skip` with the note "held 2026-12-30" as open (their plan acts set them back), and asks the driver's view for the
-lines that no order of steps could start.
+lines that no order of steps could start. Then it asks once more with the held lines as they stand, which is what
+`drive.py dry-run` sees: a line of the runbook that only then can never start requires a held line itself, and is a
+finding too, for that line may be replaced and never come back. It requires `<plan id>*` of the act that takes the
+held line up instead.
 """
 
 from __future__ import annotations
@@ -165,8 +168,9 @@ def suite_of(ident: str, owner: dict[str, str]) -> str | None:
     return suites.SUPER if found[1] == suites.TASKS else owner.get(found[1])
 
 
-def view_with(program: Program, cfg: drive.Config) -> tuple[drive.View, dict[str, str], set[str]]:
-    """The driver's view over the real queues, with the lines that no queue has yet appended in memory."""
+def view_with(program: Program, cfg: drive.Config) -> tuple[drive.View, drive.View, dict[str, str], set[str]]:
+    """The driver's view over the real queues, with the lines that no queue has yet appended in memory: the
+    held lines taken as open, and once more as they stand."""
     owner: dict[str, str] = {}
     for suite in cfg.suites():
         owner.update(dict.fromkeys(suites.packages(cfg.repo(suite)), suite))
@@ -185,22 +189,27 @@ def view_with(program: Program, cfg: drive.Config) -> tuple[drive.View, dict[str
         except Problem as error:
             program.found.append(str(error))
 
+    held_too = True
+
     def queue(suite: str, root: Path) -> list[suites.Line]:
         text = (root / suites.QUEUE).read_text(encoding="utf-8")
-        text = re.sub(rf"^\| skip (\| \S+ \| batch \|.*\| {HELD})", r"| todo \1", text, flags=re.M)
+        if held_too:
+            text = re.sub(rf"^\| skip (\| \S+ \| batch \|.*\| {HELD})", r"| todo \1", text, flags=re.M)
         text += "\n" + "\n".join(extra.get(suite, [])) + "\n"
         return suites.parse_queue(suite, text, {} if suite == suites.SUPER else suites.packages(root))
 
     suites.queue = queue
     try:
         view = drive.View(cfg, {"lanes": {}})
+        held_too = False
+        as_is = drive.View(cfg, {"lanes": {}})
     finally:
         suites.queue = real
-    return view, owner, placed
+    return view, as_is, owner, placed
 
 
 def check(program: Program, cfg: drive.Config) -> int:
-    view, owner, placed = view_with(program, cfg)
+    view, as_is, owner, placed = view_with(program, cfg)
     for suite, error in view.errors.items():
         program.found.append(f"{suite}: {error}")
     both = set(program.new) & set(program.carried)
@@ -234,6 +243,13 @@ def check(program: Program, cfg: drive.Config) -> int:
     for ident, why in dead.items():
         if ident in mine:
             program.found.append(f"{ident} can never start: {why}")
+    waits = as_is.dead_ends() if not as_is.errors else {}
+    for ident, why in waits.items():
+        if ident in mine and ident not in dead:
+            program.found.append(
+                f"{ident} can start only when a held line is set back, and dry-run says never: {why}; "
+                "it requires the <plan id>* that takes the held line up instead"
+            )
     for row in program.found:
         print(row)
     others = sorted(set(dead) - mine)

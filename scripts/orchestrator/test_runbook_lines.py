@@ -92,6 +92,19 @@ class RunbookLines(rig.DriverCase):
         self.assertEqual(code, 0, said)
         self.assertIn("no order of steps can start: SV1-B03", said)
 
+    def test_a_line_of_the_runbook_that_requires_a_held_line_itself_is_a_finding(self) -> None:
+        """What dry-run says of it too: the held line may be replaced, and then it never comes back."""
+        held = "| skip | SV1-B02 | batch | opus | high | - | - | {note} |"
+        self.queue(Server=[held.format(note="held 2026-12-30 by the operator's order")])
+        self.book(*entry("SV1-P70", 0), *entry("SV1-P71", 1, "SV1-B02"), *entry("SV1-P72", 1, "SV1-P70*"))
+        code, said = self.tool("check")
+        self.assertEqual(code, 1, said)
+        self.assertIn("SV1-P71 can start only when a held line is set back, and dry-run says never: SV1-B02 is skipped", said)
+        self.assertIn("fail — 1 finding(s)", said)
+        self.queue(Server=[held.format(note="held 2026-12-30: replaced by SV1-B03"), line("SV1-B03")])
+        code, said = self.tool("check")
+        self.assertEqual(code, 0, said)
+
     def test_a_runbook_that_is_not_there_cannot_be_read(self) -> None:
         code, said = self.tool("check")
         self.assertEqual(code, 2, said)

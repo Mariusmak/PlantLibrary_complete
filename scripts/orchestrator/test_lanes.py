@@ -217,6 +217,43 @@ class PlanStar(LanesCase):
         ran = [call["id"] for call in self.calls()]
         self.assertLess(ran.index("PY1-B03"), ran.index("SV1-B01"))
 
+    def test_a_held_line_that_is_replaced_is_met_by_the_lines_in_its_place(self) -> None:
+        held = line("PY1-B03").replace("| todo |", "| skip |", 1)
+        gone = line("PY1-B03", note="held; replaced by `PY1-B01` and `PY1-B04`").replace("| todo |", "| skip |", 1)
+        self.queue(
+            PyApp=[line("PY1-P01", "plan", note="hold one"), line("PY1-B01"), line("PY1-B03"), line("PY1-B04")],
+            Server=[line("SV1-B01", requires="PY1-P01*"), line("SV1-B02", requires="PY1-B03")],
+        )
+        start = {"replace": {QUEUE: [line("PY1-B03"), held]}, "commit": "held"}
+        self.acts("PY1-P01", start)
+        with mock.patch.dict(drive.ADDED, {(self.repo("PyApp"), "PY1-P01"): ("PY1-B03",)}):
+            self.drive("run", "--only", "PY1-P01")
+            self.assertIn("never    SV1-B01: PY1-B03 is skipped", self.drive("dry-run")[1])
+            queue = self.repo("PyApp") / QUEUE
+            queue.write_bytes(queue.read_bytes().replace(held.encode(), gone.encode()))
+            self.commit("PyApp", "replaced")
+            dry = self.drive("dry-run")[1]
+            self.assertNotIn("never", dry)
+            self.assertIn("waits    SV1-B01: PY1-B01 is todo, in place of PY1-B03, a line of PY1-P01", dry)
+            for ident in ("PY1-B01", "PY1-B04", "SV1-B01", "SV1-B02"):
+                self.acts(ident, finished(f"{ident[:2]}-V1-R-{ident[-2:]}"))
+            self.drive("run")
+        ran = [call["id"] for call in self.calls()]
+        for ident in ("SV1-B01", "SV1-B02"):
+            self.assertLess(max(ran.index("PY1-B01"), ran.index("PY1-B04")), ran.index(ident), ran)
+
+    def test_what_a_skipped_line_names_in_its_place(self) -> None:
+        for note, keys in {
+            "held; replaced by PY2-B31, `PY2-B32` and PY2-B33. As it was: after PY2-B04": ["PY2-B31", "PY2-B32", "PY2-B33"],
+            "the plan act sets it back to `todo` or replaces it": [],
+            "replaced by another page": [],
+        }.items():
+            self.assertEqual(suites.replaced_by(note), keys)
+        skip = line("PY1-B01", note="replaced by PY1-B02").replace("todo", "skip", 1)
+        back = line("PY1-B02", note="replaced by PY1-B01").replace("todo", "skip", 1)
+        self.queue(PyApp=[skip, back, line("PY1-B03", requires="PY1-B01")])
+        self.assertIn("never    PY1-B03", self.drive("dry-run")[1], "in a circle nothing stands for anything")
+
     def test_a_plan_act_without_a_record_is_said_and_never_met(self) -> None:
         by_hand = line("PY1-P01", "plan", note="x").replace("| todo", "| done 1234567")
         self.queue(PyApp=[by_hand, line("PY1-B01")], Server=[line("SV1-B01", requires="PY1-P01*, PY1-B01*")])

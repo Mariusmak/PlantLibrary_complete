@@ -79,6 +79,14 @@ class Line:
         return self.id != self.key
 
 
+def replaced_by(note: str) -> list[str]:
+    """The keys that the note of a skipped line names as those in its place: ``replaced by PY2-B31, PY2-B32``.
+    The words are rule 3's of the open program's runbook, which has a plan act write them."""
+    key = r"[A-Z][A-Z0-9]*-[BPRO]?\d+[a-z]?(?:\.\d+)?\b"
+    found = re.search(rf"\breplaced by ({key}(?:(?:,| and|, and) {key})*)", note.replace("`", ""))
+    return re.findall(key, found[1]) if found else []
+
+
 # ------------------------------------------------------------------------------- the queue
 
 

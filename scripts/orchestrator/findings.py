@@ -2,7 +2,7 @@
 
 A report's ``Findings:`` block (``run-batch`` §6) holds one line per finding that no row owns::
 
-    F-<batch>-<nn> | suite | P0-P3 | one sentence | place
+    F-<batch, plan act or task>-<nn> | suite | P0-P3 | one sentence | place
 
 ``suite`` is the one that has to act. The driver puts the line on that suite's page, ``PAGE``; a line leaves
 the page when a plan act gives it a row, or closes it with its reason. A page that holds ``MANY`` lines,
@@ -34,7 +34,7 @@ that plan act by itself (`scripts/orchestrator/README.md` of the superproject).
 
 """
 FINDING = re.compile(
-    r"F-(?P<batch>[A-Z0-9]+-B?[0-9.]+)-(?P<number>\d{2,}) \| (?P<suite>[A-Za-z]+) \| P[0-3] \| [^|\s][^|]* \| \S.*"
+    r"F-(?P<batch>[A-Z0-9]+-[BP]?[0-9.]+)-(?P<number>\d{2,}) \| (?P<suite>[A-Za-z]+) \| P[0-3] \| [^|\s][^|]* \| \S.*"
 )
 LISTED = re.compile(r"^- (F-\S+) \| (\S+) \| (P[0-3]) \| ")
 OWNERS = ("PyApp", "Server", "AndroidApp", "Dashboard", "SharedContracts", "Workspace", "superproject")
@@ -76,7 +76,7 @@ def block(report: str) -> list[str]:
 
 
 def right(row: str, key: str) -> re.Match[str] | None:
-    """The line's parts when it has the form and is numbered for this batch or task."""
+    """The line's parts when it has the form and is numbered for this batch, plan act or task."""
     found = FINDING.fullmatch(row)
     if found and found["batch"].split(".")[0] == key.split(".")[0] and found["suite"] in OWNERS:
         return found

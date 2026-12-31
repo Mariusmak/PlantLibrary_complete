@@ -435,6 +435,21 @@ class View:
                         self._rows.update(suites.package_rows(self.cfg.repo(suite) / folder))
         return self._rows
 
+    def heirs(self, ident: str) -> list[str]:
+        """The ids that stand for this one: itself, or, where its line is skipped and the note says "replaced
+        by <keys>", those of the keys, and so on. Where that leads into a circle, nothing stands for it."""
+        skipped = {x.id: suites.replaced_by(x.note) for queue in self.queues.values() for x in queue if x.state == "skip"}
+
+        def last(each: str, past: tuple[str, ...]) -> list[str]:
+            if each in past:
+                raise RecursionError
+            return [x for key in skipped[each] for x in last(key, (*past, each))] if skipped.get(each) else [each]
+
+        try:
+            return list(dict.fromkeys(last(ident, ())))
+        except RecursionError:
+            return [ident]
+
     def named(self, ident: str) -> list[Line]:
         """The line with this id; a batch that stands in a queue as a repeat only is its repeats."""
         lines = [line for queue in self.queues.values() for line in queue]
@@ -454,6 +469,8 @@ class View:
         rows: set[str] = set()
 
         def can(ident: str, free: bool) -> bool:
+            if (heirs := self.heirs(ident)) != [ident]:
+                return all(can(each, free) for each in heirs)
             why = self.unmet(ident, free)
             if not why or ident in rows or " in the ledger of " in why:  # that one ends outside the queues
                 return True
@@ -519,6 +536,9 @@ class View:
         """Why a required id is not done yet; empty when it is. ``free``: an operator's line holds nobody."""
         if ident.endswith("*"):
             return self.unmet_plan(ident, free)
+        if (heirs := self.heirs(ident)) != [ident]:
+            why = next(filter(None, (self.unmet(each, free) for each in heirs)), "")
+            return f"{why}, in place of {ident}" if why else ""
         lines = self.named(ident)
         if free and lines and all(line.kind == "operator" for line in lines):
             return ""
@@ -1481,7 +1501,7 @@ class Driver:
             said = str(run.result.get("result") or run.stderr or "no result").strip()[:200]
             return Verdict(f"a: the session ended as {run.result.get('subtype')}, exit {run.exit_code}: {said}")
         report = str(run.result.get("result") or "")
-        if step["kind"] in ("batch", "task") and step.get("findings"):
+        if step.get("findings"):
             # a session that goes on ends with a report again, not always a whole one: the later line counts
             step["found"] = step.get("found", {}) | findings.of_report(report, step["id"])
         for name, field_name in (("review", "For review"), ("needs", "Needs you")):
@@ -1494,6 +1514,9 @@ class Driver:
             if wrong := findings.bad_findings(report, step["key"]):
                 text = f"f: {len(wrong)} line(s) of the report's `Findings:` block have not the form of run-batch §6: "
                 return Verdict(f"{text}{' // '.join(wrong[:3])[:600]}. End the report with the whole block again")
+        elif step.get("findings"):  # plan-batch names no form for a plan act's report: said, and not held against it
+            for row in findings.bad_findings(report, step["key"]):
+                self.log(f"{step['id']}: a finding of its report is on no page, it has not the form of run-batch §6: {row}")
         return self.verify_work(suite)
 
     def verify_work(self, suite: str) -> Verdict:

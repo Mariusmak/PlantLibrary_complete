@@ -52,8 +52,8 @@ the mockups do not draw are named in its section 5, and each keeps its page cont
    delegated. A session still stops for what is the operator's alone (superproject `CLAUDE.md`, "Questions").
 3. **A held line.** Twelve batches stand as `skip` with the note "held 2026-12-30" (section 2). The plan line that
    names one reads its batch file against the slice and does one of three: it sets the line back to `todo` as it is;
-   it amends the batch file and sets the line back; or it replaces it, and then the line stays `skip`, its note names
-   the keys that replace it, and every line of that queue that requires it, open or held, requires the new key. The
+   it amends the batch file and sets the line back; or it replaces it, and then the line stays `skip`, its note says
+   `replaced by <key>, <key>` in these words, by which the driver takes those keys for it, and every line of that queue that requires it, open or held, requires the new key. The
    journal says which of the three, and why. No held line is left without that.
 4. **A line that is read again.** A carried plan line with this verdict keeps its id and its text and gets one
    sentence (section 6). Its page, tab or entry stands where the slice named in its `requires` put it. The slice's

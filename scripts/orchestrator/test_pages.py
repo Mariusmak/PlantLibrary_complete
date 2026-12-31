@@ -136,6 +136,17 @@ class FindingsPages(PagesCase):
         self.assertEqual(self.statuses("PyApp").keys(), {"PY1-B01", "PY1-B01.2"}, "two lines of P2 need no plan act")
         self.assertIn("PyApp 2; Server 1; Super 1, which has no lane", self.page())
 
+    def test_the_findings_of_a_plan_act_reach_the_page_and_a_wrong_line_is_said(self) -> None:
+        self.queue(PyApp=[line("PY1-P01", "plan", note="plan it")])
+        wrong = "Server | P2 | no id | app/x.py"
+        lines = [finding(1, batch="PY1-P01"), finding(2, "Server", batch="PY1-P01"), wrong]
+        self.acts("PY1-P01", {"write": {"implementation/P/journal/a.md": "a\n"}, "commit": "planned", "result": report("PY1-P01", *lines)})
+        code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.findings("PyApp"), self.findings("Server")), (["F-PY1-P01-01"], ["F-PY1-P01-02"]))
+        self.assertIn(f"PY1-P01: a finding of its report is on no page, it has not the form of run-batch §6: {wrong}", self.scratch("log.md"))
+        self.assertEqual(len(self.calls("PY1-P01")), 1, "the plan act is not held up")
+
     def test_the_superproject_s_page_is_its_own_lane_s(self) -> None:
         self.superproject(line("SUP-O01", "operator", note="look"))
         self.queue(PyApp=[line("PY1-B01")])
