@@ -160,7 +160,8 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
 - **The machine's lock** (`machine_lock.py`, its head is the format): a gate of the PyApp, the Dashboard or the AndroidApp, the
   driver's and one that a session runs itself (`PLANTLIBRARY_GATE_TURN` in its environment, read by `gate.py`), the try
   of contracts with their consumers, and in the nightly the PyApp's gate and one with an emulator: each waits up to 45 minutes for another
-  heavy run, says so, and then goes on without it. **A gate that runs nothing heavy takes no turn and waits for none** (2026-12-31):
+  heavy run, says so, and then goes on without it. Who has waited longest goes next (2026-12-31); PhotoViewer's copy of the module
+  does not know the waiting yet and takes a free lock at once. **A gate that runs nothing heavy takes no turn and waits for none** (2026-12-31):
   `gate.py` takes the lock itself, after it knows what the step changed, and one whose steps with `skip_if_only` are all
   light and that has no real-tier step goes straight on. Folder: `G:/Programmierung/_machine/locks/`, or `MACHINE_LOCK_DIR`. Not
   covered: tests that a session starts without the gate, and what an emulator itself takes.

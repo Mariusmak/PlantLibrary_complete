@@ -25,12 +25,22 @@ The files, for a lock called ``<name>``
                        waits its turn in short steps, and lets go within milliseconds. Windows
                        frees it when a process dies, so it never stays behind.
 
+    ``<name>.<token>.wait``    one for each who waits, since 2026-12-31: the fields of the lock's file, with a
+                       token of the waiting and ``asked``, when it began, in ns since 1970 (``time.time_ns``).
+                       Written whole (a file beside it, then ``os.replace``) when the first try failed, touched
+                       at every further try, deleted when the waiting ends. It never says who holds the lock
+
 To take the lock, under the guard
     No ``<name>.lock``, or one that is no JSON object with ``pid`` and ``created``: write your own
     (a file beside it, then ``os.replace``). One whose process lives: not yours, let go of the
     guard and try again after some seconds. One whose process is gone, or whose ``pid`` now has
     another creation time: the holder is dead, write your own over it. A process that exists and
     may not be asked for its times counts as alive.
+    Before a free lock is taken: somebody who waits longer goes first, so leave it when another ``.wait``
+    file has a smaller ``asked``, or, for one that does not wait itself, when there is any. A file whose
+    process is gone is deleted; one that nobody touched for two minutes does not count. A project whose
+    copy does not know these files works with one that does: it takes a free lock at once, as before, and
+    nobody sees that it waits.
 To release it, under the guard
     Delete ``<name>.lock`` when its ``token`` is yours; else leave it.
 Waiting
@@ -69,6 +79,7 @@ FOLDER = "G:/Programmierung/_machine/locks"
 VARIABLE = "MACHINE_LOCK_DIR"
 HEAVY = "heavy"
 EMULATOR = "emulator"
+WAITER_S = 120.0  # who has not looked for so long is passed over, not forgotten
 DENIED = -1  # a live process that this one may not ask
 
 
@@ -153,23 +164,47 @@ def _patient(act: Callable[[], Any]) -> None:
     act()
 
 
-def take(name: str, who: str) -> str:
-    """One try. The token of the acquisition, or nothing when a live process holds the lock."""
+def _entry(who: str) -> dict[str, Any]:
+    return {
+        "pid": os.getpid(),
+        "created": process_started(os.getpid()),
+        "token": uuid.uuid4().hex,
+        "holder": who,
+        "since": dt.datetime.now().isoformat(timespec="seconds"),
+    }
+
+
+def _write(name: str, file: str, data: dict[str, Any]) -> None:
+    fresh = folder() / f"{name}.{data['token']}.new"
+    fresh.write_text(json.dumps(data) + "\n", encoding="utf-8")
+    _patient(lambda: os.replace(fresh, folder() / file))
+
+
+def take(name: str, who: str, waiter: str = "") -> str:
+    """One try. The token of the acquisition, or nothing when a live process holds the lock, or somebody
+    waits for it longer. ``waiter``: the token of the caller's own waiting."""
     with _guard(name):
         if holder(name) is not None:
             return ""
-        token = uuid.uuid4().hex
-        data = {
-            "pid": os.getpid(),
-            "created": process_started(os.getpid()),
-            "token": token,
-            "holder": who,
-            "since": dt.datetime.now().isoformat(timespec="seconds"),
-        }
-        fresh = folder() / f"{name}.{token}.new"
-        fresh.write_text(json.dumps(data) + "\n", encoding="utf-8")
-        _patient(lambda: os.replace(fresh, folder() / f"{name}.lock"))
-        return token
+        first = next(iter(waiting(name)), None)
+        if first and first["token"] != waiter:
+            return ""
+        data = _entry(who)
+        _write(name, f"{name}.lock", data)
+        return str(data["token"])
+
+
+def waiting(name: str) -> list[dict[str, Any]]:
+    """Who waits for the lock, the longest first. The file of a process that is gone is deleted."""
+    found = []
+    for path in folder().glob(f"{name}.*.wait"):
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError):  # its waiting ends this moment
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if process_started(int(data["pid"])) not in (DENIED, data["created"]):
+                path.unlink(missing_ok=True)
+            elif time.time() - path.stat().st_mtime < WAITER_S:
+                found.append((int(data["asked"]), str(data["token"]), data))
+    return [data for *_, data in sorted(found, key=lambda entry: entry[:2])]
 
 
 def release(name: str, token: str) -> None:
@@ -206,12 +241,21 @@ def held(
     name: str, who: str, wait_s: float, log: Callable[[str], object], poll_s: float = 5.0
 ) -> Iterator[bool]:
     """Hold the lock for a block. Yields False when it was not to be had: the block runs all the same."""
-    started = time.monotonic()
-    token, said = "", ""
+    started, asked = time.monotonic(), time.time_ns()
+    token, said, waiter = "", "", ""
     try:
-        while not (token := take(name, who)):
-            other = holder(name) or {}
+        while not (token := take(name, who, waiter)):
+            if not waiter:
+                mine = {**_entry(who), "asked": asked}
+                waiter = str(mine["token"])
+                _write(name, f"{name}.{waiter}.wait", mine)
+            else:
+                with contextlib.suppress(OSError):
+                    os.utime(folder() / f"{name}.{waiter}.wait")
+            first = next(iter(waiting(name)), {})
+            other = holder(name) or (first if first.get("token") != waiter else {})
             by = str(other.get("holder") or "somebody")
+            by += ", who waits longer" if "asked" in other else ""
             waited = time.monotonic() - started
             if waited >= wait_s:
                 log(f"{who}: goes on without the machine's lock {name!r} after {waited / 60:.0f} min; {by} has it")
@@ -224,6 +268,10 @@ def held(
             log(f"{who}: has the machine's lock {name!r} after {(time.monotonic() - started) / 60:.0f} min")
     except OSError as error:  # no such drive, no right to write: no reason to run no gate
         log(f"{who}: goes on without the machine's lock {name!r}: {error}")
+    finally:
+        if waiter:
+            with contextlib.suppress(OSError):  # two minutes later it counts no more
+                _patient(lambda: (folder() / f"{name}.{waiter}.wait").unlink(missing_ok=True))
     try:
         yield bool(token)
     finally:
