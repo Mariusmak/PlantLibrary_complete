@@ -19,7 +19,9 @@ here names a project. The two regex families below are copied character for
 character from the SOURCE harness the kit is derived from (``SOURCE_HARNESS.md``):
 the naming patterns from ``tests/test_docs_naming_hygiene.py`` and the
 proof-surface detectors from ``tests/test_prompt_proof_surface_hygiene.py``,
-both at the pinned commit.
+both at the pinned commit. The third root pattern, ``date-first`` (§1.10), is
+the kit's own: the same enum and topic with the date in front, for a root whose
+pin asks for it.
 
 ``check`` and ``census`` write nothing. ``--self-test`` writes only inside a
 temporary directory it creates under the system temp location and removes.
@@ -56,7 +58,7 @@ BEGIN_MARKER = "<!-- repo-hygiene:begin -->"
 END_MARKER = "<!-- repo-hygiene:end -->"
 
 ROOT_KINDS = ("planning", "proposal", "handovers", "general")
-ROOT_PATTERNS = ("standard", "date-anywhere")
+ROOT_PATTERNS = ("standard", "date-anywhere", "date-first")
 MODULES = ("root-allowlist", "scratch")
 TREE_CLASSES = ("frozen", "pinned", "generated", "legacy")
 DIRECTIVES = (
@@ -112,6 +114,38 @@ def set_folder_pattern(extra_types: tuple[str, ...] = ()) -> re.Pattern[str]:
 
 
 assert standard_pattern().pattern == STANDARD_PATTERN_SOURCE, "enum drifted from SOURCE"
+
+
+# --- KIT_SPEC.md §1.10 — the kit's own addition: the date in front, so that a folder sorts by date ---
+def date_first_pattern(extra_types: tuple[str, ...] = ()) -> re.Pattern[str]:
+    """``<YYYY-MM-DD>_<TYPE>_<topic>.md``, over the same enum as the standard pattern."""
+
+    alternation = "|".join(TYPE_ENUM + tuple(extra_types))
+    return re.compile(r"^\d{4}-\d{2}-\d{2}_(" + alternation + r")_.+\.md$")
+
+
+def date_first_set_folder_pattern(extra_types: tuple[str, ...] = ()) -> re.Pattern[str]:
+    """The date-first pattern without ``.md`` — a dated set folder in a date-first root."""
+
+    alternation = "|".join(TYPE_ENUM + tuple(extra_types))
+    return re.compile(r"^\d{4}-\d{2}-\d{2}_(" + alternation + r")_.+$")
+
+
+_PROMPT_FILE = re.compile(r"^PROMPTS?_")
+_PROMPT_FILE_DATE_FIRST = re.compile(r"^(?:\d{4}-\d{2}-\d{2}_)?PROMPTS?_")
+
+
+def is_prompt_file(root_pattern: str, basename: str) -> bool:
+    """§4: what the proof-surface scan reads. A date-first root may still hold a prompt under its old form."""
+
+    pattern = _PROMPT_FILE_DATE_FIRST if root_pattern == "date-first" else _PROMPT_FILE
+    return bool(pattern.match(basename))
+
+
+def dated_name(root_pattern: str, type_: str, topic: str, date: str) -> str:
+    """A name without its suffix, in the form a root's pattern asks for."""
+
+    return f"{date}_{type_}_{topic}" if root_pattern == "date-first" else f"{type_}_{topic}_{date}"
 
 # --- KIT_SPEC.md §4 — verbatim from SOURCE tests/test_prompt_proof_surface_hygiene.py ---
 _ARGV_BARE_TESTS_ROOT = re.compile(r"pytest(?:\s+\S+)*?\s+tests/?(?:\s|`|$)")
@@ -554,6 +588,7 @@ class RootScan:
     exempt_subfolders: list[str] = field(default_factory=list)
     held_folders: list[str] = field(default_factory=list)  # set folders held as a whole (§1.6)
     nested_roots: list[str] = field(default_factory=list)
+    old_form_folders: list[str] = field(default_factory=list)  # standard-form set folders in a date-first root (§1.10)
     subfolders: list[str] = field(default_factory=list)
     index_text: str | None = None
 
@@ -568,6 +603,8 @@ class Rules:
         extra = tuple(record.enum_add)
         self.standard = standard_pattern(extra)
         self.set_folder = set_folder_pattern(extra)
+        self.date_first = date_first_pattern(extra)
+        self.date_first_set_folder = date_first_set_folder_pattern(extra)
         self.root_paths = {root.path for root in pin.roots}
 
     def is_exempt(self, rel: str) -> bool:
@@ -588,8 +625,12 @@ class Rules:
         return rel in self.record.held
 
     def name_matches(self, root: Root, basename: str) -> bool:
-        pattern = DATE_ANYWHERE_PATTERN if root.pattern == "date-anywhere" else self.standard
+        pattern = {"date-anywhere": DATE_ANYWHERE_PATTERN, "date-first": self.date_first}.get(root.pattern, self.standard)
         return bool(pattern.match(basename))
+
+    def set_folder_matches(self, root: Root, name: str) -> bool:
+        pattern = self.date_first_set_folder if root.pattern == "date-first" else self.set_folder
+        return bool(pattern.match(name))
 
     def classify(self, root: Root, basename: str) -> str:
         rel = f"{root.path}/{basename}"
@@ -620,8 +661,11 @@ class Rules:
                     scan.exempt_subfolders.append(entry.name)
                 elif self.is_held(rel):
                     scan.held_folders.append(entry.name)
-                elif self.set_folder.match(entry.name):
+                elif self.set_folder_matches(root, entry.name):
                     scan.set_folders.append(entry.name)
+                elif root.pattern == "date-first" and self.set_folder.match(entry.name):
+                    # never a silent `subfolder`: the switch would take the set out of every check
+                    scan.old_form_folders.append(entry.name)
                 else:
                     scan.subfolders.append(entry.name)
         index = folder / INDEX_NAME
@@ -638,6 +682,8 @@ class Rules:
 def _pattern_hint(root: Root) -> str:
     if root.pattern == "date-anywhere":
         return "does not match <HANDOVER|FINDING>_<topic with YYYY-MM-DD>.md (pattern date-anywhere)"
+    if root.pattern == "date-first":
+        return "does not match <YYYY-MM-DD>_<TYPE>_<topic>.md (pattern date-first)"
     return "does not match <TYPE>_<topic>_<YYYY-MM-DD>.md (pattern standard)"
 
 
@@ -656,6 +702,8 @@ def check_roots(rules: Rules, result: CheckResult) -> list[RootScan]:
                 result.add(rel, "name", _pattern_hint(root))
             elif klass == "held":
                 result.held.append(f"{rel} — {rules.record.held[rel]}")
+        for folder in scan.old_form_folders:
+            result.add(f"{root.path}/{folder}/", "name", "set folder does not match <YYYY-MM-DD>_<TYPE>_<topic>/ (pattern date-first)")
         for folder in scan.held_folders:
             result.held.append(f"{root.path}/{folder}/ — {rules.record.held[f'{root.path}/{folder}']}")
         if scan.index_text is None:
@@ -692,7 +740,7 @@ def check_proof_surface(rules: Rules, scans: list[RootScan], result: CheckResult
         if not scan.exists or scan.root.kind not in ("planning", "general"):
             continue
         for basename in scan.md_files:
-            if not (basename.startswith("PROMPT_") or basename.startswith("PROMPTS_")):
+            if not is_prompt_file(scan.root.pattern, basename):
                 continue
             scanned += 1
             rel = f"{scan.root.path}/{basename}"
@@ -886,8 +934,11 @@ def run_census(repo_root: os.PathLike[str] | str, config_dir: os.PathLike[str] |
         for folder in scan.set_folders:
             out.append(f"| {folder}/ | set-folder | {git_created(repo, f'{root.path}/{folder}', True)} | yes |")
             counts["set folders"] += 1
+        for folder in scan.old_form_folders:
+            out.append(f"| {folder}/ | candidate | {git_created(repo, f'{root.path}/{folder}', True)} | no |")
+            counts["candidates"] += 1
         for folder in scan.held_folders:
-            compliance = "yes" if rules.set_folder.match(folder) else "no"
+            compliance = "yes" if rules.set_folder_matches(root, folder) else "no"
             out.append(f"| {folder}/ | held | {git_created(repo, f'{root.path}/{folder}', True)} | {compliance} |")
             counts["held"] += 1
         for folder in scan.exempt_subfolders:
@@ -1024,9 +1075,9 @@ def run_self_test(repo_root: os.PathLike[str] | str, config_dir: os.PathLike[str
             out.append("repo-hygiene self-test: fail — index not plantable (no declared root has an INDEX.md)")
             ok = False
         else:
-            rel = f"{indexed.path}/PLAN_self-test-unlisted_2026-01-01.md"
+            rel = f"{indexed.path}/{dated_name(indexed.pattern, 'PLAN', 'self-test-unlisted', '2026-01-01')}.md"
             ok &= plant(rel, "# planted by --self-test\n", "index", rel)
-            folder = f"{indexed.path}/PLAN_self-test-set_2026-01-01"
+            folder = f"{indexed.path}/{dated_name(indexed.pattern, 'PLAN', 'self-test-set', '2026-01-01')}"
             set_path = temp / folder
             set_path.mkdir(parents=True, exist_ok=True)
             (set_path / "00_INTRO.md").write_text("# planted by --self-test\n", encoding="utf-8", newline="\n")
@@ -1043,9 +1094,9 @@ def run_self_test(repo_root: os.PathLike[str] | str, config_dir: os.PathLike[str
             out.append("repo-hygiene self-test: fail — proof-argv/proof-prose not plantable (no planning or general root)")
             ok = False
         else:
-            rel = f"{planning.path}/PROMPT_self-test-argv_2026-01-01.md"
+            rel = f"{planning.path}/{dated_name(planning.pattern, 'PROMPT', 'self-test-argv', '2026-01-01')}.md"
             ok &= plant(rel, "# planted by --self-test\n\npython -m pytest -q tests\n", "proof-argv", f"{rel}:3")
-            rel = f"{planning.path}/PROMPTS_self-test-prose_2026-01-01.md"
+            rel = f"{planning.path}/{dated_name(planning.pattern, 'PROMPTS', 'self-test-prose', '2026-01-01')}.md"
             ok &= plant(rel, "# planted by --self-test\n\nAlso run the full non-GUI suite to completion.\n", "proof-prose", f"{rel}:3")
 
         if not pin.rule_block:

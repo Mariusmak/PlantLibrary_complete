@@ -522,3 +522,14 @@ Dispositions:
 
 - allowlist: Start_PlantLibrary.bat — the operator's start file for this machine, untracked
 - allowlist: Start_PlantLibrary_Web.bat — the operator's start file for the web page on this machine, untracked
+
+## 2026-12-31 — re-pin to kit 0.4.0
+
+### D-2026-12-31-29 — re-pinned to kit 0.4.0
+
+Authority: the master runbook, section 3, R-11 (`KIT-1`, then `SUP-8` step 1). Kit tag `v0.4.0`, commit `2f05e40`.
+
+1. `installer/install.py --target` and then the same with `--force`: the checker copy, the rule block of `CLAUDE.md` and
+   `AGENTS.md`, and the pin's version, path (`../Repo_Hygiene_Template_Kit`, relative now) and date. Roots, modules, wrapper, launcher and floor are unchanged.
+2. The name form is no field of the pin in 0.4.0: it is the `Pattern` cell of each root. The entry of the move to `docs/`,
+   which follows in this step, sets it to `date-first`.
