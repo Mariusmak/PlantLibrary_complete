@@ -16,6 +16,8 @@ Started from a suite's folder; reads that suite's ``scripts/gate.toml``::
     python ../scripts/gate/gate.py --quick [<KEY>]  a session's gate before its commit: every check
                                                     that is no test, and the tests of the change
     python ../scripts/gate/gate.py --slot           the caller gives the run its turn (the driver)
+    python ../scripts/gate/gate.py --settings <file>  the steps of this file, not the suite's own, whose file stays
+                                                    as it is for the tests that read it (consumers.py)
 
 Every step runs even after a red one. At most 25 lines are printed; full logs, scratch and the
 record ``record.json`` lie under the suite's ``.tmp/gate/``. Exit code 0: green. 1: red. 2: could
@@ -859,10 +861,10 @@ def run_step(step: Mapping, context: Context) -> Result:
 # ------------------------------------------------------------------------ the gate
 
 
-def load_settings(root: Path) -> dict:
-    path = root / SETTINGS
+def load_settings(root: Path, name: str = SETTINGS) -> dict:
+    path = root / name
     if not path.is_file():
-        raise CouldNotRun(f"no {SETTINGS} here: start the gate from a suite's folder")
+        raise CouldNotRun(f"no {name} here: start the gate from a suite's folder")
     try:
         settings = tomllib.loads(path.read_text(encoding="utf-8"))
         for step in [*settings["step"], *settings.get("real", [])]:
@@ -870,22 +872,22 @@ def load_settings(root: Path) -> dict:
             missing |= {"paths" if step.get("kind") == "pytest" else "command"} - step.keys()
             missing |= {"finding"} - step.keys() if "known" in step else set()
             if missing:
-                raise CouldNotRun(f"{SETTINGS}: a step without {', '.join(sorted(missing))}")
+                raise CouldNotRun(f"{name}: a step without {', '.join(sorted(missing))}")
             if "heavy" in step and (step["heavy"] is not False or step in settings["step"]):
-                raise CouldNotRun(f"{SETTINGS}: heavy = false belongs to a real-tier step, and is its only value")
+                raise CouldNotRun(f"{name}: heavy = false belongs to a real-tier step, and is its only value")
             if "brings" in step and step in settings["step"]:
-                raise CouldNotRun(f"{SETTINGS}: brings belongs to a real-tier step")
+                raise CouldNotRun(f"{name}: brings belongs to a real-tier step")
             if "light" in step and (step.get("kind") != "pytest" or "skip_if_only" not in step):
-                raise CouldNotRun(f"{SETTINGS}: light belongs to a pytest step with skip_if_only")
+                raise CouldNotRun(f"{name}: light belongs to a pytest step with skip_if_only")
             command = step.get("command", [])
             after = command[command.index("--paths") + 1 :] if "--paths" in command else ["-"]
             if not after or (len(after) > 1 and not after[1].startswith("-")):
                 # the Kit's design audit reads the first and is green over it alone (F-PY1-B45-01)
-                raise CouldNotRun(f"{SETTINGS}: --paths takes one value, with commas between the files")
+                raise CouldNotRun(f"{name}: --paths takes one value, with commas between the files")
         if any("skip_if_only" in step for step in settings.get("real", [])):
-            raise CouldNotRun(f"{SETTINGS}: a real-tier step is never light")
+            raise CouldNotRun(f"{name}: a real-tier step is never light")
     except (tomllib.TOMLDecodeError, KeyError) as error:
-        raise CouldNotRun(f"{SETTINGS}: {error}") from error
+        raise CouldNotRun(f"{name}: {error}") from error
     return settings
 
 
@@ -963,7 +965,7 @@ def rows_files(root: Path, settings: Mapping, key: str) -> list[str]:
 
 
 def gate(root: Path, args: argparse.Namespace) -> int:
-    settings = load_settings(root)
+    settings = load_settings(root, args.settings)
     quick = args.quick is not None
     if quick and args.full:
         raise CouldNotRun("--quick and --full exclude each other")
@@ -1075,6 +1077,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--base", metavar="SHA", help="the commit the work began at")
     parser.add_argument("--full", action="store_true", help="no step is light")
     parser.add_argument("--quick", nargs="?", const="", metavar="KEY", help="of the tests only the change's")
+    parser.add_argument("--settings", default=SETTINGS, metavar="FILE", help="other steps than the suite's own")
     parser.add_argument("--slot", action="store_true", help="say heavy or light, and wait for a line on stdin")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):

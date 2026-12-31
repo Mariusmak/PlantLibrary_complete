@@ -1,5 +1,5 @@
 # What the Dashboard takes from SharedContracts, checked before a contract commit is pushed (consumers.py).
-# A gate's settings: they stand in for scripts/gate.toml in a throwaway clone, never in the suite.
+# A gate's settings, for a throwaway clone: gate.py --settings reads them there in place of scripts/gate.toml.
 # Read there: the generated client's types, sync-contracts/plan_elements.json, the plan geometry examples.
 
 suite = "Dashboard"

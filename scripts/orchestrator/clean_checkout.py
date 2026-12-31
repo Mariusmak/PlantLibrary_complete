@@ -118,11 +118,13 @@ def environment(source: Path) -> dict[str, str]:
     return found
 
 
-def run_gate(repo: Path, env: Mapping[str, str], out: Path) -> int:
-    """The clone's own gate, whole, by the superproject's script beside it. Its record is where a gate's always is."""
+def run_gate(repo: Path, env: Mapping[str, str], out: Path, settings: Path | None = None) -> int:
+    """The clone's own gate, whole, by the superproject's script beside it; with ``settings`` the steps of that
+    file instead. Its record is where a gate's always is."""
+    other = [] if settings is None else ["--settings", str(settings)]
     with out.open("wb") as stream:  # a file, not a pipe: what a build leaves running would hold a pipe open
         done = subprocess.run(
-            [sys.executable, "-B", str(repo.parent / "scripts" / "gate" / "gate.py"), "--full"],
+            [sys.executable, "-B", str(repo.parent / "scripts" / "gate" / "gate.py"), "--full", *other],
             cwd=repo,
             env=dict(env),
             stdin=subprocess.DEVNULL,

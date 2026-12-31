@@ -53,13 +53,9 @@ timeout = 3.5
 ON = true
 '''
 LOOKS = '''
-import tomllib
-with open("scripts/gate.toml", "rb") as f:
-    has = tomllib.load(f)
-capture = {"command": ["{python}", "ä\\b.py"], "timeout": 3.5, "env": {"ON": True}}
-right = has.get("capture") == capture and has.get("records") == {"PY1": "x"}
-right = right and "real" not in has and [step["name"] for step in has["step"]] == ["client"]
-print("" if right else "a.Capture > reads its table FAILED")
+from pathlib import Path
+right = Path("scripts/gate.toml").read_bytes() == Path("as_committed.toml").read_bytes()
+print("" if right else "a.Settings > reads its own FAILED")
 raise SystemExit(not right)
 '''
 CLIENT = "generated/client.json"
@@ -124,12 +120,14 @@ class Consumers(test_drive.DriverCase):
         self.assertEqual(list((self.root / clean_checkout.FOLDER).glob("*")), [], "the clones are gone")
         self.assertEqual(git(self.repo("PyApp"), "status", "--porcelain"), "", "the suite itself was touched")
 
-    def test_a_table_of_the_suite_that_is_no_step_stays_in_the_try(self) -> None:
-        """The AndroidApp's test of its capture command reads ``[capture]``: red in every try until 2026-12-31."""
-        self.write("PyApp", {"scripts/gate.toml": OWN, "reads.py": LOOKS})
+    def test_a_test_of_the_suite_finds_the_settings_it_committed_and_none_of_its_steps_runs(self) -> None:
+        """The AndroidApp's tests read ``[capture]``, the Dashboard's ``[[real]]``: red in every try until 2026-12-31."""
+        self.write("PyApp", {"scripts/gate.toml": OWN, "as_committed.toml": OWN, "reads.py": LOOKS})
         code, out = self.step_with('{"name": 1, "care": 3}\n')
         self.assertEqual(code, 0, out)
         self.assertNotIn("was red before this step as well", out)
+        [said] = (self.root / test_drive.drive.SCRATCH / "runs").glob("*.consumers.PyApp.after.txt")
+        self.assertRegex(said.read_text("utf-8"), r"\APASS client +[\d.]+ s\s+GATE GREEN  PyApp,")
 
     def test_the_session_repairs_it_and_it_is_pushed(self) -> None:
         code, out = self.step_with(
@@ -191,8 +189,8 @@ class Paths(unittest.TestCase):
 
         self.assertEqual(consumers.names(), ["AndroidApp", "Dashboard", "PyApp"])
         for name in consumers.names():
-            with self.subTest(name), mock.patch.object(gate, "SETTINGS", f"consumers/{name}.toml"):
-                self.assertTrue(gate.load_settings(consumers.CHECKS.parent)["step"])
+            with self.subTest(name):
+                self.assertTrue(gate.load_settings(consumers.CHECKS.parent, f"consumers/{name}.toml")["step"])
 
 
 class TheChecks(unittest.TestCase):

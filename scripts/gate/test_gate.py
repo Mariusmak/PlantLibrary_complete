@@ -109,6 +109,20 @@ class Verdicts(GateCase):
         step = data["steps"][-1]
         self.assertEqual((1, 1, 2), (step["passed"], step["skipped"], step["files"]))
 
+    def test_other_settings_run_their_steps_and_the_suite_s_file_stays(self) -> None:
+        self.settings("[[step]]\nname = 'own'\ncommand = ['no-such-program']\n[[real]]\nname = 'live'\ncommand = ['x']\n")
+        own = (self.suite / "scripts/gate.toml").read_bytes()
+        step = "[[step]]\nname = 'other'\ncommand = ['{python}', '-c', 'print(1)']\n"
+        with tempfile.TemporaryDirectory() as folder:
+            other = Path(folder, "checks.toml")
+            other.write_text(f"suite = 'Small'\npython = [{sys.executable!r}]\n{step}", encoding="utf-8")
+            code, out = self.gate("--full", "--settings", str(other))
+            self.assertEqual((0, ["other"]), (code, [s["name"] for s in self.record()["steps"]]), out)
+            code, out = self.gate("--settings", str(other), "--real", "live")
+            self.assertEqual(2, code, out)
+        self.assertEqual(own, (self.suite / "scripts/gate.toml").read_bytes())
+        self.assertIn("no gone.toml here", self.gate("--settings", "gone.toml")[1])
+
     def test_forty_reds_still_fit_the_output_and_all_are_in_the_record(self) -> None:
         self.pytest_suite(
             test_many="""

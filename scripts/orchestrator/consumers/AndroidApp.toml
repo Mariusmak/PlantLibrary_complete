@@ -1,5 +1,5 @@
 # What the AndroidApp takes from SharedContracts, checked before a contract commit is pushed (consumers.py).
-# A gate's settings: they stand in for scripts/gate.toml in a throwaway clone, never in the suite.
+# A gate's settings, for a throwaway clone: gate.py --settings reads them there in place of scripts/gate.toml.
 # Read there: the generated client, built as a part of the app's own build; the OpenAPI export, by the capture command.
 
 suite = "AndroidApp"

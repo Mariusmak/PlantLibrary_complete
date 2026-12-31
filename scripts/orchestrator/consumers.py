@@ -4,8 +4,8 @@ The PyApp, the Dashboard and the AndroidApp read ``PlantLibrary_SharedContracts`
 version of it. Its own gate cannot see that a client no longer builds. So before the driver pushes a
 step that changed the bundle, ``check`` puts each consumer, at the commit the superproject records, into a
 clean checkout beside the new contracts and runs what of it touches them: ``consumers/<Suite>.toml``, in
-the form of a gate's settings. They stand in for the steps of the clone's ``scripts/gate.toml``; its tables
-that are no step stay (``settings``), for a test of the suite may read them. The suite itself is not changed.
+the form of a gate's settings, given to the clone's gate with ``--settings``. None of the suite's own steps
+runs, and nothing in the clone is changed: a test of the suite finds the ``scripts/gate.toml`` it committed.
 
 A red is tried once more with the contracts as they were before the step: what was red there too is
 not the step's, and is said, not held against it.
@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 import re
-import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -45,23 +44,6 @@ def names() -> list[str]:
     return sorted(path.stem for path in CHECKS.glob("*.toml"))
 
 
-def in_toml(value: Any) -> str:
-    """A value of a settings file on one line."""
-    if isinstance(value, dict):
-        return "{" + ", ".join(f"{json.dumps(key)} = {in_toml(one)}" for key, one in value.items()) + "}"
-    if isinstance(value, list):
-        return "[" + ", ".join(map(in_toml, value)) + "]"
-    return json.dumps(value, ensure_ascii=False) if isinstance(value, str | bool) else str(value)
-
-
-def settings(checks: Path, own: Path) -> str:
-    """The checks, and before them each table of the suite's ``own`` settings that is no step, as ``[capture]``."""
-    text = checks.read_text(encoding="utf-8")
-    has = tomllib.loads(own.read_text(encoding="utf-8")) if own.is_file() else {}
-    keeps = {name: table for name, table in has.items() if isinstance(table, dict) and name not in tomllib.loads(text)}
-    return "".join(f"{json.dumps(name)} = {in_toml(table)}\n" for name, table in keeps.items()) + text
-
-
 def check(
     root: Path,
     new: str,
@@ -79,11 +61,10 @@ def check(
 
     def one(name: str, when: str) -> tuple[str, set[str]]:
         repo = place / folders[name]
-        own = repo / "scripts" / "gate.toml"
-        own.write_text(settings(CHECKS / f"{name}.toml", own), encoding="utf-8")
         clean_checkout.prepare(repo, Path(f"{out}.{name}.install.txt"))
         said = Path(f"{out}.{name}.{when}.txt")
-        code = clean_checkout.run_gate(repo, {**env, **clean_checkout.environment(root / folders[name])}, said)
+        needs = {**env, **clean_checkout.environment(root / folders[name])}
+        code = clean_checkout.run_gate(repo, needs, said, CHECKS / f"{name}.toml")
         text = f"{name} at {commits[name][:7]}, contracts {when} the step:\n{said.read_text('utf-8', 'replace').strip()}\n"
         if code not in (0, 1):
             raise clean_checkout.CannotCheckOut(f"the check of {name} exited {code}: {text.splitlines()[-1][:300]}")
