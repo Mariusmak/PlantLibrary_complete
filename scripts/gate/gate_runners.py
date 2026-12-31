@@ -6,6 +6,8 @@ Two things, for a step whose command starts one of them (``runner_of``):
   Empty when the output names none, or says that something else than a test went wrong too.
 - ``quick``: the command for the part of the tests that belongs to a change; empty when none does.
 
+``ran_no_test`` reads the summary of any of them, or of a script around them, in a step's output.
+
 Every other command is no test step: it is never run again, and a quick gate runs it whole.
 """
 
@@ -130,6 +132,28 @@ def runner_of(command: Sequence[str]) -> Vitest | Playwright | Gradle | None:
     if PurePosixPath(names[0]).name.startswith("gradlew") and any(re.fullmatch(r"(?:.*:)?test\w*UnitTest", n) for n in names):
         return Gradle()
     return None
+
+
+# the summaries of Vitest, Playwright and pytest; the connected tests of the Android plugin
+SUMMARY = re.compile(
+    r"^[\s=]*(?:Tests\s+)?(?:no tests\b|\d+ (?:passed|failed|flaky|skipped|todo|deselected|xfailed|did not run)\b)", re.I
+)
+NONE_FOUND = re.compile(r"^\W*(?:Error: )?No (?:test files|tests) found\b", re.I)
+RAN = re.compile(r"(\d+) (?:passed|failed|flaky|xfailed)\b")
+CONNECTED = re.compile(r"^Finished (\d+) tests on ")
+
+
+def ran_no_test(lines: Sequence[str]) -> bool:
+    """The output has a summary, and no test ran by any it has. False where it has none: that says nothing."""
+    said, ran = False, 0
+    for line in (ANSI.sub("", raw) for raw in lines):
+        if SUMMARY.match(line) or NONE_FOUND.match(line):
+            said = True
+            ran += sum(map(int, RAN.findall(line)))
+        elif found := CONNECTED.match(line):
+            said = True
+            ran += int(found[1])
+    return said and not ran
 
 
 # ------------------------------------------------------------------------ a change's own tests

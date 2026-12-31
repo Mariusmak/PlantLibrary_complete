@@ -181,6 +181,8 @@ def build(root: Path) -> None:
             )
             files |= {".gitmodules": listed, ".claude/settings.json": "{}\n", PAGE: text(QUESTIONS)}
             shutil.copytree(SUPER / "scripts/gate", repo / "scripts/gate", ignore=shutil.ignore_patterns("__pycache__"))
+            (repo / "scripts/orchestrator").mkdir()  # the gate takes the machine's lock with it
+            shutil.copy(SUPER / "scripts/orchestrator/machine_lock.py", repo / "scripts/orchestrator")
         for path, body in files.items():
             (repo / path).parent.mkdir(parents=True, exist_ok=True)
             (repo / path).write_bytes(body.encode("utf-8"))
@@ -227,7 +229,7 @@ class DriverCase(unittest.TestCase):
         url = f"http://127.0.0.1:{server.server_port}"
         env = {"CLAUDE_DOUBLE": str(self.plan), "GIT_TRACE": str(trace), "DOCKER_RIG": str(self.base)}
         env |= {"STACK_BASE_URL": url, "STACK_ISSUER": url, machine_lock.VARIABLE: str(self.base / "machine")}
-        env |= {"PLANTLIBRARY_EVIDENCE": str(self.base / "evidence")}
+        env |= {"PLANTLIBRARY_EVIDENCE": str(self.base / "evidence"), "PLANTLIBRARY_GATE_FREE_GB": "0"}
         patched = mock.patch.dict(os.environ, env)
         patched.start()
         self.addCleanup(patched.stop)
@@ -1072,6 +1074,17 @@ class Gates(DriverCase):
         light, whole = (next(runs.glob(f"{ident}_*.gate.txt")).read_text("utf-8") for ident in ("PY1-B01", "PY1-B02"))
         self.assertIn("light (package files only)", light)
         self.assertNotIn("light", whole)
+
+    def test_the_driver_s_gate_of_package_files_waits_for_nobody(self) -> None:
+        settings = self.repo("PyApp") / "scripts/gate.toml"
+        settings.write_text(settings.read_text("utf-8") + 'skip_if_only = ["implementation/**"]\n', "utf-8")
+        self.queue(PyApp=[line("PY1-B01")])
+        self.acts("PY1-B01", finished("PY-V1-R-01"))
+        with machine_lock.held(machine_lock.HEAVY, "PhotoViewer: gate", 0, print) as mine:
+            self.assertTrue(mine)
+            code, out = self.drive("run")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("the machine's lock", self.scratch("log.md"))
 
     def test_the_pyapps_gate_waits_for_the_machine(self) -> None:
         self.queue(PyApp=[line("PY1-B01")], Workspace=[line("SY1-B01")])

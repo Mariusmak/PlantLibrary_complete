@@ -7,7 +7,8 @@ Started from a suite's folder; reads that suite's ``scripts/gate.toml``::
     python ../scripts/gate/gate.py --real <name>... --locks <LOCK>...
                                                     the machine tier and the named real-tier
                                                     steps; --locks says which resource locks
-                                                    the caller holds
+                                                    the caller holds. Either may be given again:
+                                                    a second one adds to the first
     python ../scripts/gate/gate.py --processes <n>  another process count, to measure one
     python ../scripts/gate/gate.py --base <sha>     the commit the work began at; what differs from
                                                     it, or from origin/main, decides what is light
@@ -57,7 +58,12 @@ path the work changed matches one, the step is light: a pytest step runs the fil
 list only, any other step is left out, and its line says ``light (package files only)``. What the
 work changed is all that differs from ``--base`` and from the last commit shared with
 ``origin/main``, in commits, in the tree and untracked. Nothing changed, or no such commit to
-compare with: every step runs whole. So does a real-tier step, always.
+compare with: every step runs whole. A real-tier step is never light.
+
+The machine's lock ``heavy`` (``scripts/orchestrator/machine_lock.py``) is taken by a gate whose caller
+names itself in ``PLANTLIBRARY_GATE_TURN``, after the gate knows what it will run (``takes_turn``): one whose
+steps with ``skip_if_only`` are all light, and that has no real-tier step, takes none and waits for none.
+The checks without ``skip_if_only`` run in every gate and decide nothing here.
 
 A red of Vitest, Playwright or Gradle (``gate_runners.py`` knows their output) is run once more
 alone too, the red files, tests or classes only. Such a test is reported as ``red in the crowd,
@@ -69,6 +75,14 @@ line says so), the test files the rows of the batch ``<KEY>`` name, and the ligh
 of ``skip_if_only`` changed. Vitest runs what is related to the changed files, Playwright the
 changed or named specs, Gradle the unit tests of the changed modules. It proves the change, not
 the suite: the complete gate runs after it, at the commit, by the driver.
+
+A real-tier step was asked for by name. With ``--quick`` a pytest one still runs only its files of the
+change and of the rows, but all of its files when there are none; one with a command runs whole. In any
+gate a real-tier step that ran no test (none selected, all skipped) is ``not run``, exit 2, never green:
+of a pytest step the gate knows it, of a command where its output says it (``gate_runners.ran_no_test``).
+Before each the gate looks at the memory that Windows can still give. Below ``FREE_GB`` it waits, 15 minutes
+at most, then starts all the same; the step's line says so, and ``free_gb`` in the record what there was.
+``PLANTLIBRARY_GATE_FREE_GB`` names another number, 0 for no look.
 
 A list file has one line per entry, ``<id> | <group: the cause> | <owner row>``; ``#`` and blank
 lines are skipped. The quarantine needs all three fields. It is strict: a listed test that
@@ -106,8 +120,12 @@ LOAD_DAYS = 14
 UPSTREAM = "origin/main"
 LIGHT = "light (package files only)"
 LOAD_LIMIT = 3
-TURN = "PLANTLIBRARY_GATE_TURN"  # set by the driver for its sessions (drive.py, GATE_TURN)
+TURN = "PLANTLIBRARY_GATE_TURN"  # set by the driver for its gates and its sessions (drive.py, GATE_TURN)
 TURN_WAIT_S = 45 * 60.0  # as long as the driver waits; then the gate goes on without the lock
+FREE = "PLANTLIBRARY_GATE_FREE_GB"
+FREE_GB = 6.0  # the step household took 4.9 GB beside other lanes (SV2-B30)
+FREE_WAIT_S = 15 * 60.0
+FREE_POLL_S = 15.0
 QUICK_FILES = 40  # of the pytest files that touch a change; what a session waits for
 GREEN, RED, NOT_RUN = "green", "red", "not run"
 EXIT = {GREEN: 0, RED: 1, NOT_RUN: 2}
@@ -141,6 +159,41 @@ def performance_mask() -> int:
         classes[core_class] = classes.get(core_class, 0) | mask
         offset += length
     return classes[max(classes)] if len(classes) > 1 else 0
+
+
+class _Memory(ctypes.Structure):
+    """MEMORYSTATUSEX."""
+
+    _fields_ = [
+        ("length", ctypes.c_uint32),
+        ("load", ctypes.c_uint32),
+        *[(n, ctypes.c_uint64) for n in ("total", "free", "limit", "left", "virtual", "unused", "extended")],
+    ]
+
+
+def free_gb() -> float:
+    """What Windows can give at once: the smaller of the free memory and what is left of it with the page
+    file as large as it is now. While it enlarges that file, it refuses memory."""
+    if os.name != "nt":
+        return float("inf")
+    memory = _Memory(length=ctypes.sizeof(_Memory))
+    if not ctypes.WinDLL("kernel32").GlobalMemoryStatusEx(ctypes.byref(memory)):
+        return float("inf")
+    return min(memory.free, memory.left) / 2**30
+
+
+def wait_for_memory(name: str) -> tuple[float, str]:
+    """Before a real-tier step: ``(what is free, what the step's line says of it)``."""
+    wanted = float(os.environ.get(FREE) or FREE_GB)
+    started = time.monotonic()
+    free, said = free_gb(), False
+    while free < wanted and time.monotonic() - started < FREE_WAIT_S:
+        if not said:
+            print(f"{name}: waits for memory: {free:.1f} GB free, {wanted:g} wanted", flush=True)
+            said = True
+        time.sleep(FREE_POLL_S)
+        free = free_gb()
+    return free, f"started with {free:.1f} GB free, {wanted:g} wanted" if free < wanted else ""
 
 
 def pin(mask: int) -> None:
@@ -309,6 +362,18 @@ def is_light(step: Mapping, changed: Sequence[str]) -> bool:
     return bool(changed) and all(matches(path, step.get("skip_if_only", [])) for path in changed)
 
 
+def takes_turn(steps: Sequence[Mapping], changed: Sequence[str]) -> bool:
+    """Whether this gate runs something heavy. Only a step that could be light says that it is; so does
+    a test step or a real-tier step without ``skip_if_only``, which never is. No such step: yes."""
+
+    def weighs(step: Mapping) -> bool:
+        tests = step.get("kind") == "pytest" or gate_runners.runner_of(step.get("command", [""]))
+        return bool("skip_if_only" in step or step.get("real") or tests)
+
+    weighed = [step for step in steps if weighs(step)]
+    return not weighed or not all(is_light(step, changed) for step in weighed)
+
+
 def tree_state(root: Path, beside: Sequence[str] = ()) -> str:
     """Head, status and content of the working tree: a run must not change it. With ``beside`` not the
     head itself but the files it holds, without those."""
@@ -444,7 +509,8 @@ def command_step(step: Mapping, context: Context) -> Result:
     known = read_list(context.root / step["known"], need_owner=False) if "known" in step else None
     command = [context.fill(part, scratch) for part in step["command"]]
     whole = command
-    if context.quick and (runner := gate_runners.runner_of(command)):
+    # a real-tier step runs whole: what is related to the change need not be among its own files
+    if context.quick and not step.get("real") and (runner := gate_runners.runner_of(command)):
         command = runner.quick(command, context.changed, context.named, context.root)
         result.data["quick"] = True
         result.note = "quick: the tests of the change" if command else "quick: no test touches the change"
@@ -560,7 +626,11 @@ class PytestStep:
                 if not ignored & {file.resolve(), *file.resolve().parents}:
                     found.add(self.context.relative(file))
         if self.quick:
-            found = self.of_the_change(found)
+            chosen = self.of_the_change(found)
+            if self.step.get("real") and not chosen:
+                self.quick, self.quick_note = False, "whole: no test of it touches the change"
+            else:
+                found = chosen
         durations = self._durations()
         size = {file: (root / file).stat().st_size for file in found}
         # Longest first; a file with no record goes before all, the largest first.
@@ -712,7 +782,7 @@ class PytestStep:
         result.note = f"{', '.join(parts)}; {len(files)} files, {self.processes} processes"
         if self.light:
             result.note = f"{LIGHT}: {result.note}"
-        if self.quick:
+        if self.quick_note:
             result.note = f"{self.quick_note}; {result.note}"
         for node in sorted(red):
             log = slugs.get(node.split("::")[0], "")
@@ -733,11 +803,33 @@ class PytestStep:
         return result
 
 
+def ran_nothing(step: Mapping, result: Result, context: Context) -> bool:
+    if step.get("kind") == "pytest":
+        return not any(result.data.get(word) for word in ("passed", "xfailed", "quarantined"))
+    log = context.root / result.log
+    return gate_runners.ran_no_test(log.read_text(encoding="utf-8", errors="replace").splitlines())
+
+
+def real_step(step: Mapping, context: Context) -> Result:
+    """A step of the real tier: a look at the memory before it, and no green without a test."""
+    free, short = wait_for_memory(step["name"])
+    result = PytestStep(step, context).run() if step.get("kind") == "pytest" else command_step(step, context)
+    if free != float("inf"):
+        result.data["free_gb"] = round(free, 1)
+    result.note = "; ".join(filter(None, [short, result.note]))
+    if result.state == GREEN and ran_nothing(step, result, context):
+        result.state = NOT_RUN
+        result.details.insert(0, "it ran no test: nothing is proven")
+    return result
+
+
 def run_step(step: Mapping, context: Context) -> Result:
     started = time.monotonic()
     try:
         if is_light(step, context.changed) and not step.get("light"):
             result = Result(step["name"], GREEN, note=f"{LIGHT}: left out", data={"light": True})
+        elif step.get("real"):
+            result = real_step(step, context)
         elif step.get("kind") == "pytest":
             result = PytestStep(step, context).run()
         else:
@@ -765,6 +857,11 @@ def load_settings(root: Path) -> dict:
                 raise CouldNotRun(f"{SETTINGS}: a step without {', '.join(sorted(missing))}")
             if "light" in step and (step.get("kind") != "pytest" or "skip_if_only" not in step):
                 raise CouldNotRun(f"{SETTINGS}: light belongs to a pytest step with skip_if_only")
+            command = step.get("command", [])
+            after = command[command.index("--paths") + 1 :] if "--paths" in command else ["-"]
+            if not after or (len(after) > 1 and not after[1].startswith("-")):
+                # the Kit's design audit reads the first and is green over it alone (F-PY1-B45-01)
+                raise CouldNotRun(f"{SETTINGS}: --paths takes one value, with commas between the files")
         if any("skip_if_only" in step for step in settings.get("real", [])):
             raise CouldNotRun(f"{SETTINGS}: a real-tier step is never light")
     except (tomllib.TOMLDecodeError, KeyError) as error:
@@ -790,7 +887,7 @@ def real_steps(settings: Mapping, names: Sequence[str], held: Sequence[str]) -> 
     known = {step["name"]: step for step in settings.get("real", [])}
     held = [*held, *(["STACK-R"] if "STACK" in held else [])]
     chosen = []
-    for name in names:
+    for name in dict.fromkeys(names):
         if name not in known:
             raise CouldNotRun(f"no real-tier step {name}; there are: {', '.join(known)}")
         step = known[name]
@@ -800,7 +897,7 @@ def real_steps(settings: Mapping, names: Sequence[str], held: Sequence[str]) -> 
             raise CouldNotRun(f"{name} needs the lock {', '.join(locks)}")
         if unset:
             raise CouldNotRun(f"{name} needs {', '.join(unset)} in the environment")
-        chosen.append(step)
+        chosen.append({**step, "real": True})
     return chosen
 
 
@@ -849,6 +946,7 @@ def gate(root: Path, args: argparse.Namespace) -> int:
     batch_record = record_path(root, settings, args.record) if args.record else None
     folder = root / ".tmp" / "gate"
     lock = lock_suite(folder)
+    turn = contextlib.ExitStack()
     try:
         shutil.rmtree(folder / "s", ignore_errors=True)
         cores = "all"
@@ -860,6 +958,9 @@ def gate(root: Path, args: argparse.Namespace) -> int:
         base = args.base or ("HEAD" if quick else None)
         beside = settings.get("beside", [])
         changed_paths = changed_since(root, base, beside) if asks else []
+        if takes_turn(steps, changed_paths):
+            turn.enter_context(machine_turn())
+            changed_paths = changed_since(root, base, beside) if asks else []  # it may have waited long
         context = Context(root, folder, python, args.processes, changed_paths, quick, named)
         started = time.monotonic()
         at = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
@@ -880,7 +981,7 @@ def gate(root: Path, args: argparse.Namespace) -> int:
             "at": at,
             "head": head,
             "changed_paths": changed,
-            "tier": " + ".join(["quick" if quick else "machine", *args.real]),
+            "tier": " + ".join(["quick" if quick else "machine", *(s["name"] for s in steps if s.get("real"))]),
             "red_in_crowd_green_alone": sum(r.data.get("red_in_crowd_green_alone", 0) for r in results),
             "cores": cores,
             "python": python,
@@ -910,12 +1011,13 @@ def gate(root: Path, args: argparse.Namespace) -> int:
         print("\n".join(report(results, last)))
         return EXIT[verdict]
     finally:
+        turn.close()
         lock.close()
 
 
 def machine_turn() -> contextlib.AbstractContextManager[object]:
-    """The machine's lock ``heavy`` for a gate that a session of the driver runs itself: the driver
-    names it in the variable, and takes the lock on its own for the gates it runs."""
+    """The machine's lock ``heavy``, for a gate whose caller names itself in the variable: the driver, for
+    its own gates and for those that its sessions run."""
     who = os.environ.get(TURN)
     if not who:
         return contextlib.nullcontext()
@@ -928,8 +1030,8 @@ def machine_turn() -> contextlib.AbstractContextManager[object]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--record", metavar="KEY", help="write the batch's record")
-    parser.add_argument("--real", nargs="+", default=[], metavar="NAME")
-    parser.add_argument("--locks", nargs="+", default=[], metavar="LOCK")
+    parser.add_argument("--real", nargs="+", action="extend", default=[], metavar="NAME")
+    parser.add_argument("--locks", nargs="+", action="extend", default=[], metavar="LOCK")
     parser.add_argument("--processes", type=int, metavar="N", help="to measure a count")
     parser.add_argument("--base", metavar="SHA", help="the commit the work began at")
     parser.add_argument("--full", action="store_true", help="no step is light")
@@ -938,8 +1040,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:
-        with machine_turn():
-            return gate(Path.cwd(), args)
+        return gate(Path.cwd(), args)
     except CouldNotRun as error:
         print(f"GATE NOT RUN  {error}")
         return EXIT[NOT_RUN]

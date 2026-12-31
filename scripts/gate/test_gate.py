@@ -58,7 +58,7 @@ class GateCase(unittest.TestCase):
         done = subprocess.run(
             [sys.executable, "-B", str(GATE), *args],
             cwd=self.suite,
-            env={**os.environ, **env},
+            env={**os.environ, "PLANTLIBRARY_GATE_FREE_GB": "0", **env},
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -624,7 +624,114 @@ class Quick(GateCase):
         self.assertEqual((True, 2), (self.last_step()["quick"], self.record()["red_in_crowd_green_alone"]))
 
 
+class RealTier(GateCase):
+    """A real-tier step that is asked for runs, and one that ran no test is never green."""
+
+    git, work = PackageFilesOnly.git, PackageFilesOnly.work
+    STEP = "[[step]]\nname = 'a'\ncommand = ['{python}', '-c', '0']\n"
+
+    def real(self, *steps: str) -> None:
+        self.settings(self.STEP + "".join(f"[[real]]\n{step}\n" for step in steps))
+        self.write(".gitignore", ".tmp/\n__pycache__/\n")
+        self.git("init", "-q", "-b", "main")
+        self.work()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def test_a_quick_gate_runs_a_real_step_whole_when_no_test_of_it_touches_the_change(self) -> None:
+        self.write("live/test_one.py", "def test_1(): pass\n")
+        self.write("live/test_two.py", "def test_2(): pass\n")
+        self.real("name = 'stack'\nkind = 'pytest'\npaths = ['live']")
+        code, out = self.gate("--quick", "--real", "stack")
+        self.assertEqual(0, code, out)
+        self.assertEqual((2, 2), (self.last_step()["passed"], self.last_step()["files"]))
+        self.assertIn("whole: no test of it touches the change", out)
+        self.write("live/test_one.py", "def test_1(): assert 1\n")
+        self.assertEqual(0, self.gate("--quick", "--real", "stack")[0])
+        self.assertEqual(["live/test_one.py"], self.last_step()["ran"], "the change's own files are enough")
+
+    def test_a_quick_gate_runs_a_real_step_s_own_command(self) -> None:
+        self.write("x/vitest.mjs", "import sys; open('.tmp/ran', 'w').write(' '.join(sys.argv[1:]))\n")
+        self.real("name = 'data-live'\ncommand = ['{python}', 'x/vitest.mjs', 'run', 'tests/live']")
+        for changed in ("docs.md", "src.ts"):
+            self.write(changed, "changed\n")
+            self.assertEqual(0, self.gate("--quick", "--real", "data-live")[0])
+            self.assertEqual("run tests/live", (self.suite / ".tmp/ran").read_text("utf-8"), changed)
+            (self.suite / ".tmp/ran").unlink()
+
+    def test_a_real_step_that_ran_no_test_is_not_green(self) -> None:
+        self.write("live/test_one.py", "import pytest\ndef test_1(): pytest.skip('no stack')\n")
+        paths = "kind = 'pytest'\npaths = ['live']"
+        self.write("skips.py", "print('  3 skipped')\n")
+        self.real(
+            f"name = 'skips'\n{paths}",
+            f"name = 'selects'\n{paths}\nargs = ['-k', 'nothing']",
+            "name = 'playwright'\ncommand = ['{python}', 'skips.py']",
+        )
+        for name in ("skips", "selects", "playwright"):
+            for quick in ([], ["--quick"]):
+                with self.subTest(name=name, quick=quick):
+                    code, out = self.gate(*quick, "--real", name)
+                    self.assertEqual((2, "not run"), (code, self.record()["verdict"]), out)
+                    self.assertEqual("not run", self.last_step()["state"])
+                    self.assertIn("it ran no test", out)
+
+    def test_what_an_output_says_of_the_tests_that_ran(self) -> None:
+        sys.path.insert(0, str(GATE.parent))
+        from gate_runners import ran_no_test
+
+        none = ("  3 skipped", "\x1b[2m      Tests \x1b[22m \x1b[33m2 skipped\x1b[39m (2)", "No test files found, exiting with code 0",
+                "Error: No tests found", "==== 4 deselected in 0.1s ====", "Finished 0 tests on avd(AVD) - 16", "no tests ran in 0.01s")
+        some = ("  198 passed (23.7m)", "      Tests  595 passed (595)", "2 skipped, 1 passed in 3s", "Finished 54 tests on avd(AVD) - 16", "done", "")
+        self.assertEqual([True] * len(none), [ran_no_test([line]) for line in none])
+        self.assertEqual([False] * len(some), [ran_no_test([line]) for line in some])
+        self.assertFalse(ran_no_test(["  2 skipped", "  5 passed (53.0s)"]))
+        self.assertFalse(ran_no_test(["Finished 0 tests on a", "Finished 16 tests on a"]))
+
+    def test_a_second_real_and_a_second_locks_add_to_the_first(self) -> None:
+        for name in ("one", "two"):
+            self.write(f"{name}.py", f"open('.tmp/{name}', 'w')\n")
+        self.real(*(f"name = '{n}'\nlocks = ['{lock}']\ncommand = ['{{python}}', '{n}.py']" for n, lock in (("one", "STACK"), ("two", "SCREEN"))))
+        code, out = self.gate("--real", "one", "--locks", "STACK", "--real", "two", "one", "--locks", "SCREEN")
+        self.assertEqual(0, code, out)
+        self.assertEqual(["a", "one", "two"], [step["name"] for step in self.record()["steps"]])
+        self.assertEqual("machine + one + two", self.record()["tier"])
+        self.assertTrue((self.suite / ".tmp/one").exists() and (self.suite / ".tmp/two").exists())
+
+    def test_a_real_step_waits_for_memory_and_then_starts_all_the_same(self) -> None:
+        sys.path.insert(0, str(GATE.parent))
+        import gate
+
+        folder = self.suite / ".tmp/gate"
+        folder.mkdir(parents=True)
+        context = gate.Context(self.suite, folder, sys.executable, 1)
+        step = {"name": "household", "command": ["{python}", "-c", "0"], "real": True}
+
+        def run(free: list[float], limit: float) -> tuple[gate.Result, int, str]:
+            naps: list[float] = []
+            said: list[str] = []
+            with (
+                mock.patch.dict(os.environ, {gate.FREE: "6"}),
+                mock.patch.object(gate, "free_gb", side_effect=free),
+                mock.patch.object(gate.time, "sleep", naps.append),
+                mock.patch.object(gate, "FREE_WAIT_S", limit),
+                mock.patch("builtins.print", lambda text, **_: said.append(text)),
+            ):
+                return gate.run_step(step, context), len(naps), "".join(said)
+
+        result, naps, said = run([1.8, 2.0, 7.0], 60)
+        self.assertEqual((gate.GREEN, 2, 7.0, ""), (result.state, naps, result.data["free_gb"], result.note))
+        self.assertEqual("household: waits for memory: 1.8 GB free, 6 wanted", said)
+        result, naps, said = run([1.8], 0)
+        self.assertEqual((gate.GREEN, 0, 1.8), (result.state, naps, result.data["free_gb"]))
+        self.assertIn("started with 1.8 GB free, 6 wanted", result.note)
+        self.assertGreater(gate.free_gb(), 0)
+        step.pop("real")
+        self.assertEqual(0, run([], 60)[1], "a step of the machine tier looks at no memory")
+
+
 class CouldNotRun(GateCase):
+    git, work = PackageFilesOnly.git, PackageFilesOnly.work
+
     def test_what_has_no_verdict_ends_with_2(self) -> None:
         self.assertEqual(2, self.gate()[0], "no settings file")
         self.settings("[[step]]\nname = 'x'\n")
@@ -715,6 +822,42 @@ class CouldNotRun(GateCase):
             out = waiting.communicate(timeout=60)[0]
         self.assertEqual(0, waiting.returncode, out)
         self.assertTrue((self.suite / "up").exists())
+
+    def test_a_gate_whose_steps_are_all_light_takes_no_turn_and_waits_for_none(self) -> None:
+        sys.path.insert(0, str(GATE.parents[1] / "orchestrator"))
+        import machine_lock
+
+        look = "command = ['{python}', 'look.py']\n"
+        self.write("look.py", "from pathlib import Path\np = Path('.tmp/machine/heavy.lock')\nPath('.tmp/seen').write_text(p.read_text() if p.is_file() else '')\n")
+        self.settings(f"[[step]]\nname = 'lint'\n{look}[[step]]\nname = 'tests'\nskip_if_only = ['*.md']\n{look}[[real]]\nname = 'live'\n{look}")
+        self.write(".gitignore", ".tmp/\n__pycache__/\n")
+        self.git("init", "-q", "-b", "main")
+        self.work()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        turn = {"PLANTLIBRARY_GATE_TURN": "a session", "MACHINE_LOCK_DIR": str(self.suite / ".tmp/machine")}
+
+        def held_by_it(*args: str) -> bool:
+            code, out = self.gate(*args, **turn)
+            self.assertEqual(0, code, out)
+            return "a session" in (self.suite / ".tmp/seen").read_text("utf-8")
+
+        self.assertTrue(held_by_it("--quick"), "nothing changed: every step runs whole")
+        self.write("plan.md", "a plan\n")
+        with mock.patch.dict(os.environ, turn), machine_lock.held(machine_lock.HEAVY, "PhotoViewer: gate", 0, print) as mine:
+            self.assertTrue(mine)
+            for args in (["--quick"], ["--base", "HEAD"]):  # a session's, the driver's
+                code, out = self.gate(*args, **turn)
+                self.assertEqual((0, False), (code, "waits for" in out), out)
+        for args in (["--quick", "--real", "live"], ["--full"]):
+            self.assertTrue(held_by_it(*args), args)
+        self.write("app.py", "x = 1\n")
+        self.assertTrue(held_by_it("--quick"), "a product file")
+
+    def test_the_design_audit_s_paths_are_one_value(self) -> None:
+        for paths, code in (("'--paths', 'a.ts', 'b.ts'", 2), ("'--paths'", 2), ("'--paths', 'a.ts,b.ts', '--json'", 0), ("'--paths', 'a.ts'", 0)):
+            self.settings(f"[[step]]\nname = 'design-audit'\ncommand = ['{{python}}', '-c', '0', {paths}]\n")
+            got, out = self.gate()
+            self.assertEqual((code, bool(code)), (got, "commas between the files" in out), out)
 
     def test_a_tree_that_changes_under_the_run_has_no_verdict(self) -> None:
         self.write(".gitignore", ".tmp/\n")
