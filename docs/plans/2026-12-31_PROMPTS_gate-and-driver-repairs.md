@@ -8,6 +8,7 @@ than enough lines for a task, and no plan act takes them up here. One task, a li
 | Step | What | Status |
 |---|---|---|
 | `SUP-11` | the findings on the gate and the driver | done 2026-12-31 (this commit) |
+| `SUP-12` | the driver's slot for gates, the 58 findings of plan acts that it dropped, the live run and the lock | todo |
 
 ## SUP-11 — the findings on the gate and the driver
 
@@ -27,4 +28,25 @@ Constraints: a check gets no weaker: what was red stays red. The form of a gate 
 Done when: implementation/FINDINGS.md holds no line that stood on it at your start, each repair has a test that fails without it, the README of the driver says what changed for whoever leads the work, and the row of SUP-11 in this file's ledger says done with the date.
 
 Commit line: "gate and driver: <what>" for each repair or group of repairs; no push.
+```
+
+## SUP-12 — the driver's slot, the findings of plan acts that it dropped, and a live run that holds the lock
+
+```
+Step SUP-12 (docs/plans/2026-12-31_PROMPTS_gate-and-driver-repairs.md). You work in G:\Programmierung\PlantLibrary on master, in this repository only. CLAUDE.md binds you. Other lanes work beside you: read the suites, change no file there.
+
+Read first: the report of SUP-11 (.tmp/orchestrator/runs/SUP-11_*.json); scripts/orchestrator/findings.py; scripts/orchestrator/README.md, the parts on findings and on the lock heavy; the head of scripts/gate/gate.py.
+
+Scope:
+1. F-SUP-11-01. The reports of 31 plan acts hold 58 well-formed findings (5 of P1, 21 of P2) that the driver dropped before SUP-11. List them with findings.block() over .tmp/orchestrator/runs/*-P*_*.json. Read each against the code, the rows and the pages as they stand today, the ones of P1 first: does it still hold, and does a row, a batch or a line of a findings page own it already? A finding that holds and that nobody owns goes into the Findings block of your report, under the suite that has to act, with its first id, its priority as it is right today and its place as it is today: the driver puts it on that suite's page. For every other one, one line in docs/evidence/2026-12-31_EVIDENCE_dropped-plan-findings.md with its reason: repaired by which commit, owned by which row, or no longer true and why. The page lists all 58, so that none is lost twice. Where a finding of P1 holds, say so first in the report.
+2. The live step and the lock. The Dashboard's gate with --real live held the machine's lock heavy on 2026-12-31 from 06:53 for more than 25 minutes, with one browser worker and little load, while the contracts' trial and two gates waited. Measure what such a run needs (CPU and memory of its processes, over a few minutes of a run that another lane does anyway; start none for it). If it is light, the gate takes heavy for its machine tier and lets go of it before a real step that a suite's gate.toml names as light; the step keeps its own locks (STACK and the like). Nothing about what the step runs or what counts as red changes. The declaration in a suite's gate.toml is the suite's: name the line it needs in the Findings block. If the measuring says it is not light, leave the code and write down the figures.
+
+3. The driver's own slot, do this first. drive.py has one slot for the gates of all suites but the PyApp (self.gates, HEAVY_SUITE). On 2026-12-31 at 07:22 the Dashboard's gate held it while it waited for the machine's lock heavy behind PhotoViewer; the gate of SharedContracts (SC2-B57, the critical path), which needs no heavy, and that of SUP-11 waited behind it for the whole time. Wanted: a gate that waits for the machine's lock keeps no other gate waiting that needs none, and at most as many gates run at once as today. The contracts' trial asks for heavy as soon as its suite's gate is green. With a test that fails without it.
+4. The guard against stand-ins. PY1-B36 (PlantLibrary_PyApp a995b2f) took the last 16 stand-in classes out of the PyApp's tests; their lines still stand in scripts/harness/fake_classes_baseline.txt. Take out exactly the lines that the guard's full output calls gone, and no other.
+
+Constraints: a check gets no weaker. No finding is closed because it is old or small; it is closed because it is repaired, owned or untrue. No queue line and no row is written by you. A running driver uses the old code until it is restarted: say in your report whether a restart is needed.
+
+Done when: the evidence page lists the 58 with one outcome each and stands in docs/evidence/INDEX.md; those that hold are in your report's Findings block; the lock's part is repaired with a test that fails without it, or closed with its figures; the slot is repaired with its test and committed before you begin with the 58; the row of SUP-12 in this file's ledger says done with the date.
+
+Commit line: "gate and driver: <what>" or "evidence: the dropped findings of plan acts"; no push.
 ```
