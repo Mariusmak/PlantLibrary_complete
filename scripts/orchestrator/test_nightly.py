@@ -240,15 +240,11 @@ class BesideTheDriver(NightlyCase):
         self.acts("PY1-B01", finished("PY-V1-R-01", until="go"))
         self.acts("PY1-B02", finished("PY-V1-R-02"))
         done: dict[str, object] = {}
-        driver = threading.Thread(target=lambda: done.update(driver=drive.main(self.arguments("run"))))
         docker = json.dumps([sys.executable, "-B", str(self.docker)])
-        night = threading.Thread(
-            target=lambda: done.update(night=drive.main(self.arguments("nightly", "--docker", docker)))
-        )
         with contextlib.redirect_stdout(None):
-            driver.start()
+            driver = self.thread(lambda: done.update(driver=drive.main(self.arguments("run"))))
             self.until(self.calls)
-            night.start()
+            night = self.thread(lambda: done.update(night=drive.main(self.arguments("nightly", "--docker", docker))))
             self.until(lambda: "the nightly waits: PY1-B01 runs in PyApp" in self.scratch("log.md"))
             self.assertEqual(self.locks(), [])
             (self.plan / "go").write_text("")

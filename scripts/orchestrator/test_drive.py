@@ -221,6 +221,7 @@ class DriverCase(unittest.TestCase):
             git(self.repo(name) if name else self.root, "remote", "set-url", "origin", remote.as_posix())
         self.plan = self.base / "double"
         self.plan.mkdir()
+        self.addCleanup(self.end_the_sessions)
         trace = self.base / "git.trace"
         (self.base / "docker.py").write_text(text(DOCKER), "utf-8")
         server = health_server(self.base / "stack.down")
@@ -284,9 +285,34 @@ class DriverCase(unittest.TestCase):
     def beside(self, *args: str) -> tuple[threading.Thread, list[tuple[int, str]]]:
         """The driver in a thread; its result is in the list when the thread has ended."""
         results: list[tuple[int, str]] = []
-        thread = threading.Thread(target=lambda: results.append(self.drive(*args)))
+        return self.thread(lambda: results.append(self.drive(*args))), results
+
+    def thread(self, does: Callable[[], Any]) -> threading.Thread:
+        """A driver, or a nightly, beside the test. It ends before the folder goes, however the test ends: a
+        stand-in whose folder is gone waits for its file for ever, its driver for it, and pytest for both."""
+        thread = threading.Thread(target=does, daemon=True)
+        self.addCleanup(self.end, thread)
         thread.start()
-        return thread, results
+        return thread
+
+    def end(self, thread: threading.Thread) -> None:
+        if thread.is_alive():
+            (self.root / drive.SCRATCH).mkdir(parents=True, exist_ok=True)
+            (self.root / drive.SCRATCH / "pause").touch()  # no other step starts
+            (self.plan / "end").touch()
+            (self.root / ".tmp" / "hold").unlink(missing_ok=True)
+            thread.join(90)
+            self.assertFalse(thread.is_alive(), "the driver goes on after its test")
+
+    def end_the_sessions(self) -> None:
+        """Those too whose driver was killed. After the drivers, so that none is started again."""
+        (self.plan / "end").touch()
+        for pid, created in (call["process"] for call in self.calls() if "ended" not in call):
+            until = time.monotonic() + 10
+            while machine_lock.process_started(pid) == created and time.monotonic() < until:
+                time.sleep(0.05)
+            if machine_lock.process_started(pid) == created:
+                drive.end_tree(pid)
 
     def wait_until(self, holds: Callable[[], Any], seconds: float = 60) -> None:
         end = time.monotonic() + seconds
@@ -324,6 +350,30 @@ class DriverCase(unittest.TestCase):
         self.assertTrue(self.pushed(""), "master is not pushed")
         recorded = git(self.root, "ls-tree", "HEAD", f"PlantLibrary_{suite}").split()[2]
         self.assertEqual(recorded, git(self.repo(suite), "rev-parse", "HEAD"))
+
+
+class TheRig(unittest.TestCase):
+    def test_a_test_that_gives_up_ends_its_driver_and_its_session_before_its_folder_goes(self) -> None:
+        """The gate of 2026-12-31 14:40 lost 30 minutes to a stand-in that waited in a folder that was gone."""
+        seen: dict[str, Any] = {}
+
+        class GivesUp(DriverCase):
+            def runTest(self) -> None:
+                self.queue(PyApp=[line("PY1-B01"), line("PY1-B02")])
+                self.acts("PY1-B01", {"until": "never"}, {"until": "never"})
+                seen["driver"], _ = self.beside("run")
+                self.wait_until(self.calls)
+                seen.update(base=self.base, call=self.calls()[0])
+                self.fail("waited too long")
+
+        result = unittest.TestResult()
+        unittest.TestSuite([GivesUp()]).run(result)
+        self.assertEqual((len(result.failures), result.errors), (1, []), result.failures)
+        self.assertIn("waited too long", result.failures[0][1])
+        self.assertFalse(seen["driver"].is_alive(), "its driver goes on")
+        pid, created = seen["call"]["process"]
+        self.assertNotEqual(machine_lock.process_started(pid), created, "its session goes on")
+        self.assertFalse(seen["base"].exists(), "the folder was cleared while something still used it")
 
 
 class OneStep(DriverCase):
@@ -579,9 +629,7 @@ class Lanes(DriverCase):
         self.acts("PY1-B01", finished("PY-V1-R-01", until="both"))
         self.acts("SV1-B01", finished("SV-V1-R-01", until="both"))
         self.acts("SY1-B01", finished("SY-V1-R-01"))
-        results: list[tuple[int, str]] = []
-        thread = threading.Thread(target=lambda: results.append(self.drive("run")))
-        thread.start()
+        thread, results = self.beside("run")
         self.wait_until(lambda: len(self.calls()) == 2)
         self.assertEqual({c["id"] for c in self.calls()}, {"PY1-B01", "SV1-B01"})
         (self.plan / "both").write_text("")
@@ -704,9 +752,7 @@ class Operator(DriverCase):
         self.acts("PY1-B01", {"question": "Now?"}, finished("PY-V1-R-01"))
         self.acts("PY1-B02", finished("PY-V1-R-02", until="go"))
         self.acts("SV1-B01", finished("SV-V1-R-01", until="go"))
-        results: list[tuple[int, str]] = []
-        thread = threading.Thread(target=lambda: results.append(self.drive("run")))
-        thread.start()
+        thread, results = self.beside("run")
         self.wait_until(lambda: (self.step("PyApp") or {}).get("phase") == "waiting")
         told = subprocess.run(
             [sys.executable, "-B", str(HERE / "drive.py"), *self.arguments("answer", "PY1-B01", "yes")],
@@ -768,12 +814,15 @@ class Operator(DriverCase):
 
 class Restart(DriverCase):
     def driver(self) -> subprocess.Popen[str]:
-        return subprocess.Popen(
+        process = subprocess.Popen(
             [sys.executable, "-B", str(HERE / "drive.py"), *self.arguments("run")],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
         )
+        for ends in (process.stdout.close, process.wait, process.kill):  # the last first; nothing, when the test did it
+            self.addCleanup(ends)
+        return process
 
     def test_a_session_outlives_its_driver_and_is_taken_up_again(self) -> None:
         self.queue(PyApp=[line("PY1-B01", locks="DESKTOP")])

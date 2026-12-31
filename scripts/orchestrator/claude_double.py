@@ -10,7 +10,8 @@ It plays what the test put down for the queue line it is started for (``-n <ID>`
     commit    subject              ``git add -A`` and a commit
     lose      [path]               files of the suite, deleted after the commit
     question  text                 .tmp/orchestrator/question.md
-    until     name                 wait until the test puts down the file <name>
+    until     name                 wait until the test puts down the file <name>; the file ``end``, which the
+                                   rig puts down when the test is over, ends each call with exit code 1
     tools     [[tool, command]]    asks the hooks of its --settings about each, as Claude Code does
                                    before it runs one; runs none, and records each exit and answer
     result    text                 the result's text
@@ -18,7 +19,7 @@ It plays what the test put down for the queue line it is started for (``-n <ID>`
     exit      int                  the exit code (default 0)
 
 Each call is recorded in ``calls/``: its arguments, its prompt, the locks held while it ran, when
-it began and ended, the evidence store it was told, and whether it saw the variables of a parent
+it began and ended, its process, the evidence store it was told, and whether it saw the variables of a parent
 session. ``--version`` prints the file ``version`` (default 2.1.400).
 """
 
@@ -30,6 +31,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+from machine_lock import process_started
 
 
 def git(*args: str) -> None:
@@ -73,14 +76,19 @@ def main(argv: list[str]) -> int:
         "evidence": os.environ.get("PLANTLIBRARY_EVIDENCE"),
         "turn": os.environ.get("PLANTLIBRARY_GATE_TURN"),
         "began": began,
+        "process": [os.getpid(), process_started(os.getpid())],
     }
     record = plan / "calls" / f"{began}-{ident}.json"
     record.parent.mkdir(exist_ok=True)
     record.write_text(json.dumps(call), "utf-8")
 
-    if "until" in action:
-        while not (plan / action["until"]).is_file():
-            time.sleep(0.05)
+    def over() -> bool:
+        return (plan / "end").is_file() or not plan.is_dir()
+
+    while "until" in action and not (plan / action["until"]).is_file() and not over():
+        time.sleep(0.05)
+    if over():
+        return 1
     if "tools" in action:
         call["tools"] = [ask_hooks(argv, *each) for each in action["tools"]]
     for name, text in action.get("write", {}).items():

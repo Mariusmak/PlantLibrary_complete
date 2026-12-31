@@ -256,6 +256,8 @@ one commit in its suite, not three.
 
 `python -m unittest discover -s scripts/orchestrator`: scratch repositories with bare remotes, the real gate, stand-ins for
 the `claude` executable (`claude_double.py`) and for `docker`, a local HTTP server in place of the stack; no model, no network.
+A test that starts a driver beside it uses `beside` or `thread` of the rig: when the test ends, also by a failure, its sessions and its driver
+end before its folder goes (2026-12-31; one that did not kept the gate for 30 minutes).
 `test_drive.py` is the rig and one lane's step, `test_lanes.py` the lanes beside each other, `test_pages.py` what the driver writes for
 people, `test_consumers.py` a contract that breaks a client, `test_nightly_watch.py` the lines on what no gate sees,
 `test_runbook_lines.py` the runbook's lines over a small checkout. About fifteen minutes one after the other on a busy machine; the tests can run side by side, twelve at a time in two. The guard was also read over
