@@ -19,9 +19,9 @@ it lies in (read with ``git --no-optional-locks`` only), or the instance's
 ``_sync_stamp.json`` when the parser is a synced copy without git.
 
 Bytecode is never written (``sys.dont_write_bytecode`` is set before the
-import; run the interpreter with ``-B`` as well). The seven live packages and
-any unclassified package are counted; the four frozen Workspace packages are
-listed and never change the exit code.
+import; run the interpreter with ``-B`` as well). Everything under
+``implementation/`` is live and counted, in ``LIVE_PACKAGES`` or not; a closed
+package lies in ``docs/archive/packages/`` and is not read.
 
 Exit 0 every counted package parses with 0 errors, 1 a counted package has
 errors or a live package is missing, 2 could not run (no parser).
@@ -60,20 +60,9 @@ LIVE_PACKAGES = (
     "PlantLibrary_SharedContracts/implementation/System_V1_Implementation",
     "PlantLibrary_SharedContracts/implementation/Garden_Planner_V1",
     "PlantLibrary_Workspace/implementation/System_V1_Implementation",
-    "PlantLibrary_Workspace/implementation/System_Design_Architecture",
-)
-FROZEN_PACKAGES = (
-    "PlantLibrary_Workspace/implementation/System_Integration_MVP",
-    "PlantLibrary_Workspace/implementation/System_Tooling",
-    "PlantLibrary_Workspace/strategy/Cross_Platform_Strategy",
-    "PlantLibrary_Workspace/system_description/PlantLibrary_System_Description",
 )
 # Folders scanned: every child of these that holds a TASK_CHECKLIST.md.
-SCAN_PARENTS = (
-    ("PlantLibrary_*", "implementation"),
-    ("PlantLibrary_Workspace", "strategy"),
-    ("PlantLibrary_Workspace", "system_description"),
-)
+SCAN_PARENTS = (("PlantLibrary_*", "implementation"),)
 KINDS = (
     "no 15-column",
     "declares missing primary row",
@@ -197,13 +186,11 @@ def main() -> int:
     counted_errors = 0
     counted = 0
     batches = rows = 0
-    listed: list[tuple[str, int]] = []
     seen: set[str] = set()
     for folder in package_folders():
         short = folder.relative_to(ROOT).as_posix()
         seen.add(short)
-        frozen = short in FROZEN_PACKAGES
-        tag = "frozen, not counted" if frozen else ("live" if short in LIVE_PACKAGES else "unclassified, counted")
+        tag = "live" if short in LIVE_PACKAGES else "unclassified, counted"
         result = parse_package(str(folder))
         if isinstance(result, list):
             kinds: collections.Counter[str] = collections.Counter()
@@ -219,31 +206,23 @@ def main() -> int:
                 print(f"    {message[:160]}")
             if len(details) > 8:
                 print(f"    … {len(details) - 8} more")
-            if frozen:
-                listed.append((short, len(result)))
-            else:
-                counted += 1
-                counted_errors += len(result)
+            counted += 1
+            counted_errors += len(result)
         else:
             classes = ", ".join(f"{b.key}={b.classification}" for b in result.batches)
             print(
                 f"{short} [{tag}]: OK {len(result.batches)} batches {len(result.rows)} rows :: {classes}"
             )
-            if frozen:
-                listed.append((short, 0))
-            else:
-                counted += 1
-                batches += len(result.batches)
-                rows += len(result.rows)
+            counted += 1
+            batches += len(result.batches)
+            rows += len(result.rows)
 
     missing_live = [p for p in LIVE_PACKAGES if p not in seen]
     for short in missing_live:
         print(f"{short} [live]: missing (no folder with TASK_CHECKLIST.md)")
-    listed_errors = sum(n for _, n in listed)
     parser_path = Path(module.__file__).resolve()
     summary = (
         f"{counted} counted packages ({batches} batches, {rows} rows parsed clean);"
-        f" {len(listed)} frozen packages listed, {listed_errors} errors there not counted;"
         f" parser {parser_path}"
     )
     if counted_errors or missing_live:

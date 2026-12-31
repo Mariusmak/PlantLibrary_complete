@@ -68,10 +68,15 @@ LATE_RULES = (
     (".", r"^rework/PROMPTS_master-runbook_2026-12-24\.md$", "move", "docs/plans/2026-12-24_PROMPTS_master-runbook.md", "the open runbook"),
     (".", r"^rework/EVIDENCE_(.+)_(\d{4}-\d\d-\d\d)\.md$", "move", r"docs/evidence/\2_EVIDENCE_\1.md", "evidence of no package"),
     (".", r"^archive/skills/(.+)$", "archive", r"docs/archive/skills/\1", "retired skill (SUP-2)"),
+    (".", r"^rework/PROMPTS_(.+)_(\d{4}-\d\d-\d\d)\.md$", "move", r"docs/plans/\2_PROMPTS_\1.md", "a runbook of the open program"),
+    (".", r"^rework/PROPOSAL_(.+)_(\d{4}-\d\d-\d\d)/(.+)$", "move", r"docs/plans/\2_PROPOSAL_\1/\3", "a proposal set"),
+    (".", r"^handovers/HANDOVER_(.+)_(\d{4}-\d\d-\d\d)\.md$", "move", r"docs/journal/\2_HANDOVER_\1.md", "a handover of the open program"),
+    ("PlantLibrary_Workspace", r"^docs/proposals/PROPOSAL_(.+)_(\d{4}-\d\d-\d\d)/(.+)$", "move", r"docs/plans/\2_PROPOSAL_\1/\3",
+     "a proposal set"),
     ("*", r"^(NOW\.md|\.claude/.+|\.github/.+|hygiene/.+|scripts/.+|docs/(plans|audits|journal|evidence|guide|system|archive)/.+)$",
      "keep", "", "born in its place"),
     ("*", LIVE, "keep", "", "live package"),
-    ("*", r"^implementation/(QUEUE|README)\.md$", "keep", "", "queue, package index"),
+    ("*", r"^implementation/(QUEUE|README|FINDINGS)\.md$", "keep", "", "queue, package index, findings"),
     ("*", (r"^(app|backend|src|core|feature|tests|e2e|public|design|deploy|openapi|resources|alembic|gradle|generated|schemas"
            r"|api-examples|page-contracts|sync-contracts|design-tokens)/"), "keep", "", "product"),
 )
@@ -86,6 +91,10 @@ MEANT = {"PlantLibrary_Workspace/system_description": "PlantLibrary_Workspace/do
          "PlantLibrary_Workspace/system_description/PlantLibrary_System_Description": "PlantLibrary_Workspace/docs/system",
          "PlantLibrary_Workspace/docs/proposals": "PlantLibrary_Workspace/docs/plans"}
 SELF = ("scripts/layout/restructure.py", "scripts/layout/test_restructure.py")
+# Files that name an old place on purpose: the batch that moved it, the test that keeps it out of live text, an ignored folder on disk.
+SAYS_OLD = {("PlantLibrary_PyApp", ".gitignore"), ("PlantLibrary_PyApp", "tests/test_repo_hygiene.py"),
+            ("PlantLibrary_PyApp", "implementation/System_V1_Implementation/batches/PY1-B46.md"),
+            ("PlantLibrary_Server", "implementation/System_V1_Implementation/batches/SV1-B23.md")}
 
 _GROUP = re.compile(r"^(.*)/\*\* \(\d+ files\)$")
 _TYPES = "PROPOSAL|PROMPTS|PROMPT|PLAN|EVIDENCE|AUDIT|REGISTER|MATRIX|SNAPSHOT|HANDOVER|FINDING"
@@ -376,6 +385,8 @@ class Mapping:
                     bases[prefix + folder].add(prefix + new_dir[: -len(below)])
                 else:
                     bases[prefix + folder].add("")
+        held = Counter(folder for old in self.files for folder in parents(old))
+        self.whole = {f for f in bases if held[f] > 1} | folder_rows.keys()
         out = {f: next(iter(b)) if len(b) == 1 and "" not in b else None for f, b in bases.items() if f not in self.after_folders}
         out.update({f: n for f, n in folder_rows.items() if f not in self.after_folders})
         return out
@@ -419,7 +430,8 @@ class Mapping:
         """('move', new) | ('part', '') a folder whose files part | ('stay', path) | ('none', '')
 
         A path that never existed below a folder that moves whole follows the folder, when the folder's own
-        path is no everyday word (`strategy/proposal` is prose, `strategy/Cross_Platform_Strategy/x` is not).
+        path is no everyday word (`strategy/proposal` is prose, `strategy/Cross_Platform_Strategy/x` is not) and
+        more than one moved file, or a row of its own, says that the folder moved.
         """
         if path in self.files and path not in self.after:
             return "move", self.files[path]
@@ -432,7 +444,7 @@ class Mapping:
             if folder in self.exists or folder in self.folders and folder not in self.moved_folders:
                 break
             inside = split_full(folder)[1]
-            if self.moved_folders.get(folder) and ("/" in inside or "_" in inside):
+            if folder in self.whole and self.moved_folders.get(folder) and ("/" in inside or "_" in inside):
                 return "move", self.moved_folders[folder] + path[len(folder):]
         return "none", ""
 
@@ -458,7 +470,7 @@ def file_class(repo: str, rel: str, item: Item | None) -> str:
         return "frozen"
     if rel in (PIN, RENAMED, "docs/archive/INDEX.md") or (repo, rel) == ("PlantLibrary_Workspace", LINK_BASELINE):
         return "self"
-    if rel == RECORD:
+    if rel == RECORD or (repo, rel) in SAYS_OLD:
         return "record"
     place = item.new if item and item.new else rel
     if place.startswith("docs/archive/") or rel.startswith(("implementation/MVP/", "references/")):
@@ -481,7 +493,7 @@ class Rewriter:
 
     # -- one path-like word; returns (kind, new word, how): kind is '' | 'edit' | 'hand'
     def _token(self, word: str, repo: str, folder: str, new_folder: str, open_end: bool, markdown: bool) -> tuple[str, str, str]:
-        if word.startswith("//"):
+        if word.startswith("//") or re.match(r"\\[^\w\\/]", word):  # a comment, a regular expression
             return "", "", ""
         sep = "\\\\" if "\\\\" in word else "\\" if "\\" in word and "/" not in word else "/"
         path = re.sub(r"[\\/]+", "/", word)
@@ -531,8 +543,9 @@ class Rewriter:
                 shown = prefix + split_full(new)[1]
             return ("edit", render(lead + shown), how) if shown != path else ("", "", how)
 
-        if "/" not in path:
-            return "", "", ""
+        if "/" not in path:  # `PROPOSAL_x_<date>/`: a set folder by its name alone
+            new = self.m.names.get(path) if tail.startswith("/") else ""
+            return ("edit", render(lead + new), "name") if new else ("", "", "")
         found = self.m.suffixes.get(path)
         if not found:
             return self._name_inside(path, render, lead)
@@ -589,9 +602,10 @@ class Rewriter:
         refs: list[Ref] = []
         folder, new_folder = posixpath.dirname(full(repo, rel)), posixpath.dirname(full(repo, new_rel))
         markdown = rel.endswith(".md")
-        out, in_block, in_fence, changed = [], False, False, False
+        out, in_block, in_fence, changed, of_file = [], False, False, False, klass
         index, in_renamed = posixpath.basename(rel) == "INDEX.md", False
         for number, line in enumerate(text.split("\n"), start=1):
+            klass = "record" if rel == "implementation/QUEUE.md" and re.match(r"\| done\b", line) else of_file  # only open lines are live
             if "repo-hygiene:begin" in line:
                 in_block = True
             if in_block:
@@ -625,7 +639,7 @@ class Rewriter:
                     word = match[0]
                     if word[:2] in ("\\n", "\\r", "\\t") and len(word) > 2 and word[2] not in "/\\":
                         word, start = word[2:], start + 2
-                    open_end = line[end:end + 1] in ("*", "<", "{", "…", "$", "[")
+                    open_end = line[end:end + 1] in ("*", "<", "{", "…", "$", "[") and line[end:end + 2] != "</"
                     kind, new, how = self.token(word, repo, folder, new_folder, open_end, markdown)
                     if kind == "edit":
                         spans.append((start, end, new))
@@ -973,7 +987,11 @@ def earlier_names(plan: Plan, repo: str) -> list[tuple[str, str]]:
 
 
 def move_files(base: Path, moves: dict[str, str], files) -> int:
-    """`git mv`, a whole folder at once where it moves whole and its new place is free."""
+    """`git mv`, a whole folder at once where it moves whole and its new place is free.
+
+    A folder that another program holds open cannot be renamed on Windows: its files are moved one by one, and the
+    empty folder stays until that program lets go of it.
+    """
     calls: list[tuple[list[str], str]] = []
     done: set[str] = set()
     for old, new in compact(moves, files):
@@ -996,7 +1014,17 @@ def move_files(base: Path, moves: dict[str, str], files) -> int:
             if new.endswith("/"):
                 (base / new).mkdir(parents=True, exist_ok=True)
             for n in range(0, len(olds), 100):
-                git(base, "mv", "--", *olds[n:n + 100], new, write=True)
+                try:
+                    git(base, "mv", "--", *olds[n:n + 100], new, write=True)
+                except Refused as exc:
+                    under = [p for p in moves if p.startswith(olds[0] + "/")]
+                    if "Permission denied" not in str(exc) or not under:
+                        raise
+                    for old in under:
+                        (base / moves[old]).parent.mkdir(parents=True, exist_ok=True)
+                        git(base, "mv", "--", old, moves[old], write=True)
+                        made.append((old, moves[old]))
+                    continue
                 made += [(old, new + posixpath.basename(old) if new.endswith("/") else new) for old in olds[n:n + 100]]
     except Refused as exc:
         for old, new in reversed(made):
@@ -1005,7 +1033,10 @@ def move_files(base: Path, moves: dict[str, str], files) -> int:
         raise Refused(f"{exc} — the {len(made)} moves before it were taken back") from None
     for folder in sorted({f for p in moves for f in parents(p)}, key=len, reverse=True):  # git mv leaves an emptied parent
         if (base / folder).is_dir() and not any((base / folder).iterdir()):
-            (base / folder).rmdir()
+            try:
+                (base / folder).rmdir()
+            except OSError:
+                print(f"left: the empty folder {folder}, held open by another program")
     return len(calls)
 
 

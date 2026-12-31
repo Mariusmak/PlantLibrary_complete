@@ -28,6 +28,7 @@ rework/INDEX.md,archive,docs/archive/2026-10_master-rework/INDEX.md,closed
 rework/PROMPTS_run_2026-10-13.md,archive,docs/archive/2026-10_master-rework/2026-10-13_PROMPTS_run.md,closed
 rework/REGISTER_open_2026-12-22.md,move,docs/plans/2026-12-22_REGISTER_open.md,live
 reviews/INDEX.md,move,docs/audits/INDEX.md,index
+reviews/tool.py,move,docs/audits/tool.py,tool
 .claude/skills/old/** (1 files),archive,docs/archive/skills/old/**,retired
 {WS}/implementation/Old/** (2 files),archive,{WS}/docs/archive/packages/Old/**,closed
 {WS}/docs/how to.md,keep,,odd name
@@ -95,6 +96,7 @@ class RestructureCase(unittest.TestCase):
         self.write(".", "rework/PROMPTS_run_2026-10-13.md", "# Run\n\nSee `rework/REGISTER_open_2026-12-22.md`.\n")
         self.write(".", "rework/REGISTER_open_2026-12-22.md", "# Open\n")
         self.write(".", "reviews/INDEX.md", "# reviews\n\n## Renamed 2026-10-01\n\n| old | new |\n|---|---|\n")
+        self.write(".", "reviews/tool.py", 'LINE = re.compile(r"^x\\.\\d+ .*\\.\\d+$")\n')
         self.write(".", ".claude/skills/old/SKILL.md", "old\n")
         self.write(".", "scripts/tool.py", 'PAGE = "rework/REGISTER_open_2026-12-22.md"\nOLD = r"rework\\PROMPTS_run_2026-10-13.md"\n')
         self.write(".", "AGENTS.md", "# Frozen\n\n`rework/PROMPTS_run_2026-10-13.md`\n")
@@ -226,6 +228,16 @@ class ApplyTests(RestructureCase):
         self.assertIn(f"old name: {SV}/app/late.py:1 docs/a.md -> docs/guide/a.md", self.tool("verify", code=1))
         run("git", "rm", "-q", "docs/guide/b.md", cwd=self.project / SV)
         self.assertIn("dead row: PlantLibrary_Server: docs/b.md", self.tool("verify", code=1))
+
+    def test_a_regular_expression_and_a_done_line_stay(self) -> None:
+        line = "| {} | S-1 | task | rework/PROMPTS_run_2026-10-13.md |\n"
+        self.write(".", "implementation/QUEUE.md", line.format("done abc1234") + line.format("todo"))
+        self.commit(".")
+        self.apply(".")
+        self.assertEqual('LINE = re.compile(r"^x\\.\\d+ .*\\.\\d+$")\n', self.read(".", "docs/audits/tool.py"))
+        done, todo = self.read(".", "implementation/QUEUE.md").splitlines()
+        self.assertIn("rework/PROMPTS_run_2026-10-13.md", done)
+        self.assertIn("docs/archive/2026-10_master-rework/2026-10-13_PROMPTS_run.md", todo)
 
     def test_index_is_the_same_on_a_second_run_and_takes_a_new_file(self) -> None:
         self.apply(".")

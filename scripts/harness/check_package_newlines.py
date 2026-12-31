@@ -12,10 +12,10 @@ anything under ``.tmp/`` are never scanned. A package is a tracked folder that
 holds a tracked ``BATCH_PLAN.md``. Its contract files are the tracked ones of
 ``CONTRACT_FILE_NAMES``, read as bytes from the working tree.
 
-Counted versus listed. The seven live packages (``LIVE_PACKAGES``) and any
-package this file does not classify are counted. Frozen MVP packages,
-``Archive_PreMVP`` packages, archive packages and the frozen Workspace trees
-are listed with their counts but never change the exit code.
+Counted versus listed. The live packages (``LIVE_PACKAGES``) and any
+package this file does not classify are counted. The closed packages, all
+under ``docs/archive/``, are listed with their counts but never change the
+exit code.
 
 Read-only: nothing is written, nothing is fixed. Stdlib only.
 Exit 0 no mixed contract file in a counted package, 1 at least one,
@@ -43,7 +43,7 @@ CONTRACT_FILE_NAMES = (
     "STATE.md",
 )
 
-# (repository folder, package path) of the seven live packages; "." is the superproject.
+# (repository folder, package path) of the live packages; "." is the superproject.
 LIVE_PACKAGES = frozenset(
     {
         ("PlantLibrary_AndroidApp", "implementation/System_V1_Implementation"),
@@ -59,16 +59,8 @@ LIVE_PACKAGES = frozenset(
         ("PlantLibrary_SharedContracts", "implementation/System_V1_Implementation"),
         ("PlantLibrary_SharedContracts", "implementation/Garden_Planner_V1"),
         ("PlantLibrary_Workspace", "implementation/System_V1_Implementation"),
-        ("PlantLibrary_Workspace", "implementation/System_Design_Architecture"),
     }
 )
-
-# Frozen Workspace trees that are neither MVP nor archive by name (AUDIT_batch-packages §7.1).
-FROZEN_PREFIXES: dict[tuple[str, str], str] = {
-    ("PlantLibrary_Workspace", "implementation/System_Tooling"): "frozen Workspace package",
-    ("PlantLibrary_Workspace", "strategy/"): "frozen Workspace strategy tree",
-    ("PlantLibrary_Workspace", "system_description/"): "frozen Workspace system_description tree",
-}
 
 VERDICT = "package-newlines"
 
@@ -161,15 +153,8 @@ def classify(repository: str, package: str) -> tuple[str, bool]:
     if (repository, package) in LIVE_PACKAGES:
         return "live", True
     parts = PurePosixPath(package).parts
-    if any(part == "Archive_PreMVP" for part in parts):
-        return "Archive_PreMVP (not counted)", False
     if any(part.lower() == "archive" for part in parts):
         return "archive (not counted)", False
-    if any(part == "MVP" or part.endswith("_MVP") for part in parts):
-        return "frozen MVP (not counted)", False
-    for (repo, prefix), reason in FROZEN_PREFIXES.items():
-        if repo == repository and (package == prefix.rstrip("/") or package.startswith(prefix.rstrip("/") + "/")):
-            return f"{reason} (not counted)", False
     return "unclassified (counted)", True
 
 

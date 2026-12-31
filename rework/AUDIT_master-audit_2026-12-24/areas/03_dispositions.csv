@@ -2403,10 +2403,10 @@ rework/PROMPTS_phase-c-runbook_2026-12-03.md,archive,docs/archive/2026-12_phase-
 rework/PROMPT_master-rework-kickoff_2026-10-13.md,archive,docs/archive/2026-10_master-rework/2026-10-13_PROMPT_master-rework-kickoff.md,closed track: master rework
 rework/PROPOSAL_process-and-layout-reconciliation_2026-12-14.md,archive,docs/archive/2026-12_phase-c-and-process/2026-12-14_PROPOSAL_process-and-layout-reconciliation.md,closed or decided (rework/INDEX.md)
 rework/REGISTER_conductor-reuse-candidates_2026-10-13.md,archive,docs/archive/2026-10_master-rework/2026-10-13_REGISTER_conductor-reuse-candidates.md,closed track: master rework
-rework/REGISTER_deferred-validations_2026-10-13.md,move,docs/plans/2026-10-13_REGISTER_deferred-validations.md,"lines still open by its own State column (132 planned, 52 deferred, 14 proposed, 2 gated, 1 blocked); live packages point at it"
+rework/REGISTER_deferred-validations_2026-10-13.md,archive,docs/archive/2026-10_master-rework/2026-10-13_REGISTER_deferred-validations.md,"closed at SUP-8 (FO-07); before it lines still open by its own State column (132 planned, 52 deferred, 14 proposed, 2 gated, 1 blocked); live packages point at it"
 rework/REGISTER_open-questions_2026-12-22.md,move,docs/plans/2026-12-22_REGISTER_open-questions.md,live: the open-questions page; scripts/orchestrator/drive.py:57 writes it and must follow
 rework/REGISTER_operator-questions_2026-10-13.md,archive,docs/archive/2026-10_master-rework/2026-10-13_REGISTER_operator-questions.md,closed track: master rework
-rework/REGISTER_unplanned-backlog_2026-10-13.md,move,docs/plans/2026-10-13_REGISTER_unplanned-backlog.md,"lines still open: UB-01 (cleartext HTTP), UB-03 (Gradle 9) and others have no row"
+rework/REGISTER_unplanned-backlog_2026-10-13.md,archive,docs/archive/2026-10_master-rework/2026-10-13_REGISTER_unplanned-backlog.md,"closed at SUP-8 (FO-07); before it lines still open: UB-01 (cleartext HTTP), UB-03 (Gradle 9) and others have no row"
 rework/SNAPSHOT_phase-c-status_2026-12-14.md,archive,docs/archive/2026-12_phase-c-and-process/2026-12-14_SNAPSHOT_phase-c-status.md,closed or decided (rework/INDEX.md)
 scripts/** (26 files),keep,,"gate, guards, driver [non-document files; documents have own rows]"
 scripts/harness/README.md,keep,,"gate, guards, driver"
