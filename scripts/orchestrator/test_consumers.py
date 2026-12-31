@@ -36,6 +36,32 @@ python = [{python!r}]
 name = "client"
 command = ["{{python}}", "-B", "reads.py"]
 """
+OWN = '''
+suite = "PyApp"
+[records]
+PY1 = "x"
+[[step]]
+name = "whole"
+command = ["no-such-program"]
+[[real]]
+name = "live"
+command = ["no-such-program"]
+[capture]
+command = ["{python}", "ä\\b.py"]
+timeout = 3.5
+[capture.env]
+ON = true
+'''
+LOOKS = '''
+import tomllib
+with open("scripts/gate.toml", "rb") as f:
+    has = tomllib.load(f)
+capture = {"command": ["{python}", "ä\\b.py"], "timeout": 3.5, "env": {"ON": True}}
+right = has.get("capture") == capture and has.get("records") == {"PY1": "x"}
+right = right and "real" not in has and [step["name"] for step in has["step"]] == ["client"]
+print("" if right else "a.Capture > reads its table FAILED")
+raise SystemExit(not right)
+'''
 CLIENT = "generated/client.json"
 
 
@@ -97,6 +123,13 @@ class Consumers(test_drive.DriverCase):
         self.assertIn("[breaks <Suite>]", second["prompt"])
         self.assertEqual(list((self.root / clean_checkout.FOLDER).glob("*")), [], "the clones are gone")
         self.assertEqual(git(self.repo("PyApp"), "status", "--porcelain"), "", "the suite itself was touched")
+
+    def test_a_table_of_the_suite_that_is_no_step_stays_in_the_try(self) -> None:
+        """The AndroidApp's test of its capture command reads ``[capture]``: red in every try until 2026-12-31."""
+        self.write("PyApp", {"scripts/gate.toml": OWN, "reads.py": LOOKS})
+        code, out = self.step_with('{"name": 1, "care": 3}\n')
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("was red before this step as well", out)
 
     def test_the_session_repairs_it_and_it_is_pushed(self) -> None:
         code, out = self.step_with(
