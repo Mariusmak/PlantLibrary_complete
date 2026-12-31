@@ -17,6 +17,11 @@ runbook), from the master audit; they were not checked against the Kit's tags.
 
 Rows 17 (`RC-B6-18`) and 23 (`RC-C2-03`) are judged open from the source: neither has a changelog entry, and their code is unchanged. Row 26 (`RC-K4-02`) is judged open by reading the `check-literals` source; the check was not run.
 
+The six points that the Kit's session deferred at 1.12.0 (`DV-K3-01` to `-06`, finding `F-SUP-8-02`) have no row in this
+project. `-01` to `-03` are rows 3, 5 and 6 here; `-04`, digests by line ending, is fixed in the Kit's 1.13.0 (`Q-K3-03`); `-05`,
+the flat canon without border, overlay and scrim, and `-06`, `roundtrip` and `capture-baselines --only`, stand under "Known
+issues" of 1.12.0 and 1.13.0 in the Kit's `KIT_VERSION.md` (read 2026-12-31).
+
 ## Where the list lives
 
 - Phase C runbook `docs/archive/2026-12_phase-c-and-process/2026-12-03_PROMPTS_phase-c-runbook.md`:
