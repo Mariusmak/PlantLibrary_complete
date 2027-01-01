@@ -12,7 +12,7 @@ Started from a suite's folder; reads that suite's ``scripts/gate.toml``::
     python ../scripts/gate/gate.py --processes <n>  another process count, to measure one
     python ../scripts/gate/gate.py --base <sha>     the commit the work began at; what differs from
                                                     it, or from origin/main, decides what is light
-    python ../scripts/gate/gate.py --full           no step is light
+    python ../scripts/gate/gate.py --full           no step is light, and no test file shares a process
     python ../scripts/gate/gate.py --quick [<KEY>]  a session's gate before its commit: every check
                                                     that is no test, and the tests of the change
     python ../scripts/gate/gate.py --slot           the caller gives the run its turn (the driver)
@@ -60,6 +60,22 @@ are added to pytest's. A red is run once more alone when ``processes`` is above 
 so that only the load differs. Green alone passes, and the first run's log is kept under
 ``.tmp/gate/green_alone/``; the third time within 14 days the line says that the test belongs on
 the list.
+
+``[step.together]`` lets files of a machine-tier pytest step share a process, in the complete gate only::
+
+    [step.together]
+    not_importing = ["app.gui.main_window"]   a file that loads one of these keeps a process of its own
+    files = 6                                 at most so many to a process
+    apart = "tests/own_process.txt"           a list file: files that keep one too, each with the reason
+
+The gate forms the groups itself, from the sources (``gate_groups.py``). The ``alone`` files, those with a
+listed test and those the work changed stay by themselves too. A group counts only when all of it is green
+and its process ended well. Else nothing of it counts, and each of its files runs in a process of its own,
+as if there were no groups: the red may come from what another file left behind, and then it says nothing of
+either. The step's line counts such groups, and ``apart`` in the record names their files and reds; a test
+that is green in its own process then has a line and stands in ``red_in_group_green_alone``, and its file
+belongs on the list. What a group cannot show is a file that is green only because of its neighbours. So a
+quick gate and ``--full``, which the nightly runs, group nothing.
 
 ``skip_if_only`` is a list of path patterns (``*`` stops at a ``/``, ``**`` does not). When every
 path the work changed matches one, the step is light: a pytest step runs the files of its ``light``
@@ -124,6 +140,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+import gate_groups
 import gate_runners
 
 HERE = Path(__file__).resolve().parent
@@ -143,6 +160,7 @@ FREE_GB = 6.0  # the step household took 4.9 GB beside other lanes (SV2-B30)
 FREE_WAIT_S = 15 * 60.0
 FREE_POLL_S = 15.0
 NO_ROWS = re.compile(r"([A-Z][A-Z0-9]*)-P\d+[a-z]?(\.\d+)?|SUP-\d+(\.\d+)?")  # a plan act, a task: suites.ID
+TOGETHER = 6  # test files to a process, where a suite lets them share one
 QUICK_FILES = 40  # of the pytest files that touch a change; what a session waits for
 GREEN, RED, NOT_RUN = "green", "red", "not run"
 EXIT = {GREEN: 0, RED: 1, NOT_RUN: 2}
@@ -447,6 +465,7 @@ class Context:
     processes: int | None
     changed: Sequence[str] = ()
     quick: bool = False
+    full: bool = False
     named: Sequence[str] = ()  # the files the rows of a quick gate's batch name
 
     def fill(self, value: str, scratch: Path) -> str:
@@ -570,13 +589,14 @@ def command_step(step: Mapping, context: Context) -> Result:
 
 @dataclass
 class FileRun:
-    """What one test file's process, or processes, reported."""
+    """What one test file's process, or processes, reported; or a group's, before it is told apart."""
 
     file: str
     seconds: float = 0.0
     nodes: dict[str, str] = field(default_factory=dict)
     messages: dict[str, str] = field(default_factory=dict)
     collected: set[str] = field(default_factory=set)
+    times: dict[str, float] = field(default_factory=dict)  # file -> the seconds of its tests
 
     def add(self, node: str, outcome: str, message: str = "") -> None:
         if node not in self.nodes or _RANK[outcome] > _RANK[self.nodes[node]]:
@@ -586,6 +606,15 @@ class FileRun:
 
     def reds(self) -> list[str]:
         return [node for node, outcome in self.nodes.items() if outcome in BAD]
+
+
+@dataclass
+class Ended:
+    """How one pytest process ended."""
+
+    code: int | None  # None: the limit ended it
+    finished: bool = False  # pytest came to its end
+    running: str | None = None  # the test that ended it
 
 
 class PytestStep:
@@ -660,55 +689,101 @@ class PytestStep:
         except (OSError, ValueError):
             return {}
 
+    def groups(self, files: Sequence[str]) -> list[list[str]]:
+        """The files of ``files`` that share a process; what is in no group has one of its own."""
+        together = self.step.get("together")
+        if together is None or self.light or self.quick or self.context.full:
+            return []
+        root = self.context.root
+        imports = gate_groups.Imports(root, self.step["paths"])
+        modules = {name: imports.module(name) for name in together["not_importing"]}
+        if missing := [name for name, path in modules.items() if path is None]:
+            raise CouldNotRun(f"{self.name}: not_importing names {', '.join(missing)}, which is not here")
+        apart = read_list(root / together["apart"], need_owner=False) if "apart" in together else {}
+        if gone := [file for file in apart if not (root / file).is_file()]:
+            raise CouldNotRun(f"{self.name}: {together['apart']} names {', '.join(gone)}, which does not exist")
+        own = {*apart, *self.step.get("alone", []), *self.context.changed}
+        own |= {node.split("::")[0] for node in self.listed}
+        free = set(files) - own
+        free -= imports.loading(free, set(modules.values()))
+        return gate_groups.in_groups(free, together.get("files", TOGETHER))
+
+    def run_group(self, files: Sequence[str], slug: str) -> tuple[list[FileRun], dict[str, str]]:
+        """The files in one process: ``(a run for each, {})`` when all is well, else ``([], node -> why)``."""
+        whole = FileRun(slug)
+        ended = self._process(files, slug, 1, whole, set())
+        red = {node: whole.messages.get(node, "") for node in whole.reds()}
+        if not red and not (ended.finished and ended.code in (0, 5)):
+            how = "ended at the file's limit" if ended.code is None else f"exit {ended.code}"
+            if ended.running:
+                red = {ended.running: self._why(self.logs / f"{slug}.log", how)}
+            else:  # no test to name
+                red = {f"{slug}::<pytest>": f"{how}: {', '.join(files)}"}
+        if red:
+            return [], red
+        shutil.rmtree(self.scratch / f"{slug}-1", ignore_errors=True)
+        runs = {file: FileRun(file, whole.times.get(file, 0.0)) for file in files}
+        for node, outcome in whole.nodes.items():
+            runs[node.split("::")[0]].nodes[node] = outcome
+        return list(runs.values()), {}
+
+    def _process(self, files: Sequence[str], slug: str, attempt: int, run: FileRun, ran: set[str]) -> Ended:
+        """One pytest process over ``files`` without the tests of ``ran``; what it reports goes into both."""
+        scratch = self.scratch / f"{slug}-{attempt}"
+        shutil.rmtree(scratch, ignore_errors=True)
+        (scratch / "app-data").mkdir(parents=True, exist_ok=True)
+        events = self.logs / f"{slug}-{attempt}.events"
+        env = self.context.environment(self.step, scratch)
+        env["PYTHONPATH"] = os.pathsep.join([str(HERE), *filter(None, [env.get("PYTHONPATH")])])
+        env["GATE_EVENTS"] = str(events)
+        env["GATE_LISTED"] = str(self.listed_file)
+        env["GATE_TIMEOUTS"] = str(self.timeouts_file)
+        env["GATE_TEST_TIMEOUT"] = str(self.step.get("test_timeout", 60))
+        env["GATE_SKIP"] = str(self._write(f"{slug}-{attempt}.skip", sorted(ran)))
+        command = [self.context.python, "-m", "pytest", *files, "-q", "-rfE"]
+        command += ["-p", "gate_pytest", "-p", "no:cacheprovider"]
+        command += [f"--basetemp={scratch / 'bt'}"]
+        command += [self.context.fill(a, scratch) for a in self.step.get("args", [])]
+        ended = Ended(run_logged(command, self.logs / f"{slug}.log", self.context.root, env, self.limit, True))
+        began = 0.0
+        for event in self._events(events):
+            kind = event["event"]
+            if kind == "collected":
+                run.collected.update(event["nodes"])
+            elif kind == "collect-error":
+                run.add(event["node"] or files[0], "error", event["message"])
+            elif kind == "start":
+                ended.running, began = event["node"], event["at"]
+                ran.add(event["node"])
+            elif kind == "end":
+                ended.running = None
+                file = event["node"].split("::")[0]
+                run.times[file] = run.times.get(file, 0.0) + event["at"] - began
+            elif kind == "report":
+                run.add(event["node"], event["outcome"], event["message"])
+            elif kind == "finish":
+                ended.finished = True
+        return ended
+
     def run_file(self, file: str, slug: str) -> FileRun:
         """The file in one process; again without what ran when a test ended the process."""
         run = FileRun(file)
         started = time.monotonic()
-        log = self.logs / f"{slug}.log"
         ran: set[str] = set()
         for attempt in range(1, 100):
-            scratch = self.scratch / f"{slug}-{attempt}"
-            shutil.rmtree(scratch, ignore_errors=True)
-            (scratch / "app-data").mkdir(parents=True, exist_ok=True)
-            events = self.logs / f"{slug}-{attempt}.events"
-            env = self.context.environment(self.step, scratch)
-            env["PYTHONPATH"] = os.pathsep.join([str(HERE), *filter(None, [env.get("PYTHONPATH")])])
-            env["GATE_EVENTS"] = str(events)
-            env["GATE_LISTED"] = str(self.listed_file)
-            env["GATE_TIMEOUTS"] = str(self.timeouts_file)
-            env["GATE_TEST_TIMEOUT"] = str(self.step.get("test_timeout", 60))
-            env["GATE_SKIP"] = str(self._write(f"{slug}-{attempt}.skip", sorted(ran)))
-            command = [self.context.python, "-m", "pytest", file, "-q", "-rfE"]
-            command += ["-p", "gate_pytest", "-p", "no:cacheprovider"]
-            command += [f"--basetemp={scratch / 'bt'}"]
-            command += [self.context.fill(a, scratch) for a in self.step.get("args", [])]
-            code = run_logged(command, log, self.context.root, env, self.limit, True)
-            running, finished, before = None, False, len(ran)
-            for event in self._events(events):
-                kind = event["event"]
-                if kind == "collected":
-                    run.collected.update(event["nodes"])
-                elif kind == "collect-error":
-                    run.add(event["node"] or file, "error", event["message"])
-                elif kind == "start":
-                    running = event["node"]
-                    ran.add(running)
-                elif kind == "end":
-                    running = None
-                elif kind == "report":
-                    run.add(event["node"], event["outcome"], event["message"])
-                elif kind == "finish":
-                    finished = True
-            if finished and (code in (0, 1, 5) or (code == 2 and run.reds())):
+            before = len(ran)
+            ended = self._process([file], slug, attempt, run, ran)
+            code, running = ended.code, ended.running
+            if ended.finished and (code in (0, 1, 5) or (code == 2 and run.reds())):
                 if code == 1 and not run.reds():
                     run.add(f"{file}::<pytest>", "error", "exit 1 without a red test")
-                shutil.rmtree(scratch, ignore_errors=True)
+                shutil.rmtree(self.scratch / f"{slug}-{attempt}", ignore_errors=True)
                 break
             how = "ended at the file's limit" if code is None else f"exit {code}"
             if running is None or code is None:
                 run.add(running or f"{file}::<pytest>", "ended", how)
                 break
-            run.add(running, "ended", self._why(log, how))
+            run.add(running, "ended", self._why(self.logs / f"{slug}.log", how))
             if len(ran) == before or not run.collected - ran:
                 break
         run.seconds = time.monotonic() - started
@@ -774,9 +849,25 @@ class PytestStep:
             raise CouldNotRun(f"{self.name}: alone names {', '.join(alone - set(files))}")
         files.sort(key=lambda file: file in alone)
         slugs = {file: f"{index:03d}" for index, file in enumerate(files)}
+        groups = self.groups([file for file in files if file not in alone])
+        grouped = {file for group in groups for file in group}
+        told_apart: list[tuple[Sequence[str], dict[str, str]]] = []  # a group, what was red in it -> why
+
+        def run_unit(unit: Sequence[str]) -> list[FileRun]:
+            if len(unit) > 1:
+                done, reds = self.run_group(unit, f"group-{groups.index(unit):02d}")
+                if done:
+                    return done
+                told_apart.append((unit, reds))
+            return [self.run_file(file, slugs[file]) for file in unit]
+
+        last = self._durations()
+        units = [[file] for file in files if file not in alone and file not in grouped] + groups
+        if groups:  # longest first, as files() has them; a file with no record goes before all
+            units.sort(key=lambda unit: -sum(last.get(file, 1e9) for file in unit))
         with ThreadPoolExecutor(max_workers=self.processes) as pool:
-            beside = [file for file in files if file not in alone]
-            runs = list(pool.map(lambda file: self.run_file(file, slugs[file]), beside))
+            runs = [run for done in pool.map(run_unit, units) for run in done]
+        first = {node for run in runs for node in run.reds()}
         runs += [self.run_file(file, slugs[file]) for file in files if file in alone]
         red, counts = self.judge(runs)
         load: dict[str, str] = {}
@@ -798,6 +889,10 @@ class PytestStep:
         parts = [f"{n} {word}" for word, n in counts.items()]
         parts += [f"{len(red)} red"] if red else []
         result.note = f"{', '.join(parts)}; {len(files)} files, {self.processes} processes"
+        if groups:
+            result.note += f", {len(grouped)} files in {len(groups)} groups"
+            if told_apart:
+                result.note += f", {len(told_apart)} of them run again file by file"
         if self.light:
             result.note = f"{LIGHT}: {result.note}"
         if self.quick_note:
@@ -805,6 +900,13 @@ class PytestStep:
         for node in sorted(red):
             log = slugs.get(node.split("::")[0], "")
             result.details.append(f"{node} - {red[node]}" + (f" [{log}.log]" if log else ""))
+        apart = {node: why for _, reds in told_apart for node, why in reds.items()}
+        tainted = {node: why for node, why in apart.items() if node not in first}
+        for node in sorted(tainted):
+            line = f"red in a group, green in its own process: {node} - {tainted[node]}"
+            if "<pytest>" not in node:
+                line = f"{line[:140]}: its file belongs on the list of [step.together]"
+            result.details.append(line)
         for node in sorted(load):
             log = self.logs / f"{slugs[node.split('::')[0]]}.log"
             result.details.append(log_load(self.context, node, load[node], log))
@@ -815,6 +917,9 @@ class PytestStep:
             "red": red,
             "green_alone": load,
             "red_in_crowd_green_alone": len(load),
+            **({"groups": len(groups), "files_in_groups": len(grouped)} if groups else {}),
+            **({"apart": [{"files": list(unit), "red": reds} for unit, reds in told_apart]} if told_apart else {}),
+            **({"red_in_group_green_alone": tainted} if told_apart else {}),
             **({"light": True} if self.light else {}),
             **({"quick": True, "ran": sorted(files)} if self.quick or self.context.quick else {}),
         }
@@ -879,6 +984,11 @@ def load_settings(root: Path, name: str = SETTINGS) -> dict:
                 raise CouldNotRun(f"{name}: brings belongs to a real-tier step")
             if "light" in step and (step.get("kind") != "pytest" or "skip_if_only" not in step):
                 raise CouldNotRun(f"{name}: light belongs to a pytest step with skip_if_only")
+            if "together" in step:
+                wrong = step.get("kind") != "pytest" or step not in settings["step"]
+                keys = step["together"].keys() - {"not_importing", "files", "apart"}
+                if wrong or keys or not step["together"].get("not_importing"):
+                    raise CouldNotRun(f"{name}: together belongs to a machine-tier pytest step and has not_importing")
             command = step.get("command", [])
             after = command[command.index("--paths") + 1 :] if "--paths" in command else ["-"]
             if not after or (len(after) > 1 and not after[1].startswith("-")):
@@ -993,7 +1103,7 @@ def gate(root: Path, args: argparse.Namespace) -> int:
             wait_for_slot(heavy)
         if heavy or args.slot:
             changed_paths = changed_since(root, base, beside) if asks else []  # it may have waited long
-        context = Context(root, folder, python, args.processes, changed_paths, quick, named)
+        context = Context(root, folder, python, args.processes, changed_paths, quick, args.full, named)
         started = time.monotonic()
         at = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
         head = git(root, "rev-parse", "HEAD").strip()
@@ -1075,7 +1185,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--locks", nargs="+", action="extend", default=[], metavar="LOCK")
     parser.add_argument("--processes", type=int, metavar="N", help="to measure a count")
     parser.add_argument("--base", metavar="SHA", help="the commit the work began at")
-    parser.add_argument("--full", action="store_true", help="no step is light")
+    parser.add_argument("--full", action="store_true", help="no step is light, no test file shares a process")
     parser.add_argument("--quick", nargs="?", const="", metavar="KEY", help="of the tests only the change's")
     parser.add_argument("--settings", default=SETTINGS, metavar="FILE", help="other steps than the suite's own")
     parser.add_argument("--slot", action="store_true", help="say heavy or light, and wait for a line on stdin")

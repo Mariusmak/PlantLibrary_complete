@@ -155,6 +155,14 @@ You need the desktop for yourself: write a line of your own into `.tmp/orchestra
   instance, holds no slot, and the gate of SharedContracts or of the Server goes past it. The seconds in `gates.tsv`
   count from the slot on, without the waiting. The gate gets `--base`, the commit the step began at: a gate step
   with `skip_if_only` is light when the step changed package files only (head of `scripts/gate/gate.py`). The nightly runs `--full`.
+- **Test files may share a process** (2026-12-31, `SUP-15`): the driver's complete gate puts six files together that do not load the
+  suite's window, where the suite's pytest step has `[step.together]` (head of `scripts/gate/gate.py`); without it each file has a process of its
+  own, as before. Files that the step changed stay by themselves. A group counts only when all of it is green: else each of its files runs again in
+  its own process and that result is the one that counts. The step's line says how many did, and names a test that is red in a group only: its file
+  goes on the suite's list. A session's quick gate and the nightly (`--full`) group nothing, so a file that is green only beside
+  its neighbours is red there.
+  Measured on the PyApp at `860d14b`, before `PY1-B62`: 204 of its 278 files fit into 34 groups, all green, and none needs the list. 66 of them took
+  103 and 108 s in groups, 138 and 150 s one by one (4 processes, in turns, under the lock `heavy`): some 2.3 process-seconds a file.
 - **A contract step meets its consumers before the push** (`consumers.py`): when a step of SharedContracts changed a file that another suite
   reads there, the driver puts the PyApp, the Dashboard and the AndroidApp, each at the commit `master` records, into a clean
   checkout under `.tmp/clean/` beside the new contracts and runs `consumers/<Suite>.toml` in place of the suite's steps (`gate.py --settings`; since 2026-12-31 the clone's own

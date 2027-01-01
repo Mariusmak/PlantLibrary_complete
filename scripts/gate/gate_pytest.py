@@ -3,7 +3,8 @@
 ``gate.py`` loads it with ``-p gate_pytest`` into every pytest process it starts; a pytest run
 started by hand does not have it and shows a listed test as red. It is driven by environment:
 
-``GATE_EVENTS``        the JSON-lines file the gate reads: tests collected, started, reported
+``GATE_EVENTS``        the JSON-lines file the gate reads: tests collected, started, reported,
+                       each with the time ``at`` it happened
 ``GATE_LISTED``        a JSON object, node id -> reason: each becomes ``xfail(strict=True)``
 ``GATE_SKIP``          a JSON list of exact node ids to leave out (the rest of a file whose
                        process a test ended)
@@ -20,6 +21,7 @@ from __future__ import annotations
 import faulthandler
 import json
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -43,7 +45,7 @@ _EVENTS = os.environ.get("GATE_EVENTS")
 def _emit(**event: object) -> None:
     if _EVENTS:
         with open(_EVENTS, "ab") as stream:
-            stream.write(json.dumps(event).encode("ascii") + b"\n")
+            stream.write(json.dumps({**event, "at": time.monotonic()}).encode("ascii") + b"\n")
 
 
 def _message(report: pytest.TestReport | pytest.CollectReport) -> str:

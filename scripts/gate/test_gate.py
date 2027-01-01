@@ -298,6 +298,176 @@ class UnderLoad(GateCase):
         self.assertEqual(1, self.gate()[0])
 
 
+class Together(GateCase):
+    """Files that do not load the window share a process; a verdict comes from a green group or a file's own process."""
+
+    PID = "import os\ndef test_p(): open(f'pid-{__name__}', 'w').write(str(os.getpid()))\n"
+
+    def suite_of(self, more: str = "", settings: str = "", **files: str) -> tuple[int, str]:
+        self.write("app/window.py", "")
+        self.write("app/shell.py", "import app.window\n")
+        together = f'[step.together]\nnot_importing = ["app.window"]\n{more}'
+        self.pytest_suite(more=together, **files)
+        path = self.suite / "scripts/gate.toml"
+        path.write_text(path.read_text("utf-8").replace("processes = 2", f"processes = 2\n{settings}"), "utf-8")
+        return self.gate()
+
+    def pids(self) -> dict[str, str]:
+        return {path.name.removeprefix("pid-test_"): path.read_text() for path in self.suite.glob("pid-*")}
+
+    def shares(self) -> list[list[str]]:
+        """The files that ran in one process with another."""
+        by: dict[str, list[str]] = {}
+        for name, pid in self.pids().items():
+            by.setdefault(pid, []).append(name)
+        return sorted(sorted(names) for names in by.values() if len(names) > 1)
+
+    def test_files_share_a_process_and_those_that_load_the_window_do_not(self) -> None:
+        code, out = self.suite_of(
+            test_a=self.PID,
+            test_b=self.PID,
+            test_c=self.PID,
+            test_window=f"import app.window\n{self.PID}",
+            test_shell=f"def test_s():\n    from app import shell\n{self.PID}",
+            test_types=f"from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import app.window\n{self.PID}",
+        )
+        self.assertEqual(0, code, out)
+        self.assertEqual([["a", "b", "c", "types"]], self.shares())
+        step = self.last_step()
+        self.assertEqual((7, 6, 1, 4), tuple(step[k] for k in ("passed", "files", "groups", "files_in_groups")))
+        self.assertNotIn("apart", step)
+        self.assertIn("6 files, 2 processes, 4 files in 1 groups", out)
+        durations = json.loads((self.suite / ".tmp/gate/pytest_durations.json").read_text("utf-8"))
+        self.assertEqual(6, len(durations))
+
+    def test_a_conftest_that_loads_the_window_counts_for_its_folder(self) -> None:
+        self.write("tests/gui/conftest.py", "def pytest_configure():\n    import app.shell\n")
+        self.write("tests/gui/test_d.py", self.PID)
+        self.write("tests/gui/test_e.py", self.PID)
+        code, out = self.suite_of(test_a=self.PID, test_b=self.PID)
+        self.assertEqual(0, code, out)
+        self.assertEqual([["a", "b"]], self.shares())
+
+    def test_only_what_the_suite_lets_share_does(self) -> None:
+        self.pytest_suite(test_a=self.PID, test_b=self.PID)
+        self.assertEqual(0, self.gate()[0])
+        self.assertEqual([], self.shares())
+
+    def test_a_group_is_no_larger_than_the_suite_says(self) -> None:
+        code, out = self.suite_of("files = 2\n", **{f"test_{name}": self.PID for name in "abcde"})
+        self.assertEqual(0, code, out)
+        self.assertEqual([["a", "b"], ["c", "d"]], self.shares())
+
+    def test_the_named_the_timed_and_the_listed_files_stay_by_themselves(self) -> None:
+        self.write("tests/own.txt", "tests/test_named.py | it leaves the clock changed\n")
+        self.suite_of('apart = "tests/own.txt"\n', 'alone = ["tests/test_timed.py"]', **{
+            f"test_{name}": self.PID for name in ("a", "b", "named", "timed", "listed")
+        })
+        self.write("tests/quarantine.txt", "tests/test_listed.py::test_p | a cause | ROW-1\n")
+        code, out = self.gate()
+        self.assertEqual(1, code)
+        self.assertIn("listed, but passes", out)
+        self.assertEqual([["a", "b"]], self.shares())
+
+    def test_what_a_file_leaves_behind_makes_no_red_and_is_said(self) -> None:
+        code, out = self.suite_of(
+            test_a="import os\ndef test_a(): os.environ['LEFT'] = '1'\n",
+            test_b="import os\ndef test_b(): assert 'LEFT' not in os.environ\n",
+            test_c=self.PID,
+        )
+        self.assertEqual(0, code, out)
+        step = self.last_step()
+        self.assertEqual({}, step["red"])
+        self.assertEqual({}, step["green_alone"])
+        self.assertEqual(["tests/test_b.py::test_b"], list(step["red_in_group_green_alone"]))
+        self.assertEqual(["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"], step["apart"][0]["files"])
+        self.assertEqual(3, step["passed"])
+        self.assertIn("1 of them run again file by file", out)
+        self.assertIn("its file belongs on the list", out)
+
+    def test_what_is_red_in_its_own_process_is_red(self) -> None:
+        code, _ = self.suite_of(test_a=self.PID, test_b="def test_b(): assert 0\n", test_c="import no_such_module\n")
+        self.assertEqual(1, code)
+        step = self.last_step()
+        self.assertEqual({"tests/test_b.py::test_b", "tests/test_c.py"}, set(step["red"]))
+        self.assertEqual({}, step["red_in_group_green_alone"])
+
+    def test_a_red_that_shows_at_a_neighbour_is_not_lost(self) -> None:
+        """B is at fault, and in the group A's test is red for it: A alone is green, so B has to run alone too."""
+        self.write("tests/conftest.py", """
+            import sys, pytest
+            @pytest.fixture(autouse=True)
+            def clean():
+                yield
+                assert not sys.__dict__.pop("opened", None)
+            """)
+        code, _ = self.suite_of(test_a="def test_a(): pass\n", test_b="import sys\nsys.opened = 1\ndef test_b(): pass\n")
+        self.assertEqual(1, code)
+        self.assertEqual(["tests/test_b.py::test_b"], list(self.last_step()["red"]))
+        self.assertEqual(["tests/test_a.py::test_a"], list(self.last_step()["red_in_group_green_alone"]))
+
+    def test_a_process_that_ends_badly_proves_none_of_its_files(self) -> None:
+        crash = "import os\ndef test_x(): os._exit(9)\n"
+        code, _ = self.suite_of(test_a=self.PID, test_b=crash, test_c="def test_c(): assert 0\n")
+        self.assertEqual(1, code)
+        self.assertEqual({"tests/test_b.py::test_x", "tests/test_c.py::test_c"}, set(self.last_step()["red"]))
+        self.assertEqual(1, self.last_step()["passed"])
+        at_exit = "import atexit, os\ndef test_x(): atexit.register(os._exit, 9)\n"
+        self.write("tests/test_b.py", at_exit)
+        self.write("tests/test_c.py", self.PID)
+        self.assertEqual(1, self.gate()[0])
+        self.assertEqual(["tests/test_b.py::<pytest>"], list(self.last_step()["red"]))
+
+    def test_a_green_that_needs_its_neighbour_is_red_in_a_full_gate(self) -> None:
+        code, out = self.suite_of(
+            test_a="import os\ndef test_a(): os.environ['LEFT'] = '1'\n",
+            test_b="import os\ndef test_b(): assert 'LEFT' in os.environ\n",
+        )
+        self.assertEqual(0, code, out)
+        self.assertEqual(1, self.gate("--full")[0])
+        self.assertEqual(["tests/test_b.py::test_b"], list(self.last_step()["red"]))
+        self.assertNotIn("groups", self.last_step())
+
+    def test_a_changed_file_runs_by_itself_and_a_quick_gate_groups_nothing(self) -> None:
+        def git(*args: str) -> None:
+            who = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+            subprocess.run(["git", *who, *args], cwd=self.suite, check=True, capture_output=True)
+
+        self.write(".gitignore", ".tmp/\n__pycache__/\n.pytest_cache/\npid-*\n")
+        self.suite_of("", 'skip_if_only = ["*.md"]', **{f"test_{name}": self.PID for name in "abc"})
+        self.assertEqual([["a", "b", "c"]], self.shares())
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-q", "-m", "first")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.write("tests/test_c.py", f"{self.PID}\n# changed\n")
+        self.assertEqual(0, self.gate()[0])
+        self.assertEqual([["a", "b"]], self.shares())
+        self.write("tests/test_b.py", f"{self.PID}\n# changed\n")
+        self.write("tests/test_a.py", f"{self.PID}\n# changed\n")
+        self.assertEqual(0, self.gate("--quick")[0])
+        self.assertEqual([], self.shares())
+
+    def test_wrong_settings_do_not_run(self) -> None:
+        for more, said in (
+            ("", ""),
+            ('apart = "tests/no.txt"\n', "no.txt does not exist"),
+            ('apart = "tests/own.txt"\n', "test_gone.py, which does not exist"),
+            ("size = 3\n", "together belongs to"),
+        ):
+            self.write("tests/own.txt", "tests/test_gone.py | a reason\n")
+            code, out = self.suite_of(more, test_a=self.PID, test_b=self.PID)
+            self.assertEqual(2 if said else 0, code, out)
+            self.assertIn(said, out)
+        (self.suite / "app/window.py").unlink()  # the suite renamed it: no file would load it any more
+        (self.suite / "scripts/gate.toml").write_text(
+            (self.suite / "scripts/gate.toml").read_text("utf-8").replace("size = 3\n", ""), "utf-8"
+        )
+        code, out = self.gate()
+        self.assertEqual(2, code, out)
+        self.assertIn("app.window, which is not here", out)
+
+
 class RunnersUnderLoad(GateCase):
     """A red of Vitest, Playwright or Gradle is run once more alone, as a red of pytest is. A stand-in
     for each runner is red in its first run and does in the second what the test says."""
